@@ -2,73 +2,103 @@ import { ServerConnections } from 'lib/khylo-apiclient';
 
 /**
  * First-run setup signs in as the admin it just created, so the Khylo steps after the basics (profiles,
- * importing history, Live TV, signing in devices) can set things up for real. Kept in memory only, for
- * this setup session.
+ * importing history, Live TV, signing in devices) can set things up for real. When the admin only manages
+ * the server, setup also signs in as the account made for watching, which owns the home. Kept in memory
+ * only, for this setup session.
  */
-let credentials: { username: string; password: string } | null = null;
-let token: string | null = null;
-
-const CLIENT = 'MediaBrowser Client="Khylo Setup", Device="Web", DeviceId="khylo-setup", Version="1.0"';
-
-/** Remembers the admin account typed on the "Tell us about yourself" step. */
-export function rememberAdmin(username: string, password: string) {
-    credentials = { username, password };
-    token = null;
-}
-
-/** Whether setup knows the admin's sign-in (false after a page reload). */
-export const hasAdmin = () => credentials !== null || token !== null;
-
 export const serverBase = () => (ServerConnections.currentApiClient()?.serverAddress() ?? '').replace(/\/$/, '');
 
-async function signIn(): Promise<string> {
-    if (token) return token;
-    if (!credentials) throw new Error('Sign in first.');
+function setupSignIn(deviceId: string) {
+    let credentials: { username: string; password: string } | null = null;
+    let token: string | null = null;
 
-    const response = await fetch(`${serverBase()}/Users/AuthenticateByName`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: CLIENT },
-        body: JSON.stringify({ Username: credentials.username, Pw: credentials.password })
-    });
-    if (!response.ok) throw new Error('Couldn\'t sign in with that username and password.');
-    const result = await response.json() as { AccessToken: string };
-    token = result.AccessToken;
-    return token;
+    // Each account gets its own device id, so signing in as one never signs the other out
+    const client = `MediaBrowser Client="Khylo Setup", Device="Web", DeviceId="${deviceId}", Version="1.0"`;
+
+    const signIn = async (): Promise<string> => {
+        if (token) return token;
+        if (!credentials) throw new Error('Sign in first.');
+
+        const response = await fetch(`${serverBase()}/Users/AuthenticateByName`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: client },
+            body: JSON.stringify({ Username: credentials.username, Pw: credentials.password })
+        });
+        if (!response.ok) throw new Error('Couldn\'t sign in with that username and password.');
+        const result = await response.json() as { AccessToken: string };
+        token = result.AccessToken;
+        return token;
+    };
+
+    const authorization = async () => `${client}, Token="${await signIn()}"`;
+
+    return {
+        remember(username: string, password: string) {
+            credentials = { username, password };
+            token = null;
+        },
+        known: () => credentials !== null || token !== null,
+        signIn,
+        authorization,
+        /** Calls the server as this account; resolves to the parsed JSON (or null for empty answers). */
+        async request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+            const response = await fetch(`${serverBase()}${path}`, {
+                method,
+                headers: {
+                    Authorization: await authorization(),
+                    ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
+                },
+                body: body === undefined ? undefined : JSON.stringify(body)
+            });
+            if (!response.ok) {
+                const text = await response.text().catch(() => '');
+                throw new Error(text && text.length < 300 ? text.replace(/^"|"$/g, '') : `The server answered ${response.status}.`);
+            }
+            const text = await response.text();
+            return (text ? JSON.parse(text) : null) as T;
+        }
+    };
 }
+
+const admin = setupSignIn('khylo-setup');
+const watcher = setupSignIn('khylo-setup-watcher');
+let watcherName: string | null = null;
+
+/** Remembers the admin account typed on the "Tell us about yourself" step. */
+export const rememberAdmin = (username: string, password: string) => admin.remember(username, password);
+
+/** Whether setup knows the admin's sign-in (false after a page reload). */
+export const hasAdmin = () => admin.known();
 
 /** Signs in with a username and password typed on a setup step (after a reload). */
 export async function signInWith(username: string, password: string) {
-    rememberAdmin(username, password);
-    await signIn();
+    admin.remember(username, password);
+    await admin.signIn();
 }
 
-/** Calls the server as the admin; resolves to the parsed JSON (or null for empty answers). */
-export async function setupRequest<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-    const accessToken = await signIn();
-    const response = await fetch(`${serverBase()}${path}`, {
-        method,
-        headers: {
-            Authorization: `${CLIENT}, Token="${accessToken}"`,
-            ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
-        },
-        body: body === undefined ? undefined : JSON.stringify(body)
-    });
-    if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw new Error(text && text.length < 300 ? text.replace(/^"|"$/g, '') : `The server answered ${response.status}.`);
-    }
-    const text = await response.text();
-    return (text ? JSON.parse(text) : null) as T;
+/** Calls the server as the admin. */
+export const setupRequest = <T = unknown>(method: string, path: string, body?: unknown) => admin.request<T>(method, path, body);
+
+/** Signs in as the account made for watching, when the admin only manages the server. */
+export async function signInWatcher(username: string, password: string) {
+    watcher.remember(username, password);
+    await watcher.signIn();
+    watcherName = username;
 }
+
+/** The watching account's name, when setup has one that isn't the admin. */
+export const getWatcherName = () => watcherName;
+
+/** Calls the server as the watching account. */
+export const watcherRequest = <T = unknown>(method: string, path: string, body?: unknown) => watcher.request<T>(method, path, body);
 
 /** Uploads a file as the admin (a program guide from this computer); resolves to the parsed JSON answer. */
 export async function setupUpload<T = unknown>(path: string, file: File): Promise<T> {
-    const accessToken = await signIn();
     const body = new FormData();
     body.append('file', file);
     const response = await fetch(`${serverBase()}${path}`, {
         method: 'POST',
-        headers: { Authorization: `${CLIENT}, Token="${accessToken}"` },
+        headers: { Authorization: await admin.authorization() },
         body
     });
     if (!response.ok) {

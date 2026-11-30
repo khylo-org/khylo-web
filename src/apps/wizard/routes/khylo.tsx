@@ -26,13 +26,16 @@ import {
     groupChannels,
     toSelectionBody
 } from 'apps/dashboard/features/livetv/utils/channelSelection';
-import { hasAdmin, setupRequest, setupUpload, signInWith } from '../setupSession';
+import { hasAdmin, setupRequest, setupUpload, signInWatcher, signInWith, watcherRequest } from '../setupSession';
 
 /* ── Shapes from the server ─────────────────────────────────────────────── */
 
 interface HardwareOption { Type: string; Name: string; Works: boolean }
 interface HardwareDetection { Options: HardwareOption[]; Current: string }
 interface Profile { Id: string; Name: string; IsKids: boolean }
+interface Account { Id: string; Name: string }
+/** The admin set up on the earlier step; ManagesOnly when it isn't also used for watching. */
+interface Admin extends Account { ManagesOnly: boolean }
 interface KidsLevel { Score: number; Ratings: string[] }
 interface KidsOptions { Levels: KidsLevel[]; OwnerHasPin: boolean }
 interface SourceUser { Id: string; Name: string; NeedsPin: boolean }
@@ -140,7 +143,91 @@ const PlaybackStep: FC<StepProps> = ({ onNext }) => {
 
 /* ── 2. Household ──────────────────────────────────────────────────────── */
 
-const HouseholdStep: FC<StepProps & { onProfiles: (p: Profile[]) => void }> = ({ onNext, onProfiles }) => {
+interface HouseholdProps {
+    onProfiles: (p: Profile[]) => void;
+    admin: Admin | null;
+    watcher: Account | null;
+    onWatcher: (account: Account) => void;
+}
+
+/** Whether the admin account is also used for watching; if not, makes the one that is. */
+const WatchAccountChoice: FC<{ admin: Admin; separate: boolean; onChoose: (separate: boolean) => void; onWatcher: (account: Account) => void }> = ({ admin, separate, onChoose, onWatcher }) => {
+    const [ name, setName ] = useState('');
+    const [ password, setPassword ] = useState('');
+    const [ confirm, setConfirm ] = useState('');
+    const [ busy, setBusy ] = useState(false);
+    const [ error, setError ] = useState<string | null>(null);
+
+    const create = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const created = await setupRequest<Account>('POST', '/Khylo/HomeProfiles/Admin/WatchAccount', { Name: name.trim(), Password: password });
+            await signInWatcher(created.Name, password);
+            onWatcher(created);
+        } catch (e) {
+            setError(errorText(e));
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Box sx={{ mb: 3 }}>
+            <Typography sx={{ fontWeight: 600, mb: 0.5 }}>Will you watch with this account too?</Typography>
+            <RadioGroup value={separate ? 'separate' : 'same'} onChange={(_, v) => onChoose(v === 'separate')}>
+                <FormControlLabel value='same' control={<Radio />} label={`Yes, I’ll watch with ${admin.Name} too`} />
+                <FormControlLabel value='separate' control={<Radio />} label={`No, keep ${admin.Name} just for managing the server`} />
+            </RadioGroup>
+            {separate && (
+                <Stack spacing={1.5} sx={{ mt: 1, maxWidth: 420 }}>
+                    <Typography variant='body2' sx={{ opacity: 0.75 }}>
+                        {`Make your own account for watching. TVs and phones sign in with it, so they can’t change the server. Keep ${admin.Name}’s password somewhere safe.`}
+                    </Typography>
+                    <TextField size='small' label='Your name' value={name} onChange={e => setName(e.target.value)} />
+                    <TextField size='small' type='password' label='Password' helperText='At least 8 characters.' value={password} onChange={e => setPassword(e.target.value)} />
+                    <TextField size='small' type='password' label='Password again' value={confirm} error={Boolean(confirm) && confirm !== password} onChange={e => setConfirm(e.target.value)} />
+                    {error && <Alert severity='error'>{error}</Alert>}
+                    <Box>
+                        <Button variant='contained' disabled={busy || !name.trim() || password.length < 8 || password !== confirm} onClick={() => { void create(); }}>Create my account</Button>
+                    </Box>
+                </Stack>
+            )}
+        </Box>
+    );
+};
+
+/** After a reload, when the admin only manages the server: setup needs the watching account's sign-in again. */
+const WatcherSignIn: FC<{ admin: Admin; onWatcher: (account: Account) => void }> = ({ admin, onWatcher }) => {
+    const [ username, setUsername ] = useState('');
+    const [ password, setPassword ] = useState('');
+    const [ error, setError ] = useState<string | null>(null);
+
+    const submit = async () => {
+        setError(null);
+        try {
+            await signInWatcher(username, password);
+            const me = await watcherRequest<Account>('GET', '/Users/Me');
+            if (me.Id === admin.Id) throw new Error('That’s the managing account. Sign in with your own.');
+            onWatcher(me);
+        } catch (e) {
+            setError(errorText(e));
+        }
+    };
+
+    return (
+        <Stack spacing={1.5} sx={{ maxWidth: 420, mb: 3 }}>
+            <Typography variant='body2' sx={{ opacity: 0.75 }}>Sign in with your own account to add profiles and sign TVs in.</Typography>
+            <TextField size='small' label='Your name' value={username} onChange={e => setUsername(e.target.value)} />
+            <TextField size='small' type='password' label='Password' value={password} onChange={e => setPassword(e.target.value)} />
+            {error && <Alert severity='error'>{error}</Alert>}
+            <Box>
+                <Button variant='outlined' disabled={!username} onClick={() => { void submit(); }}>Sign in</Button>
+            </Box>
+        </Stack>
+    );
+};
+
+const HouseholdStep: FC<StepProps & HouseholdProps> = ({ onNext, onProfiles, admin, watcher, onWatcher }) => {
     const [ profiles, setProfiles ] = useState<Profile[]>([]);
     const [ kidsOptions, setKidsOptions ] = useState<KidsOptions | null>(null);
     const [ name, setName ] = useState('');
@@ -149,23 +236,32 @@ const HouseholdStep: FC<StepProps & { onProfiles: (p: Profile[]) => void }> = ({
     const [ ownerPin, setOwnerPin ] = useState('');
     const [ busy, setBusy ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
+    const [ wantsSeparate, setWantsSeparate ] = useState(false);
+
+    // The home belongs to whoever watches: the admin, or the account made for that
+    const separate = Boolean(admin?.ManagesOnly);
+    const request = separate ? watcherRequest : setupRequest;
+    const ready = Boolean(admin) && (!separate || Boolean(watcher));
+    // Chosen but not made yet: nothing goes into the admin's home in the meantime
+    const choosing = !separate && wantsSeparate;
 
     const load = useCallback(async () => {
-        const result = await setupRequest<{ Profiles: Profile[] }>('GET', '/Khylo/HomeProfiles');
+        const result = await request<{ Profiles: Profile[] }>('GET', '/Khylo/HomeProfiles');
         setProfiles(result.Profiles);
         onProfiles(result.Profiles);
-    }, [onProfiles]);
+    }, [ onProfiles, request ]);
 
     useEffect(() => {
+        if (!ready) return;
         load().catch(e => setError(errorText(e)));
-        setupRequest<KidsOptions>('GET', '/Khylo/HomeProfiles/KidsOptions').then(setKidsOptions).catch(() => { /* kids profiles need these */ });
-    }, [load]);
+        request<KidsOptions>('GET', '/Khylo/HomeProfiles/KidsOptions').then(setKidsOptions).catch(() => { /* kids profiles need these */ });
+    }, [ load, ready, request ]);
 
     const add = async () => {
         setBusy(true);
         setError(null);
         try {
-            await setupRequest('POST', '/Khylo/HomeProfiles', {
+            await request('POST', '/Khylo/HomeProfiles', {
                 Name: name.trim(),
                 IsKids: isKids,
                 MaxParentalRating: isKids ? level : null,
@@ -187,6 +283,8 @@ const HouseholdStep: FC<StepProps & { onProfiles: (p: Profile[]) => void }> = ({
 
     const needsPin = isKids && kidsOptions && !kidsOptions.OwnerHasPin;
     const canAdd = name.trim() && (!isKids || level !== '') && (!needsPin || /^\d{4}$/.test(ownerPin));
+    let nextLabel = profiles.length > 1 ? 'Next' : 'Skip for now';
+    if (separate && !watcher) nextLabel = 'Skip for now';
 
     return (
         <>
@@ -194,32 +292,42 @@ const HouseholdStep: FC<StepProps & { onProfiles: (p: Profile[]) => void }> = ({
                 title='Your household'
                 text='Give everyone at home their own profile, with their own Continue Watching, history and favorites. Kids profiles only show what you allow.'
             />
-            {profiles.filter(p => p.Name).map(p => (
-                <Typography key={p.Id} sx={{ mb: 0.5 }}>• {p.Name}{p.IsKids ? ' (kids)' : ''}</Typography>
-            ))}
-            <Stack spacing={1.5} sx={{ mt: 2, mb: 3, maxWidth: 420 }}>
-                <TextField size='small' label='Name' value={name} onChange={e => setName(e.target.value)} />
-                <FormControlLabel control={<Switch checked={isKids} onChange={e => setIsKids(e.target.checked)} />} label='Kids profile' />
-                {isKids && (
-                    <TextField select size='small' label='Can watch up to' value={level} onChange={e => setLevel(Number(e.target.value))}>
-                        {(kidsOptions?.Levels ?? []).map(l => <MenuItem key={l.Score} value={l.Score}>{l.Ratings.join(', ')}</MenuItem>)}
-                    </TextField>
-                )}
-                {needsPin && (
-                    <TextField
-                        size='small'
-                        label='A 4-digit PIN for your own profile'
-                        helperText='So kids can’t switch into your profile.'
-                        value={ownerPin}
-                        onChange={e => setOwnerPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    />
-                )}
-                <Box>
-                    <Button variant='outlined' disabled={!canAdd || busy} onClick={() => { void add(); }}>Add profile</Button>
-                </Box>
-            </Stack>
+            {admin && !separate && <WatchAccountChoice admin={admin} separate={wantsSeparate} onChoose={setWantsSeparate} onWatcher={onWatcher} />}
+            {admin && separate && watcher && (
+                <Alert severity='success' sx={{ mb: 2 }}>{`${watcher.Name} is your account for watching. ${admin.Name} only manages the server.`}</Alert>
+            )}
+            {admin && separate && !watcher && <WatcherSignIn admin={admin} onWatcher={onWatcher} />}
+
+            {ready && !choosing && (
+                <>
+                    {profiles.filter(p => p.Name).map(p => (
+                        <Typography key={p.Id} sx={{ mb: 0.5 }}>• {p.Name}{p.IsKids ? ' (kids)' : ''}</Typography>
+                    ))}
+                    <Stack spacing={1.5} sx={{ mt: 2, mb: 3, maxWidth: 420 }}>
+                        <TextField size='small' label='Name' value={name} onChange={e => setName(e.target.value)} />
+                        <FormControlLabel control={<Switch checked={isKids} onChange={e => setIsKids(e.target.checked)} />} label='Kids profile' />
+                        {isKids && (
+                            <TextField select size='small' label='Can watch up to' value={level} onChange={e => setLevel(Number(e.target.value))}>
+                                {(kidsOptions?.Levels ?? []).map(l => <MenuItem key={l.Score} value={l.Score}>{l.Ratings.join(', ')}</MenuItem>)}
+                            </TextField>
+                        )}
+                        {needsPin && (
+                            <TextField
+                                size='small'
+                                label='A 4-digit PIN for your own profile'
+                                helperText='So kids can’t switch into your profile.'
+                                value={ownerPin}
+                                onChange={e => setOwnerPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            />
+                        )}
+                        <Box>
+                            <Button variant='outlined' disabled={!canAdd || busy} onClick={() => { void add(); }}>Add profile</Button>
+                        </Box>
+                    </Stack>
+                </>
+            )}
             {error && <Alert severity='error' sx={{ mb: 2 }}>{error}</Alert>}
-            <StepButtons onNext={onNext} nextLabel={profiles.length > 1 ? 'Next' : 'Skip for now'} />
+            <StepButtons onNext={onNext} nextLabel={nextLabel} disabled={choosing} />
         </>
     );
 };
@@ -230,7 +338,7 @@ type Source = 'Plex' | 'Khylo';
 
 const PLEX_TOKEN_HELP = 'In Plex Web, open any movie, choose ⋯ → Get Info → View XML; the token is the X-Plex-Token at the end of the address.';
 
-const ImportStep: FC<StepProps & { profiles: Profile[]; adminId: string | null }> = ({ onNext, profiles, adminId }) => {
+const ImportStep: FC<StepProps & { profiles: Profile[]; mainId: string | null }> = ({ onNext, profiles, mainId }) => {
     const [ source, setSource ] = useState<Source | null>(null);
     const [ url, setUrl ] = useState('');
     const [ token, setToken ] = useState('');
@@ -253,7 +361,7 @@ const ImportStep: FC<StepProps & { profiles: Profile[]; adminId: string | null }
             const initial: Record<string, string> = {};
             found.forEach((u, i) => {
                 const same = people.find(p => p.Name.toLowerCase() === u.Name.toLowerCase());
-                initial[u.Id] = same?.Id ?? (i === 0 && adminId ? adminId : '');
+                initial[u.Id] = same?.Id ?? (i === 0 && mainId ? mainId : '');
             });
             setTargets(initial);
         } catch (e) {
@@ -572,7 +680,7 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
 
 /* ── 6. Devices ────────────────────────────────────────────────────────── */
 
-const DevicesStep: FC<StepProps & { adminId: string | null }> = ({ onNext, adminId }) => {
+const DevicesStep: FC<StepProps & { main: Account | null }> = ({ onNext, main }) => {
     const [ code, setCode ] = useState('');
     const [ approved, setApproved ] = useState(0);
     const [ busy, setBusy ] = useState(false);
@@ -582,8 +690,8 @@ const DevicesStep: FC<StepProps & { adminId: string | null }> = ({ onNext, admin
         setBusy(true);
         setError(null);
         try {
-            const forUser = adminId ? '&userId=' + adminId : '';
-            await setupRequest('POST', `/QuickConnect/Authorize?code=${encodeURIComponent(code)}${forUser}`);
+            // The admin approves the code for the account that watches
+            await setupRequest('POST', `/QuickConnect/Authorize?code=${encodeURIComponent(code)}&userId=${main?.Id}`);
             setApproved(n => n + 1);
             setCode('');
         } catch {
@@ -607,8 +715,11 @@ const DevicesStep: FC<StepProps & { adminId: string | null }> = ({ onNext, admin
                     onChange={e => setCode(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase())}
                     sx={{ width: 200 }}
                 />
-                <Button variant='contained' disabled={code.length !== 6 || busy} onClick={() => { void approve(); }}>Sign in</Button>
+                <Button variant='contained' disabled={code.length !== 6 || busy || !main} onClick={() => { void approve(); }}>Sign in</Button>
             </Stack>
+            <Typography variant='body2' sx={{ opacity: 0.7, mb: 2 }}>
+                {main ? `Devices signed in here use ${main.Name}.` : 'To sign devices in here, go back to Your household and sign in with your own account.'}
+            </Typography>
             {approved > 0 && <Alert severity='success' sx={{ mb: 2 }}>{approved === 1 ? 'Your device is signed in.' : `${approved} devices signed in.`} Add another, or carry on.</Alert>}
             {error && <Alert severity='error' sx={{ mb: 2 }}>{error}</Alert>}
             <Typography variant='body2' sx={{ opacity: 0.7, mb: 3 }}>You can sign more devices in any time from Add a device.</Typography>
@@ -669,17 +780,18 @@ export const Component: FC = () => {
     const [ signedIn, setSignedIn ] = useState(hasAdmin());
     const [ step, setStep ] = useState(0);
     const [ profiles, setProfiles ] = useState<Profile[]>([]);
-    const [ adminId, setAdminId ] = useState<string | null>(null);
+    const [ admin, setAdmin ] = useState<Admin | null>(null);
+    const [ watcher, setWatcher ] = useState<Account | null>(null);
 
     useEffect(() => {
         if (!signedIn) return;
-        setupRequest<{ Id: string; Name: string }>('GET', '/Users/Me')
-            .then(me => {
-                setAdminId(me.Id);
-                setProfiles(p => (p.some(x => x.Id === me.Id) ? p : [ { Id: me.Id, Name: me.Name, IsKids: false }, ...p ]));
-            })
+        setupRequest<Account & { Policy?: { EnableMediaPlayback?: boolean } }>('GET', '/Users/Me')
+            .then(me => setAdmin({ Id: me.Id, Name: me.Name, ManagesOnly: me.Policy?.EnableMediaPlayback === false }))
             .catch(() => setSignedIn(false));
     }, [signedIn]);
+
+    // The account that watches: the admin, unless it only manages the server
+    const main: Account | null = admin?.ManagesOnly ? watcher : admin;
 
     // Previous goes back a step here, and out to remote access from the first one
     useEffect(() => {
@@ -698,12 +810,14 @@ export const Component: FC = () => {
         window.scrollTo(0, 0);
     }, [ navigate, step ]);
 
-    const onProfiles = useCallback((list: Profile[]) => {
-        setProfiles(p => {
-            const me = p.find(x => x.Id === adminId);
-            return [ ...(me ? [me] : []), ...list.filter(x => x.Id !== adminId) ];
-        });
-    }, [adminId]);
+    const onWatcher = useCallback((account: Account) => {
+        setWatcher(account);
+        setProfiles([]);
+        setAdmin(a => (a ? { ...a, ManagesOnly: true } : a));
+    }, []);
+
+    // Who history can be brought to: the home's profiles, or at least the account that watches
+    const people = profiles.length || !main ? profiles : [ { Id: main.Id, Name: main.Name, IsKids: false } ];
 
     let content: React.ReactNode;
     if (!signedIn) {
@@ -711,11 +825,11 @@ export const Component: FC = () => {
     } else {
         content = [
             <PlaybackStep key='playback' onNext={next} />,
-            <HouseholdStep key='household' onNext={next} onProfiles={onProfiles} />,
-            <ImportStep key='import' onNext={next} profiles={profiles} adminId={adminId} />,
+            <HouseholdStep key='household' onNext={next} onProfiles={setProfiles} admin={admin} watcher={watcher} onWatcher={onWatcher} />,
+            <ImportStep key='import' onNext={next} profiles={people} mainId={main?.Id ?? null} />,
             <KhyloTvStep key='khylotv' onNext={next} />,
             <LiveTvStep key='livetv' onNext={next} />,
-            <DevicesStep key='devices' onNext={next} adminId={adminId} />
+            <DevicesStep key='devices' onNext={next} main={main} />
         ][step];
     }
 

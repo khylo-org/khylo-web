@@ -37,6 +37,7 @@ interface HomeOwner {
     Id: string;
     Name: string;
     IsAdministrator: boolean;
+    ManagesServerOnly?: boolean;
     Allowed: boolean | null;
     CanAddProfiles: boolean;
     Profiles: HomeProfile[];
@@ -147,7 +148,9 @@ export const Component: FC = () => {
             header: 'Can add profiles',
             width: '230px',
             render: (row) => row.IsAdministrator ? (
-                <Typography variant='body2' sx={{ color: KHYLO_COLORS.textSecondary }}>Always (admin)</Typography>
+                <Typography variant='body2' sx={{ color: KHYLO_COLORS.textSecondary }}>
+                    {row.ManagesServerOnly ? 'No (only manages the server)' : 'Always (admin)'}
+                </Typography>
             ) : (
                 <Select
                     size='small'

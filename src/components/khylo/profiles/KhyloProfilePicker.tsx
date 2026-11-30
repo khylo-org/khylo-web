@@ -19,6 +19,14 @@ interface HomeProfile {
     IsKids?: boolean;
     RatingLimit?: string | null;
     NeedsGrownUp?: boolean;
+    CanEditLimits?: boolean;
+}
+
+interface KidsLimits {
+    MaxParentalRating: number | null;
+    AllowUnrated: boolean;
+    AllowLiveTv: boolean;
+    Libraries: string[];
 }
 
 interface KidsOptions {
@@ -48,7 +56,8 @@ const Toggle: FC<{ label: string; description: string; checked: boolean; onChang
     </button>
 );
 
-type Step = { kind: 'pick' } | { kind: 'pin'; profile: HomeProfile } | { kind: 'add' } | { kind: 'kids' };
+// 'kids' with a profile changes that profile's limits; without one it is part of adding a new kids profile
+type Step = { kind: 'pick' } | { kind: 'pin'; profile: HomeProfile } | { kind: 'add' } | { kind: 'kids'; profile?: HomeProfile };
 
 /** "Who's watching?": the household's profiles, switching between them and adding new ones. */
 export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -150,8 +159,55 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
         }
     };
 
+    // The same page as adding a kids profile, filled in with what the profile has now
+    const editKids = async (profile: HomeProfile) => {
+        if (!api) return;
+        setError(null);
+        setBusy(true);
+        try {
+            const [ options, limits ] = await Promise.all([
+                api.axiosInstance.get<KidsOptions>(`${api.basePath}/Khylo/HomeProfiles/KidsOptions`, { headers: headers() }),
+                api.axiosInstance.get<KidsLimits>(`${api.basePath}/Khylo/HomeProfiles/${profile.Id}/KidsLimits`, { headers: headers() })
+            ]);
+            setKidsOptions(options.data);
+            setMaxRating(limits.data.MaxParentalRating ?? options.data.Levels[options.data.Levels.length - 1]?.Score ?? 0);
+            setAllowUnrated(limits.data.AllowUnrated);
+            setAllowLiveTv(limits.data.AllowLiveTv);
+            setLibraries(options.data.Libraries.map(library => library.Id).filter(id => limits.data.Libraries.includes(id)));
+            setStep({ kind: 'kids', profile });
+        } catch {
+            setError('Couldn\'t load what this profile can watch.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const saveLimits = async (profile: HomeProfile) => {
+        if (!api) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await api.axiosInstance.post(
+                `${api.basePath}/Khylo/HomeProfiles/${profile.Id}/KidsLimits`,
+                { MaxParentalRating: maxRating, AllowUnrated: allowUnrated, AllowLiveTv: allowLiveTv, Libraries: libraries },
+                { headers: headers() }
+            );
+            await load();
+            setStep({ kind: 'pick' });
+        } catch (err) {
+            const message = (err as { response?: { data?: unknown } }).response?.data;
+            setError(typeof message === 'string' ? message : 'Couldn\'t save the changes.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const addProfile = async (e: FormEvent) => {
         e.preventDefault();
+        if (step.kind === 'kids' && step.profile) {
+            void saveLimits(step.profile);
+            return;
+        }
         if (!api || !name.trim()) return;
         if (isKids && step.kind === 'add') {
             void openKids();
@@ -185,6 +241,9 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
 
     const openAdd = () => {
         setError(null);
+        // Nothing carried over from changing another profile's limits
+        setAllowUnrated(false);
+        setAllowLiveTv(false);
         setStep({ kind: 'add' });
     };
 
@@ -216,15 +275,22 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                     {!data && !error && <p className='khylo-profiles__hint'>Loading…</p>}
                     <div className='khylo-profiles__grid'>
                         {data?.Profiles.map(profile => (
-                            <button key={profile.Id} type='button' className='khylo-profiles__profile' onClick={() => pick(profile)} disabled={busy}>
-                                {avatar(profile)}
-                                <span className='khylo-profiles__name'>
-                                    {profile.Name}
-                                    {(profile.HasPin || profile.NeedsGrownUp) && <LockOutlinedIcon className='khylo-profiles__lock' />}
-                                </span>
-                                {profile.IsKids && <span className='khylo-profiles__kids' title={profile.RatingLimit ? `Up to ${profile.RatingLimit}` : undefined}>Kids</span>}
-                                {profile.IsCurrent && <span className='khylo-profiles__current'>Watching now</span>}
-                            </button>
+                            <div key={profile.Id} className='khylo-profiles__cell'>
+                                <button type='button' className='khylo-profiles__profile' onClick={() => pick(profile)} disabled={busy}>
+                                    {avatar(profile)}
+                                    <span className='khylo-profiles__name'>
+                                        {profile.Name}
+                                        {(profile.HasPin || profile.NeedsGrownUp) && <LockOutlinedIcon className='khylo-profiles__lock' />}
+                                    </span>
+                                    {profile.IsKids && <span className='khylo-profiles__kids' title={profile.RatingLimit ? `Up to ${profile.RatingLimit}` : undefined}>Kids</span>}
+                                    {profile.IsCurrent && <span className='khylo-profiles__current'>Watching now</span>}
+                                </button>
+                                {profile.CanEditLimits && (
+                                    <button type='button' className='khylo-profiles__edit' onClick={() => { void editKids(profile); }} disabled={busy}>
+                                        Change limits
+                                    </button>
+                                )}
+                            </div>
                         ))}
                         {data?.CanManage && (
                             <button type='button' className='khylo-profiles__profile' onClick={openAdd}>
@@ -294,8 +360,8 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
 
             {step.kind === 'kids' && kidsOptions && (
                 <form className='khylo-profiles__form khylo-profiles__form--wide' onSubmit={e => { void addProfile(e); }}>
-                    <h1 className='khylo-profiles__title'>{`What can ${name.trim()} watch?`}</h1>
-                    <p className='khylo-profiles__hint'>Only a server admin can change this later, from the dashboard.</p>
+                    <h1 className='khylo-profiles__title'>{`What can ${step.profile?.Name ?? name.trim()} watch?`}</h1>
+                    <p className='khylo-profiles__hint'>{step.profile ? 'Changes apply straight away.' : 'You can change this later.'}</p>
                     <div className='khylo-profiles__columns'>
                         <fieldset className='khylo-profiles__group'>
                             <legend>Ratings</legend>
@@ -329,7 +395,7 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                                 );
                             })}
                             {kidsOptions.LiveTvAvailable !== false && <Toggle label='Live TV' description='Channels from your TV service' checked={allowLiveTv} onChange={setAllowLiveTv} />}
-                            {!kidsOptions.OwnerHasPin && (
+                            {!step.profile && !kidsOptions.OwnerHasPin && (
                                 <>
                                     <label className='khylo-profiles__label' htmlFor='khyloOwnerPin'>Required: a PIN for your own profile, so kids can&apos;t switch into it</label>
                                     <input
@@ -348,13 +414,13 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                     </div>
                     {error && <p className='khylo-profiles__error'>{error}</p>}
                     <div className='khylo-profiles__actions'>
-                        <button type='button' className='khylo-profiles__secondary' onClick={backToAdd}>Back</button>
+                        <button type='button' className='khylo-profiles__secondary' onClick={step.profile ? () => setStep({ kind: 'pick' }) : backToAdd}>Back</button>
                         <button
                             type='submit'
                             className='khylo-profiles__primary'
-                            disabled={busy || libraries.length === 0 || (!kidsOptions.OwnerHasPin && ownerPin.length !== 4)}
+                            disabled={busy || libraries.length === 0 || (!step.profile && !kidsOptions.OwnerHasPin && ownerPin.length !== 4)}
                         >
-                            Add kids profile
+                            {step.profile ? 'Save' : 'Add kids profile'}
                         </button>
                     </div>
                 </form>

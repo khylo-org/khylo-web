@@ -24,21 +24,35 @@ const QuickConnectPage: FC = () => {
     const [ code, setCode ] = useState(() => cleanCode(searchParams.get('code') ?? ''));
     const [ userId, setUserId ] = useState(searchParams.get('userId') ?? user?.Id ?? '');
     const [ status, setStatus ] = useState<'idle' | 'approving' | 'approved' | 'failed'>('idle');
+    // Set when the code was someone's "Forgot password" request rather than a device signing in
+    const [ resetFor, setResetFor ] = useState<string | null>(null);
 
     const approve = (e: FormEvent) => {
         e.preventDefault();
         if (!api || code.length !== CODE_LENGTH) return;
 
         setStatus('approving');
-        getAuthenticationApi(api)
-            .authorizeQuickConnect({ code, userId: isAdmin ? userId || undefined : undefined })
-            .then(() => setStatus('approved'))
-            .catch(() => setStatus('failed'));
+        setResetFor(null);
+        // A password reset code first (one's own, or anyone's for an administrator), then a device's Quick Connect code
+        api.axiosInstance.post<{ UserName: string }>(
+            `${api.basePath}/Khylo/PasswordReset/Approve`,
+            { Code: code },
+            { headers: { Authorization: api.authorizationHeader } }
+        )
+            .then(response => {
+                setResetFor(response.data.UserName);
+                setStatus('approved');
+            })
+            .catch(() => getAuthenticationApi(api)
+                .authorizeQuickConnect({ code, userId: isAdmin ? userId || undefined : undefined })
+                .then(() => setStatus('approved'))
+                .catch(() => setStatus('failed')));
     };
 
     const reset = () => {
         setCode('');
         setStatus('idle');
+        setResetFor(null);
     };
 
     if (isPending) return <Loading />;
@@ -56,8 +70,12 @@ const QuickConnectPage: FC = () => {
                     {status === 'approved' ? (
                         <div className='khylo-adddevice__done'>
                             <div className='khylo-adddevice__check' aria-hidden='true'>✓</div>
-                            <p className='khylo-adddevice__done-title'>Device added</p>
-                            <p className='khylo-adddevice__lead'>{`It will sign in as ${signInAs ?? 'you'} in a few seconds.`}</p>
+                            <p className='khylo-adddevice__done-title'>{resetFor ? 'Password reset approved' : 'Device added'}</p>
+                            <p className='khylo-adddevice__lead'>
+                                {resetFor ?
+                                    `The sign-in page can now choose a new password for ${resetFor}.` :
+                                    `It will sign in as ${signInAs ?? 'you'} in a few seconds.`}
+                            </p>
                             <div className='khylo-adddevice__actions'>
                                 <button type='button' className='khylo-adddevice__secondary' onClick={reset}>Add another device</button>
                                 <Link to='/home' className='khylo-adddevice__primary'>Done</Link>
@@ -69,6 +87,9 @@ const QuickConnectPage: FC = () => {
                                 <li>On your TV or other device, choose <strong>Sign in with a code</strong>.</li>
                                 <li>Type the 6-character code it shows, or scan its QR code with your phone camera.</li>
                             </ol>
+                            <p className='khylo-adddevice__help'>
+                                This also approves a password reset: type the code shown on a sign-in page after <strong>Forgot password</strong>.
+                            </p>
 
                             <label className='khylo-adddevice__label' htmlFor='khyloDeviceCode'>Code</label>
                             <input

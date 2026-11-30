@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUsers } from 'hooks/useUsers';
 import { useDeleteUser } from 'apps/dashboard/features/users/api/useDeleteUser';
 import ConfirmDialog from 'components/ConfirmDialog';
+import PasswordResetRequestsCard from 'apps/dashboard/features/users/components/PasswordResetRequestsCard';
 import SeparateAdminCard from 'apps/dashboard/features/users/components/SeparateAdminCard';
 import { UserTab } from 'apps/dashboard/features/users/constants/userTab';
 
@@ -226,6 +227,7 @@ export const Component: FC = () => {
                 }
             />
 
+            <PasswordResetRequestsCard />
             <SeparateAdminCard />
 
             {isLoading ? (

@@ -89,6 +89,34 @@ export async function signInWatcher(username: string, password: string) {
 /** The watching account's name, when setup has one that isn't the admin. */
 export const getWatcherName = () => watcherName;
 
+/** Whether setup still knows the watching account's sign-in (false after a page reload). */
+export const hasWatcher = () => watcher.known();
+
+/*
+ * What this setup session has done, for coming back to a step: the server holds the settings themselves, but a
+ * few choices look the same as "never chosen" (no graphics hardware is also the default), and some results live
+ * nowhere else (how many devices were signed in here).
+ */
+const savedSteps = new Set<string>();
+let devicesSignedIn = 0;
+
+/** Notes that a step was saved in this setup session. */
+export const markSaved = (step: string) => {
+    savedSteps.add(step);
+};
+
+/** Whether a step was saved in this setup session. */
+export const wasSaved = (step: string) => savedSteps.has(step);
+
+/** How many devices were signed in from setup. */
+export const getDevicesSignedIn = () => devicesSignedIn;
+
+/** Counts one more device signed in from setup. */
+export const addDeviceSignedIn = () => {
+    devicesSignedIn += 1;
+    return devicesSignedIn;
+};
+
 /** Calls the server as the watching account. */
 export const watcherRequest = <T = unknown>(method: string, path: string, body?: unknown) => watcher.request<T>(method, path, body);
 

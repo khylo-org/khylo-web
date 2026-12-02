@@ -39,8 +39,14 @@ export default function (view) {
     view.addEventListener('viewshow', function () {
         document.querySelector('.skinHeader').classList.add('noHomeButtonHeader');
 
-        // The address phones and TVs on the home network can use (never this computer's own 127.0.0.1)
         const apiClient = ServerConnections.currentApiClient();
+
+        // Coming back to this step shows what was saved, not the page's default
+        apiClient.getJSON(apiClient.getUrl('Startup/RemoteAccess')).then(function (saved) {
+            view.querySelector('#chkRemoteAccess').checked = saved?.EnableRemoteAccess !== false;
+        }).catch(function () { /* keep the default */ });
+
+        // The address phones and TVs on the home network can use (never this computer's own 127.0.0.1)
         apiClient.getJSON(apiClient.getUrl('System/Info/Public')).then(function (info) {
             if (!info?.HomeAddress) return;
             view.querySelector('.khyloLocalAddress').textContent = info.HomeAddress;

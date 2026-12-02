@@ -13,11 +13,15 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import IconButton from '@mui/material/IconButton';
+import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useNavigate } from 'react-router-dom';
 
 import { ChannelPicker } from 'apps/dashboard/features/livetv/components/ChannelPicker';
+import confirmDialog from 'components/confirm/confirm';
 import {
     type PlaylistInfo,
     type Selection,
@@ -26,7 +30,20 @@ import {
     groupChannels,
     toSelectionBody
 } from 'apps/dashboard/features/livetv/utils/channelSelection';
-import { hasAdmin, setupRequest, setupUpload, signInWatcher, signInWith, watcherRequest } from '../setupSession';
+import { type LiveTvConfig, describeGuide, describeTuner } from '../liveTvSummary';
+import {
+    addDeviceSignedIn,
+    getDevicesSignedIn,
+    hasAdmin,
+    hasWatcher,
+    markSaved,
+    setupRequest,
+    setupUpload,
+    signInWatcher,
+    signInWith,
+    wasSaved,
+    watcherRequest
+} from '../setupSession';
 
 /* ── Shapes from the server ─────────────────────────────────────────────── */
 
@@ -40,6 +57,7 @@ interface KidsLevel { Score: number; Ratings: string[] }
 interface KidsOptions { Levels: KidsLevel[]; OwnerHasPin: boolean }
 interface SourceUser { Id: string; Name: string; NeedsPin: boolean }
 interface Tuner { Url: string; FriendlyName?: string; DeviceId?: string; Type?: string }
+interface ImportState { State: string; DryRun: boolean }
 
 /* ── Small building blocks ─────────────────────────────────────────────── */
 
@@ -77,7 +95,11 @@ const PlaybackStep: FC<StepProps> = ({ onNext }) => {
         setupRequest<HardwareDetection>('GET', '/Khylo/Setup/Hardware')
             .then(d => {
                 setDetection(d);
-                setHardware(d.Options.find(o => o.Works)?.Type ?? 'none');
+                const working = d.Options.filter(o => o.Works).map(o => o.Type);
+                // Coming back shows what was saved: the hardware in use, or the processor when that was chosen here.
+                // Otherwise the hardware found is the suggestion.
+                if (working.includes(d.Current)) setHardware(d.Current);
+                else setHardware(wasSaved('playback') ? 'none' : working[0] ?? 'none');
             })
             .catch(() => setDetection({ Options: [], Current: 'none' }));
         setupRequest<{ RemoteClientBitrateLimit?: number }>('GET', '/System/Configuration')
@@ -92,6 +114,7 @@ const PlaybackStep: FC<StepProps> = ({ onNext }) => {
             await setupRequest('POST', '/Khylo/Setup/Hardware', { Type: hardware, Name: '', Works: true });
             const config = await setupRequest<Record<string, unknown>>('GET', '/System/Configuration');
             await setupRequest('POST', '/System/Configuration', { ...config, RemoteClientBitrateLimit: away });
+            markSaved('playback');
             onNext();
         } catch (e) {
             setError(errorText(e));
@@ -347,10 +370,22 @@ const ImportStep: FC<StepProps & { profiles: Profile[]; mainId: string | null }>
     const [ pins, setPins ] = useState<Record<string, string>>({});
     const [ busy, setBusy ] = useState(false);
     const [ started, setStarted ] = useState(false);
+    const [ finished, setFinished ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
 
     const kind = source === 'Plex' ? 'Plex' : 'Khylo';
     const people = profiles.filter(p => p.Id);
+
+    // Coming back after starting an import shows it, instead of an empty form
+    useEffect(() => {
+        setupRequest<ImportState>('GET', '/Khylo/Import/Status')
+            .then(s => {
+                if (s.DryRun || (s.State !== 'Running' && s.State !== 'Done')) return;
+                setStarted(true);
+                setFinished(s.State === 'Done');
+            })
+            .catch(() => { /* the form still works */ });
+    }, []);
 
     const connect = async () => {
         setBusy(true);
@@ -447,7 +482,9 @@ const ImportStep: FC<StepProps & { profiles: Profile[]; mainId: string | null }>
 
             {started && (
                 <Alert severity='success' sx={{ mb: 2 }}>
-                    Importing in the background. Carry on with setup; you can see how it went in Dashboard → Import Watch History.
+                    {finished ?
+                        'History imported. You can see what came over in Dashboard → Import Watch History.' :
+                        'Importing in the background. Carry on with setup; you can see how it went in Dashboard → Import Watch History.'}
                 </Alert>
             )}
             {error && <Alert severity='error' sx={{ mb: 2 }}>{error}</Alert>}
@@ -491,6 +528,16 @@ const KhyloTvStep: FC<StepProps> = ({ onNext }) => {
     );
 };
 
+/** A TV service or guide that's already set up, with a button to remove it. */
+const SavedRow: FC<{ text: string; busy: boolean; onRemove: () => void }> = ({ text, busy, onRemove }) => (
+    <Stack direction='row' spacing={1} alignItems='center' sx={{ py: 0.5, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <Typography sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{text}</Typography>
+        <IconButton size='small' aria-label={`Remove ${text}`} disabled={busy} onClick={onRemove}>
+            <DeleteOutlineIcon fontSize='small' />
+        </IconButton>
+    </Stack>
+);
+
 /* ── 5. Live TV ────────────────────────────────────────────────────────── */
 
 const emptySelection = (): Selection => ({ groups: new Set(), included: new Set(), excluded: new Set() });
@@ -505,6 +552,62 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
     const [ busy, setBusy ] = useState(false);
     const [ done, setDone ] = useState<string | null>(null);
     const [ error, setError ] = useState<string | null>(null);
+    // What the server already has (undefined while loading), so coming back shows it instead of an empty choice
+    const [ saved, setSaved ] = useState<LiveTvConfig | undefined>(undefined);
+    const [ adding, setAdding ] = useState(false);
+
+    const loadSaved = useCallback(async () => {
+        const config = await setupRequest<LiveTvConfig>('GET', '/System/Configuration/livetv');
+        setSaved(config ?? {});
+        const first = config?.TunerHosts?.[0];
+        if (first) {
+            const savedKind = first.Type === 'hdhomerun' ? 'antenna' : 'iptv';
+            setKind(k => (k === 'none' ? savedKind : k));
+        }
+    }, []);
+
+    useEffect(() => {
+        loadSaved().catch(() => setSaved({}));
+    }, [loadSaved]);
+
+    // After adding something: show it with the rest, and start the form afresh for "Add another"
+    const added = (message: string) => {
+        setDone(message);
+        setAdding(false);
+        setPlaylist(null);
+        setSelection(emptySelection());
+        setUrl('');
+        setGuideUrl('');
+        setTuners(null);
+        loadSaved().catch(() => { /* the message still says it worked */ });
+    };
+
+    const remove = async (what: 'TunerHosts' | 'ListingProviders', id: string | null | undefined, label: string) => {
+        if (!id) return;
+        try {
+            await confirmDialog({
+                title: 'Remove this?',
+                text: what === 'TunerHosts' ?
+                    `${label}. Its channels leave Khylo, and adding it back means picking them again.` :
+                    `${label}. The guide stops filling in until you add one again.`,
+                confirmText: 'Remove',
+                primary: 'delete'
+            });
+        } catch {
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+            await setupRequest('DELETE', `/LiveTv/${what}?id=${encodeURIComponent(id)}`);
+            setDone(null);
+            await loadSaved();
+        } catch (e) {
+            setError(errorText(e));
+        } finally {
+            setBusy(false);
+        }
+    };
 
     const test = async () => {
         setBusy(true);
@@ -529,7 +632,7 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
             if (guideUrl.trim()) {
                 await setupRequest('POST', '/LiveTv/ListingProviders', { Type: 'xmltv', Path: guideUrl.trim(), EnableAllTuners: true });
             }
-            setDone('Your channels are being added, and the guide fills in over the next few minutes.');
+            added('Your channels are being added, and the guide fills in over the next few minutes.');
         } catch (e) {
             setError(errorText(e));
         } finally {
@@ -541,8 +644,8 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
         setBusy(true);
         setError(null);
         try {
-            const saved = await setupUpload<{ Path: string }>('/LiveTv/ListingProviders/Xmltv/Upload', file);
-            setGuideUrl(saved.Path);
+            const uploaded = await setupUpload<{ Path: string }>('/LiveTv/ListingProviders/Xmltv/Upload', file);
+            setGuideUrl(uploaded.Path);
         } catch (e) {
             setError(errorText(e));
         } finally {
@@ -567,7 +670,7 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
         setBusy(true);
         try {
             await setupRequest('POST', '/LiveTv/TunerHosts', { Type: 'hdhomerun', Url: tuner.Url, DeviceId: tuner.DeviceId, FriendlyName: tuner.FriendlyName });
-            setDone(`${tuner.FriendlyName ?? 'Your tuner'} was added. Add a program guide later under Dashboard → Live TV.`);
+            added(`${tuner.FriendlyName ?? 'Your tuner'} was added. Add a program guide later under Dashboard → Live TV.`);
         } catch (e) {
             setError(errorText(e));
         } finally {
@@ -583,21 +686,65 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
 
     const noun = total === 1 ? 'channel' : 'channels';
 
+    const savedTuners = saved?.TunerHosts ?? [];
+    const savedGuides = saved?.ListingProviders ?? [];
+    const hasService = savedTuners.length > 0;
+    // The choice of service shows once we know what's saved: for the first one, or when adding another
+    const choosing = saved !== undefined && (!hasService || adding);
+
     return (
         <>
             <StepHeader
                 title='Live TV'
                 text='Watch real live TV with a program guide, recording and Multi View, from your own TV service.'
             />
-            <RadioGroup value={kind} onChange={e => setKind(e.target.value as typeof kind)} sx={{ mb: 2 }}>
-                <FormControlLabel value='none' control={<Radio />} label='I don’t have a TV service' />
-                <FormControlLabel value='iptv' control={<Radio />} label='An IPTV subscription (M3U playlist)' />
-                <FormControlLabel value='antenna' control={<Radio />} label='An antenna or cable tuner (HDHomeRun)' />
-            </RadioGroup>
+
+            {saved === undefined && (
+                <Stack direction='row' spacing={1.5} alignItems='center' sx={{ mb: 3 }}>
+                    <CircularProgress size={18} />
+                    <Typography sx={{ opacity: 0.75 }}>Checking what’s set up…</Typography>
+                </Stack>
+            )}
+
+            {(hasService || savedGuides.length > 0) && (
+                <Box sx={{ mb: 2 }}>
+                    <Typography sx={{ fontWeight: 600, mb: 0.5 }}>Already added</Typography>
+                    {savedTuners.map(t => (
+                        <SavedRow key={t.Id ?? t.Url ?? ''} text={describeTuner(t)} busy={busy} onRemove={() => { void remove('TunerHosts', t.Id, describeTuner(t)); }} />
+                    ))}
+                    {savedGuides.map(g => (
+                        <SavedRow key={g.Id ?? g.Path ?? ''} text={describeGuide(g)} busy={busy} onRemove={() => { void remove('ListingProviders', g.Id, describeGuide(g)); }} />
+                    ))}
+                    <Typography variant='body2' sx={{ opacity: 0.7, mt: 1 }}>You can change these any time in Dashboard → Live TV.</Typography>
+                    {hasService && !adding && (
+                        <Button
+                            size='small'
+                            color='inherit'
+                            startIcon={<AddIcon />}
+                            disabled={busy}
+                            onClick={() => {
+                                setDone(null);
+                                setAdding(true);
+                            }}
+                            sx={{ mt: 1 }}
+                        >
+                            Add another TV service
+                        </Button>
+                    )}
+                </Box>
+            )}
 
             {done && <Alert severity='success' sx={{ mb: 2 }}>{done}</Alert>}
 
-            {kind === 'iptv' && !done && (
+            {choosing && (
+                <RadioGroup value={kind} onChange={e => setKind(e.target.value as typeof kind)} sx={{ mb: 2 }}>
+                    {!hasService && <FormControlLabel value='none' control={<Radio />} label='I don’t have a TV service' />}
+                    <FormControlLabel value='iptv' control={<Radio />} label='An IPTV subscription (M3U playlist)' />
+                    <FormControlLabel value='antenna' control={<Radio />} label='An antenna or cable tuner (HDHomeRun)' />
+                </RadioGroup>
+            )}
+
+            {choosing && kind === 'iptv' && !done && (
                 <Stack spacing={1.5} sx={{ mb: 2 }}>
                     <Stack direction='row' spacing={1} alignItems='flex-start'>
                         <TextField
@@ -657,7 +804,7 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
                 </Stack>
             )}
 
-            {kind === 'antenna' && !done && (
+            {choosing && kind === 'antenna' && !done && (
                 <Stack spacing={1.5} sx={{ mb: 2 }}>
                     <Box>
                         <Button variant='outlined' disabled={busy} onClick={() => { void discover(); }}>{busy ? 'Searching…' : 'Find tuners on my network'}</Button>
@@ -672,8 +819,14 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
                 </Stack>
             )}
 
+            {adding && (
+                <Box sx={{ mb: 2 }}>
+                    <Button color='inherit' disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
+                </Box>
+            )}
+
             {error && <Alert severity='error' sx={{ mb: 2 }}>{error}</Alert>}
-            <StepButtons onNext={onNext} nextLabel={kind === 'none' || done ? 'Next' : 'Skip for now'} />
+            <StepButtons onNext={onNext} nextLabel={kind === 'none' || done || hasService ? 'Next' : 'Skip for now'} />
         </>
     );
 };
@@ -682,7 +835,8 @@ const LiveTvStep: FC<StepProps> = ({ onNext }) => {
 
 const DevicesStep: FC<StepProps & { main: Account | null }> = ({ onNext, main }) => {
     const [ code, setCode ] = useState('');
-    const [ approved, setApproved ] = useState(0);
+    // Kept for the whole setup, so coming back still says how many were signed in
+    const [ approved, setApproved ] = useState(getDevicesSignedIn);
     const [ busy, setBusy ] = useState(false);
     const [ error, setError ] = useState<string | null>(null);
 
@@ -692,7 +846,7 @@ const DevicesStep: FC<StepProps & { main: Account | null }> = ({ onNext, main })
         try {
             // The admin approves the code for the account that watches
             await setupRequest('POST', `/QuickConnect/Authorize?code=${encodeURIComponent(code)}&userId=${main?.Id}`);
-            setApproved(n => n + 1);
+            setApproved(addDeviceSignedIn());
             setCode('');
         } catch {
             setError('That code didn’t work. Codes only last a few minutes; check the one on the screen and try again.');
@@ -770,6 +924,12 @@ export const SignIn: FC<{ onSignedIn: () => void }> = ({ onSignedIn }) => {
 
 const STEP_COUNT = 6;
 
+/** The step a browser history entry belongs to (each step after the first gets one), or the first step. */
+const stepOf = (state: unknown) => {
+    const step = (state as { khyloSetupStep?: unknown } | null)?.khyloSetupStep;
+    return typeof step === 'number' && step >= 0 && step < STEP_COUNT ? step : 0;
+};
+
 /**
  * Khylo's own setup steps, after the basics: playback, the household, bringing history over from Plex,
  * another server, Khylo TV, Live TV and signing TVs in. Every step can be skipped and done later from
@@ -778,7 +938,8 @@ const STEP_COUNT = 6;
 export const Component: FC = () => {
     const navigate = useNavigate();
     const [ signedIn, setSignedIn ] = useState(hasAdmin());
-    const [ step, setStep ] = useState(0);
+    // Coming back from the last page opens the step that was left, not the first one
+    const [ step, setStep ] = useState(() => stepOf(window.history.state));
     const [ profiles, setProfiles ] = useState<Profile[]>([]);
     const [ admin, setAdmin ] = useState<Admin | null>(null);
     const [ watcher, setWatcher ] = useState<Account | null>(null);
@@ -793,12 +954,21 @@ export const Component: FC = () => {
     // The account that watches: the admin, unless it only manages the server
     const main: Account | null = admin?.ManagesOnly ? watcher : admin;
 
-    // Previous goes back a step here, and out to remote access from the first one
+    // The watching account made earlier in this setup, when the page was left and opened again
     useEffect(() => {
-        const onPop = () => setStep(s => Math.max(0, s - 1));
-        if (step > 0) window.addEventListener('popstate', onPop, { once: true });
+        if (!hasWatcher()) return;
+        watcherRequest<Account>('GET', '/Users/Me')
+            .then(me => setWatcher({ Id: me.Id, Name: me.Name }))
+            .catch(() => { /* Your household asks for its sign-in */ });
+    }, []);
+
+    // Previous (and the browser's back and forward) goes to the step of that history entry, and out to remote
+    // access from the first one
+    useEffect(() => {
+        const onPop = (e: PopStateEvent) => setStep(stepOf(e.state));
+        window.addEventListener('popstate', onPop);
         return () => window.removeEventListener('popstate', onPop);
-    }, [step]);
+    }, []);
 
     const next = useCallback(() => {
         if (step + 1 >= STEP_COUNT) {

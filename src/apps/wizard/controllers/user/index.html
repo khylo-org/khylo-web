@@ -6,15 +6,16 @@
                     <h1 class="sectionTitle">${TellUsAboutYourself}</h1>
                     <p style="margin-top:2em;">${UserProfilesIntro}</p>
                     <br />
+                    <div class="khyloAdminReady fieldDescription hide" style="margin-bottom:1.5em;line-height:1.6;"></div>
                     <div class="inputContainer">
                         <input is="khylo-input" type="text" id="txtUsername" label="${LabelUsername}" required="required" />
                         <div class="fieldDescription">${SelectAdminUsername}</div>
                     </div>
-                    <div class="inputContainer">
+                    <div class="inputContainer khyloPasswordField">
                         <input is="khylo-input" id="txtManualPassword" type="password" label="${LabelPassword}" required="required" />
                         <div class="fieldDescription">${PasswordRequiredForAdmin}</div>
                     </div>
-                    <div class="inputContainer">
+                    <div class="inputContainer khyloPasswordField">
                         <input is="khylo-input" id="txtPasswordConfirm" type="password" label="${LabelPasswordConfirm}" required="required" />
                     </div>
                     <p>${MoreUsersCanBeAddedLater}</p>

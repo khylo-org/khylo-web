@@ -28,6 +28,19 @@ type Step =
 
 const POLL_MS = 3000;
 
+// Where to read the PIN, for each kind of install. The data folder is open only to administrators (on Linux to root), so
+// each way asks for one; the commands expand the * as that account, which may list the folder
+const CODE = '<code style="word-break:break-all;">';
+const SERVER_PIN_HELP = '<div style="text-align:left;line-height:1.6;">'
+    + '<p>Khylo made a one-time PIN on the server. It lasts 30 minutes. To see it, at the server:</p>'
+    + '<p><b>Windows:</b> open the Start menu, then Khylo, then <b>Show password reset PIN</b>, and choose Yes when Windows asks.</p>'
+    + `<p><b>Linux:</b> run ${CODE}sudo sh -c 'cat /var/lib/khylo/passwordreset*.json'</code></p>`
+    + `<p><b>Proxmox:</b> on the host, run ${CODE}pct exec &lt;container id&gt; -- sh -c 'cat /var/lib/khylo/passwordreset*.json'</code></p>`
+    + `<p><b>Docker:</b> run ${CODE}docker exec khylo sh -c 'cat /config/passwordreset*.json'</code></p>`
+    + `<p><b>Mac:</b> in Finder choose Go, then Go to Folder, type ${CODE}~/Library/Application Support/Khylo/data</code> and open the passwordreset file.</p>`
+    + '<p>Type the PIN on the next page, then choose a new password.</p>'
+    + '</div>';
+
 // The SDK has no calls for these yet, so they go through its HTTP client with the app's Authorization header
 const request = async <T, >(method: 'get' | 'post', path: string, body?: unknown): Promise<T> => {
     const api = ServerConnections.getApi();
@@ -153,10 +166,7 @@ export const ForgotPasswordPage = () => {
             } else if (result.Action === ForgotPasswordAction.PinCode) {
                 await alert({
                     title: 'Reset it on the server',
-                    text: 'Khylo wrote a file with a one-time PIN into its data folder on the server: on Windows <b>C:\\ProgramData\\Khylo\\data</b>, '
-                        + 'on Linux and Proxmox <b>/var/lib/khylo</b>, on a Mac <b>~/Library/Application Support/Khylo/data</b>. '
-                        + `Open the file named <b>${result.PinFile ?? 'passwordreset…json'}</b> there; the PIN lasts 30 minutes. `
-                        + 'Type it on the next page, then choose a new password.'
+                    text: SERVER_PIN_HELP
                 });
                 navigate('/forgotpasswordpin');
             } else {

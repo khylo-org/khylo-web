@@ -1,0 +1,25 @@
+// The Windows app's window colour: a blurred wash of the artwork you point at, behind every page
+.khylo-ambient-window {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #090a0b;
+    pointer-events: none;
+
+    &__art {
+        position: absolute;
+        inset: -120px;
+        background-size: cover;
+        background-position: center;
+        filter: blur(80px) saturate(1.45);
+        transition: opacity 900ms ease;
+        will-change: opacity;
+    }
+
+    &__shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(9, 10, 11, 0.45) 0%, rgba(9, 10, 11, 0.78) 55%, rgba(9, 10, 11, 0.94) 100%);
+    }
+}

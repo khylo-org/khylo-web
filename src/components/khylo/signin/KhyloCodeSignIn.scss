@@ -171,3 +171,18 @@ $border: rgba(255, 255, 255, 0.08);
 @media (prefers-reduced-motion: reduce) {
     .khylo-codesignin__pulse { animation: none; }
 }
+
+// Windows app sign-in screen: the code sits in the page beside the password form, not over it
+.khylo-codesignin--inline {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+
+    .khylo-codesignin__card {
+        width: 100%;
+        max-height: none;
+    }
+}

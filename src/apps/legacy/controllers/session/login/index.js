@@ -16,7 +16,8 @@ import 'components/cardbuilder/card.scss';
 import 'elements/khylo-checkbox/khylo-checkbox';
 import Dashboard from 'utils/dashboard';
 import toast from 'components/toast/toast';
-import { showCodeSignIn } from 'components/khylo/signin/KhyloCodeSignIn';
+import { showCodeSignIn, mountInlineCodeSignIn } from 'components/khylo/signin/KhyloCodeSignIn';
+import { isKhyloDesktop } from 'utils/khyloDesktop';
 import { getDefaultBackgroundClass } from 'components/cardbuilder/utils/builder';
 
 import './login.scss';
@@ -58,6 +59,27 @@ function authenticateQuickConnect(apiClient, targetUrl) {
     showCodeSignIn(apiClient, function (result) {
         onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl);
     });
+}
+
+let unmountDesktopCodePanel = null;
+
+function showDesktopCodePanel(view, apiClient, targetUrl) {
+    const panel = view.querySelector('.khyloDesktopCodePanel');
+    if (!panel || unmountDesktopCodePanel) return;
+    panel.classList.remove('hide');
+    view.querySelector('.btnQuick').classList.add('hide');
+    unmountDesktopCodePanel = mountInlineCodeSignIn(panel, apiClient, function (result) {
+        unmountDesktopCodePanel = null;
+        onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl);
+    });
+}
+
+function hideDesktopCodePanel(view) {
+    if (unmountDesktopCodePanel) {
+        unmountDesktopCodePanel();
+        unmountDesktopCodePanel = null;
+    }
+    view.querySelector('.khyloDesktopCodePanel')?.classList.add('hide');
 }
 
 function onLoginSuccessful(id, accessToken, apiClient, url) {
@@ -234,6 +256,8 @@ export default function (view, params) {
             .then(enabled => {
                 if (enabled === true) {
                     view.querySelector('.btnQuick').classList.remove('hide');
+                    // The Windows app shows the code and QR code on the sign-in screen itself (Docs/SIGN_IN.md)
+                    if (isKhyloDesktop()) showDesktopCodePanel(view, apiClient, getTargetUrl());
                 }
             })
             .catch(() => {
@@ -276,6 +300,7 @@ export default function (view, params) {
         });
     });
     view.addEventListener('viewhide', function () {
+        hideDesktopCodePanel(view);
         libraryMenu.setTransparentMenu(false);
     });
 }

@@ -40,14 +40,14 @@ import { useLiveChannelsEnabled } from 'components/khylo/live/useLiveChannelsEna
 import khyloIcon from 'assets/img/khylo-icon.png';
 import './KhyloNavRail.scss';
 
-interface NavItem {
+export interface NavItem {
     id: string;
     label: string;
     path: string;
     icon: React.ReactElement;
 }
 
-const MY_STUFF_ITEMS: NavItem[] = [
+export const MY_STUFF_ITEMS: NavItem[] = [
     { id: 'continue', label: 'Continue', path: '/home?tab=continue', icon: <PlayCircleOutline /> },
     { id: 'watchlist', label: 'Watchlist', path: '/home?tab=1', icon: <BookmarkBorderOutlined /> },
     { id: 'playlists', label: 'Playlists', path: '/playlists', icon: <QueueMusicOutlined /> },
@@ -100,7 +100,7 @@ const getLibraryIcon = (collectionType?: string | null, name?: string | null) =>
     }
 };
 
-const getLibraryRoute = (view: BaseItemDto) => {
+export const getLibraryRoute = (view: BaseItemDto) => {
     const colType = view.CollectionType?.toLowerCase();
     const nameLower = (view.Name || '').toLowerCase();
     if (colType === 'audiobooks' || nameLower.includes('audiobook')) {

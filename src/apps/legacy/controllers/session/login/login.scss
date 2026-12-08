@@ -184,3 +184,9 @@ body:has(#loginPage) .skinHeader,
         width: fit-content;
     }
 }
+
+// Windows app: the code sign-in card under the sign-in form
+.khyloDesktopCodePanel {
+    max-width: 440px;
+    margin: 1.5em auto 0;
+}

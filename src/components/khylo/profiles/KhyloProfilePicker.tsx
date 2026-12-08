@@ -7,6 +7,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { useApi } from 'hooks/useApi';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import { queryClient } from 'utils/query/queryClient';
+import { isKhyloDesktop, markWhosWatchingDone } from 'utils/khyloDesktop';
 import './KhyloProfilePicker.scss';
 
 interface HomeProfile {
@@ -60,7 +61,16 @@ const Toggle: FC<{ label: string; description: string; checked: boolean; onChang
 type Step = { kind: 'pick' } | { kind: 'pin'; profile: HomeProfile } | { kind: 'add' } | { kind: 'kids'; profile?: HomeProfile };
 
 /** "Who's watching?": the household's profiles, switching between them and adding new ones. */
-export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => {
+export interface KhyloProfilePickerProps {
+    onClose: () => void;
+    /** The Windows app's start screen: no close button, and nothing to pick when there is only one profile */
+    startup?: boolean;
+}
+
+const PIN_KEYS = [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del' ];
+
+export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, startup }) => {
+    const isDesktop = isKhyloDesktop();
     const { api } = useApi();
     const [ data, setData ] = useState<HomeProfiles | null>(null);
     const [ step, setStep ] = useState<Step>({ kind: 'pick' });
@@ -89,11 +99,17 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
         load().catch(() => setError('Couldn\'t load profiles.'));
     }, [load]);
 
+    // On the start screen there's nothing to choose when the home has one profile
     useEffect(() => {
+        if (startup && data && data.Profiles.length <= 1) onClose();
+    }, [ startup, data, onClose ]);
+
+    useEffect(() => {
+        if (startup) return;
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    }, [ onClose, startup ]);
 
     const switchTo = async (profile: HomeProfile, enteredPin?: string) => {
         if (!api) return;
@@ -114,6 +130,7 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                 onAuthenticated: (client: unknown, result: unknown) => Promise<void>;
             };
             await apiClient.onAuthenticated(apiClient, response.data);
+            markWhosWatchingDone();
             queryClient.clear();
             window.location.hash = '#/home';
             window.location.reload();
@@ -252,6 +269,12 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
         setStep({ kind: 'add' });
     };
 
+    // On the Windows app's PIN pad the fourth digit signs in, like on the TV
+    useEffect(() => {
+        if (isDesktop && step.kind === 'pin' && pin.length === 4 && !busy) void switchTo(step.profile, pin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ isDesktop, step, pin ]);
+
     const submitPin = (e: FormEvent) => {
         e.preventDefault();
         if (step.kind === 'pin') void switchTo(step.profile, pin);
@@ -266,8 +289,8 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
     );
 
     return (
-        <div className='khylo-profiles' role='dialog' aria-modal='true' aria-label='Profiles'>
-            <button type='button' className='khylo-profiles__close' onClick={onClose} aria-label='Close'><CloseIcon /></button>
+        <div className={startup ? 'khylo-profiles khylo-profiles--startup' : 'khylo-profiles'} role='dialog' aria-modal='true' aria-label='Profiles'>
+            {!startup && <button type='button' className='khylo-profiles__close' onClick={onClose} aria-label='Close'><CloseIcon /></button>}
 
             {step.kind === 'pick' && (
                 <>
@@ -308,7 +331,8 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                     {avatar(step.profile, 'small')}
                     <h1 className='khylo-profiles__title'>{`Enter ${step.profile.Name}'s PIN`}</h1>
                     <input
-                        className='khylo-profiles__input khylo-profiles__input--pin'
+                        // On the Windows app's PIN pad the field is still there for typing, but the boxes show it
+                        className={`khylo-profiles__input khylo-profiles__input--pin${isDesktop ? ' khylo-profiles__input--offscreen' : ''}`}
                         value={pin}
                         onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         inputMode='numeric'
@@ -318,6 +342,30 @@ export const KhyloProfilePicker: FC<{ onClose: () => void }> = ({ onClose }) => 
                         autoFocus
                         aria-label='PIN'
                     />
+                    {isDesktop && (
+                        <div className='khylo-profiles__pinpad'>
+                            <div className='khylo-profiles__pinboxes' aria-hidden='true'>
+                                {[ 0, 1, 2, 3 ].map(i => (
+                                    <span key={i} className={`khylo-profiles__pinbox${i === pin.length ? ' khylo-profiles__pinbox--next' : ''}${i < pin.length ? ' khylo-profiles__pinbox--filled' : ''}`} />
+                                ))}
+                            </div>
+                            <div className='khylo-profiles__keys'>
+                                {PIN_KEYS.map((key, i) => (key ? (
+                                    <button
+                                        key={key}
+                                        type='button'
+                                        className={`khylo-profiles__key${key === 'del' ? ' khylo-profiles__key--del' : ''}`}
+                                        aria-label={key === 'del' ? 'Delete' : key}
+                                        disabled={busy}
+                                        onClick={() => setPin(p => (key === 'del' ? p.slice(0, -1) : (p + key).slice(0, 4)))}
+                                    >
+                                        {key === 'del' ? '⌫' : key}
+                                    </button>
+                                    // eslint-disable-next-line react/no-array-index-key
+                                ) : <span key={`blank-${i}`} />))}
+                            </div>
+                        </div>
+                    )}
                     {error && <p className='khylo-profiles__error'>{error}</p>}
                     <div className='khylo-profiles__actions'>
                         <button type='button' className='khylo-profiles__secondary' onClick={() => setStep({ kind: 'pick' })}>Back</button>

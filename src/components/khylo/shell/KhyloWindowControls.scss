@@ -1,0 +1,91 @@
+// Window buttons for the Khylo Windows app, the size and feel of Windows 11's own (46 x 32, red close)
+.khylo-window-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    z-index: 1000;
+
+    &--floating {
+        position: fixed;
+        z-index: 2000;
+    }
+
+    &__btn {
+        width: 46px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: rgba(255, 255, 255, 0.78);
+        cursor: default;
+        transition: background-color 120ms ease, color 120ms ease;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+        }
+
+        &:active {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        &:focus-visible {
+            outline: 2px solid #FFFFFF;
+            outline-offset: -2px;
+        }
+
+        &--close:hover {
+            background: #C42B1C;
+            color: #FFFFFF;
+        }
+
+        &--close:active {
+            background: #A52517;
+        }
+    }
+}
+
+// Invisible strips along the window's edges for resizing (the Windows app has no Windows frame of its own)
+.khylo-resize-edge {
+    position: fixed;
+    z-index: 2100;
+
+    &--top,
+    &--bottom {
+        left: 8px;
+        right: 8px;
+        height: 5px;
+        cursor: ns-resize;
+    }
+
+    &--top { top: 0; }
+    &--bottom { bottom: 0; }
+
+    &--left,
+    &--right {
+        top: 8px;
+        bottom: 8px;
+        width: 5px;
+        cursor: ew-resize;
+    }
+
+    &--left { left: 0; }
+    &--right { right: 0; }
+
+    &--top-left,
+    &--top-right,
+    &--bottom-left,
+    &--bottom-right {
+        width: 10px;
+        height: 10px;
+    }
+
+    &--top-left { top: 0; left: 0; cursor: nwse-resize; }
+    &--bottom-right { bottom: 0; right: 0; cursor: nwse-resize; }
+    &--top-right { top: 0; right: 0; cursor: nesw-resize; }
+    &--bottom-left { bottom: 0; left: 0; cursor: nesw-resize; }
+}

@@ -24,6 +24,10 @@ import {
     isAudiobookMediaItem
 } from './mediaUtils';
 import { openMetadataEditor } from '../metadata/metadataApi';
+import { isKhyloDesktop } from 'utils/khyloDesktop';
+import { letGoSoon, pointAt } from '../desktop/pointer';
+import { cancelPreviewSoon, schedulePreview } from '../desktop/KhyloHoverPreview';
+import { openCardMenu } from '../desktop/KhyloCardMenu';
 import './KhyloMediaCard.scss';
 
 export type KhyloCardVariant = 'continue' | 'poster' | 'square' | 'book' | 'boxart' | 'collection' | 'photo';
@@ -147,6 +151,36 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
         openDetails(e);
     };
 
+    // Khylo Windows app: resting on a card colours the window, then grows it into a preview; right-click opens its menu
+    const isDesktop = isKhyloDesktop();
+    const desktopHandlers = isDesktop ? {
+        onMouseEnter: (e: MouseEvent<HTMLDivElement>) => {
+            pointAt(item);
+            schedulePreview(item, e.currentTarget);
+        },
+        onMouseLeave: () => {
+            letGoSoon();
+            cancelPreviewSoon();
+        },
+        onContextMenu: (e: MouseEvent<HTMLDivElement>) => {
+            e.preventDefault();
+            openCardMenu({
+                item,
+                x: e.clientX,
+                y: e.clientY,
+                onRemoveFromContinue: (isContinue || onRemoveFromContinue) ? () => {
+                    if (item.Type === BaseItemKind.Episode && item.SeriesId) {
+                        setShowRemoveConfirm(true);
+                    } else {
+                        setIsRemoved(true);
+                        onRemoveFromContinue?.(item, 'episode');
+                        void removeFromContinueWatching(api, user?.Id, item, 'episode');
+                    }
+                } : undefined
+            });
+        }
+    } : {};
+
     if (isRemoved) {
         return null;
     }
@@ -157,7 +191,8 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
                 'khylo-card',
                 `khylo-card--${variant}`,
                 {
-                    'khylo-card--in-progress': progress > 0
+                    'khylo-card--in-progress': progress > 0,
+                    'khylo-card--desktop': isDesktop
                 },
                 className
             )}
@@ -169,6 +204,7 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
             onKeyDown={e => {
                 if (e.key === 'Enter') openDetails(e);
             }}
+            {...desktopHandlers}
         >
             {/* Artwork Container */}
             <div className='khylo-card__image-container'>

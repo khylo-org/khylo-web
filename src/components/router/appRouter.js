@@ -164,7 +164,7 @@ class AppRouter {
      * @deprecated use Dashboard.setBackdropTransparency
      */
     setTransparency(level) {
-        // TODO: Remove this after JMP is updated to not use this function
+        // TODO: Remove this once the Khylo Windows app no longer uses this function
         console.warn('Deprecated! Use Dashboard.setBackdropTransparency');
         setBackdropTransparency(level);
     }

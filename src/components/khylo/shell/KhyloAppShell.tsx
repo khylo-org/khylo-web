@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type FC, type ReactNode } from 'react';
+import React, { useCallback, useEffect, useState, type FC, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import { bindResumeRefreshOnPlaybackStop } from '../home/resumeRefresh';
@@ -8,7 +8,17 @@ import { KhyloMusicModeContext } from './KhyloMusicModeContext';
 import { KhyloMusicSidebar } from '../music/KhyloMusicSidebar';
 import { KhyloMetadataEditorHost } from '../metadata/KhyloMetadataEditor';
 import { KhyloMusicOverlays } from '../music/KhyloMusicOverlays';
+import { isKhyloDesktop, markWhosWatchingDone, needsWhosWatching } from 'utils/khyloDesktop';
+import { useApi } from 'hooks/useApi';
+import { KhyloProfilePicker } from '../profiles/KhyloProfilePicker';
+import { KhyloAmbientWindow } from '../desktop/KhyloAmbientWindow';
+import { KhyloHoverPreviewHost, closePreview } from '../desktop/KhyloHoverPreview';
+import { KhyloCardMenuHost, closeCardMenu } from '../desktop/KhyloCardMenu';
+import { pointAt } from '../desktop/pointer';
+import '../desktop/KhyloDesktop.scss';
+import { KhyloResizeEdges, KhyloWindowControls, windowDragHandlers } from './KhyloWindowControls';
 import './KhyloAppShell.scss';
+import 'styles/khyloDesktopPlayer.scss';
 
 export interface KhyloAppShellProps {
     children?: ReactNode;
@@ -26,7 +36,24 @@ export const KhyloAppShell: FC<KhyloAppShellProps> = ({ children }) => {
         bindResumeRefreshOnPlaybackStop();
     }, []);
 
+    // Pages outside this shell's markup (the player, dialogs) style themselves for the Windows app from this class
+    useEffect(() => {
+        if (isKhyloDesktop()) document.documentElement.classList.add('khylo-desktop');
+    }, []);
+
+    // Inside the Khylo Windows app the top bar carries the navigation, so there is no side rail
+    const isDesktop = isKhyloDesktop();
+
     const isFullscreen = FULLSCREEN_ROUTES.some(r => location.pathname === r || location.pathname.startsWith(`${r}/`));
+
+    // The Windows app opens on "Who's watching?" each time it starts, so a family PC never opens in someone else's profile
+    const { user } = useApi();
+    const [ isWhosWatchingOpen, setIsWhosWatchingOpen ] = useState(() => isDesktop && needsWhosWatching());
+    const showWhosWatching = isWhosWatchingOpen && Boolean(user) && !isFullscreen;
+    const closeWhosWatching = useCallback(() => {
+        markWhosWatchingDone();
+        setIsWhosWatchingOpen(false);
+    }, []);
 
     const [ isPinned, setIsPinned ] = useState(() => {
         try {
@@ -56,6 +83,14 @@ export const KhyloAppShell: FC<KhyloAppShellProps> = ({ children }) => {
 
     // Leaving the music section (and its album, artist and playlist pages) puts the app rail back
     const { pathname } = location;
+    // A new page starts with nothing pointed at and no preview or menu left open
+    useEffect(() => {
+        if (!isDesktop) return;
+        pointAt(null);
+        closePreview();
+        closeCardMenu();
+    }, [ pathname, isDesktop ]);
+
     useEffect(() => {
         const inMusicRoutes = pathname === '/music' || pathname.startsWith('/music/') || pathname === '/details';
         if (!inMusicRoutes) setIsMusicMode(false);
@@ -68,11 +103,15 @@ export const KhyloAppShell: FC<KhyloAppShellProps> = ({ children }) => {
                     'khylo-shell--pinned': isPinned,
                     'khylo-shell--fullscreen': isFullscreen,
                     'khylo-shell--video': isVideoRoute,
-                    'khylo-shell--music': isMusicMode
+                    'khylo-shell--music': isMusicMode,
+                    'khylo-shell--desktop': isDesktop
                 })}
             >
+                {/* Windows app: the window takes its colour from the artwork you point at */}
+                {isDesktop && !isVideoRoute && <KhyloAmbientWindow />}
+
                 {/* Left Navigation Rail (Spec 10-14); hidden by CSS on wide screens while Music is open */}
-                {!isFullscreen && <KhyloNavRail isPinned={isPinned} onTogglePin={handleTogglePin} />}
+                {!isFullscreen && !isDesktop && <KhyloNavRail isPinned={isPinned} onTogglePin={handleTogglePin} />}
 
                 {/* Music sidebar: drawn here, outside the page, so it stays put as music pages change */}
                 {!isFullscreen && isMusicMode && <KhyloMusicSidebar />}
@@ -92,6 +131,17 @@ export const KhyloAppShell: FC<KhyloAppShellProps> = ({ children }) => {
                         {children}
                     </main>
                 </div>
+                {/* Windows app pages with no top bar (sign-in and the like) keep the window buttons and a strip to move the window */}
+                {showWhosWatching && <KhyloProfilePicker startup onClose={closeWhosWatching} />}
+                {isDesktop && ((isFullscreen && !isVideoRoute) || showWhosWatching) && (
+                    <>
+                        <div className='khylo-shell__drag-strip' {...windowDragHandlers()} />
+                        <KhyloWindowControls floating />
+                    </>
+                )}
+                {isDesktop && <KhyloResizeEdges />}
+                {isDesktop && <KhyloHoverPreviewHost />}
+                {isDesktop && <KhyloCardMenuHost />}
                 <KhyloMetadataEditorHost />
                 {/* Playlist picker, playlist dialog and short messages, for every music button in the app */}
                 <KhyloMusicOverlays />

@@ -1,0 +1,64 @@
+// Khylo Windows app: the right-click menu on cards, sized and shaped like a Windows 11 menu
+.khylo-card-menu {
+    position: fixed;
+    z-index: 1300;
+    min-width: 240px;
+    padding: 5px;
+    border-radius: 10px;
+    background: rgba(32, 33, 36, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+    color: #e3e5e8;
+    animation: khylo-card-menu-in 120ms ease-out;
+
+    &__item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 0.85rem;
+        text-align: left;
+        cursor: default;
+
+        kbd {
+            margin-left: auto;
+            font: inherit;
+            font-size: 0.72rem;
+            color: #6c717a;
+        }
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(255, 255, 255, 0.08);
+            outline: none;
+        }
+
+        &--danger {
+            color: #f09595;
+        }
+    }
+
+    &__divider {
+        height: 1px;
+        margin: 4px 6px;
+        background: rgba(255, 255, 255, 0.08);
+    }
+}
+
+@keyframes khylo-card-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}

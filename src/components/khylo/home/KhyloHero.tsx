@@ -26,6 +26,8 @@ import {
     isEbookMediaItem,
     isAudiobookMediaItem
 } from '../media/mediaUtils';
+import { isKhyloDesktop } from 'utils/khyloDesktop';
+import { usePointedItem } from '../desktop/pointer';
 import './KhyloHero.scss';
 
 export interface KhyloHeroProps {
@@ -34,6 +36,22 @@ export interface KhyloHeroProps {
     className?: string;
     isLoading?: boolean;
     onItemClick?: (item: BaseItemDto) => void;
+}
+
+// What the big title says above a title you're pointing at (Windows app)
+function pointedLabel(item: BaseItemDto): string {
+    switch (item.Type) {
+        case BaseItemKind.Series:
+            return 'Series';
+        case BaseItemKind.Episode:
+            return 'Episode';
+        case BaseItemKind.Movie:
+            return 'Movie';
+        case BaseItemKind.MusicAlbum:
+            return 'Album';
+        default:
+            return 'Featured';
+    }
 }
 
 export const KhyloHero: FC<KhyloHeroProps> = ({
@@ -57,7 +75,11 @@ export const KhyloHero: FC<KhyloHeroProps> = ({
         }
     }, [items, currentIndex]);
 
-    const currentItem = items && items.length > 0 ? items[currentIndex] : null;
+    // Khylo Windows app: the big title follows the card you're pointing at, then returns to the featured titles
+    const pointedItem = usePointedItem();
+    const isPointing = isKhyloDesktop() && Boolean(pointedItem);
+    const featuredItem = items && items.length > 0 ? items[currentIndex] : null;
+    const currentItem = isPointing ? pointedItem : featuredItem;
 
     const [ isFavorite, setIsFavorite ] = useState(Boolean(currentItem?.UserData?.IsFavorite));
     const [ logoFailed, setLogoFailed ] = useState(false);
@@ -82,12 +104,12 @@ export const KhyloHero: FC<KhyloHeroProps> = ({
 
     // Smooth auto-advance carousel timer (paused on hover)
     useEffect(() => {
-        if (!items || items.length <= 1 || isHovered) return;
+        if (!items || items.length <= 1 || isHovered || isPointing) return;
         const interval = setInterval(() => {
             setCurrentIndex(prev => (prev + 1) % items.length);
         }, 8000);
         return () => clearInterval(interval);
-    }, [items, isHovered]);
+    }, [ items, isHovered, isPointing ]);
 
     // Skeleton loading state (eliminates layout shifts)
     if (isLoading && (!items || items.length === 0)) {
@@ -121,6 +143,7 @@ export const KhyloHero: FC<KhyloHeroProps> = ({
         || getItemImageUrl(api, currentItem, 'primary', 1200);
 
     const progress = getPlaybackPercentage(currentItem);
+    const kicker = isPointing ? pointedLabel(currentItem) : contextTag;
     const isResume = progress > 0;
 
     const isHeroBook = isEbookMediaItem(currentItem);
@@ -279,7 +302,7 @@ export const KhyloHero: FC<KhyloHeroProps> = ({
                         <span>
                             {isResume
                                 ? (isHeroBook ? 'CONTINUE READING' : isHeroAudioBook ? 'CONTINUE LISTENING' : 'CONTINUE WATCHING')
-                                : (isHeroBook ? 'BOOK' : isHeroAudioBook ? 'AUDIOBOOK' : contextTag.toUpperCase())}
+                                : (isHeroBook ? 'BOOK' : isHeroAudioBook ? 'AUDIOBOOK' : kicker.toUpperCase())}
                         </span>
                     </div>
 

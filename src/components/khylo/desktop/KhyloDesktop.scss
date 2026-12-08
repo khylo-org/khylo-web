@@ -1,0 +1,17 @@
+// Khylo Windows app (direction B, "Hover previews"): pages sit on the window colour instead of flat black
+.khylo-shell--desktop {
+    background: transparent;
+
+    .khylo-shell__main {
+        position: relative;
+        z-index: 1;
+        background: transparent;
+    }
+
+    .khylo-home,
+    .khylo-subview,
+    .khylo-browse,
+    .khylo-details {
+        background-color: transparent;
+    }
+}

@@ -384,3 +384,90 @@ $border: rgba(255, 255, 255, 0.1);
     &__toggle[aria-checked='true'] &__switch { background: $accent; }
     &__toggle[aria-checked='true'] &__switch::after { transform: translateX(20px); }
 }
+
+// Windows app: four boxes and a number pad for the PIN (the field stays focused for typing, out of sight)
+.khylo-profiles__input--offscreen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.khylo-profiles__pinpad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    margin: 8px 0 12px;
+}
+
+.khylo-profiles__pinboxes {
+    display: flex;
+    gap: 16px;
+}
+
+.khylo-profiles__pinbox {
+    position: relative;
+    width: 58px;
+    height: 68px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    transition: border-color 200ms ease;
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: #fff;
+        transform: scale(0);
+        transition: transform 180ms ease;
+    }
+
+    &--next {
+        border-color: #fff;
+    }
+
+    &--filled::after {
+        transform: scale(1);
+    }
+}
+
+.khylo-profiles__keys {
+    display: grid;
+    grid-template-columns: repeat(3, 84px);
+    gap: 12px;
+}
+
+.khylo-profiles__key {
+    height: 64px;
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.14);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+    }
+
+    &--del {
+        background: transparent;
+        color: #a7acb4;
+        font-size: 1.25rem;
+    }
+}

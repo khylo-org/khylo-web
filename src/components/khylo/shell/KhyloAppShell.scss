@@ -116,3 +116,34 @@ body.transparentDocument,
         margin-left: 304px;
     }
 }
+
+// Khylo Windows app: no side rail (the top bar carries the navigation)
+.khylo-shell--desktop {
+    .khylo-shell__main {
+        margin-left: 0;
+    }
+
+    .khylo-shell__content {
+        padding-top: 64px;
+
+        &--bleed,
+        &--fullscreen {
+            padding-top: 0;
+        }
+    }
+
+    // Music keeps its own sidebar; the page starts beside it
+    &.khylo-shell--music .khylo-shell__main {
+        margin-left: 304px;
+    }
+}
+
+// On pages with no top bar (sign-in, Who's watching) the top strip still moves the window
+.khylo-shell__drag-strip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 138px;
+    height: 32px;
+    z-index: 1999;
+}

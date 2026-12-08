@@ -1,0 +1,96 @@
+// Khylo Windows app: a slim desktop player. One row under the progress bar: play, back and forward and the time on the
+// left; subtitles, audio, favourite, volume, settings, picture-in-picture and full screen on the right. Small square
+// buttons that light up when pointed at, no big discs. Only inside the Windows app (html.khylo-desktop).
+
+.khylo-desktop {
+    .videoOsdBottom {
+        padding-top: 7em;
+    }
+
+    .videoOsdBottom .osdControls {
+        padding: 0 28px 18px;
+    }
+
+    .videoOsdBottom .buttons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 6px;
+    }
+
+    // Left: play, back, forward, then the time
+    .videoOsdBottom .buttons > div[dir='ltr'] {
+        order: 1;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .videoOsdBottom .osdTimeText {
+        order: 2;
+        margin: 0 auto 0 12px;
+    }
+
+    // Right
+    .videoOsdBottom .btnSubtitles { order: 3; }
+    .videoOsdBottom .btnAudio { order: 4; }
+    .videoOsdBottom .btnUserRating { order: 5; }
+    .videoOsdBottom .volumeButtons { order: 6; }
+    .videoOsdBottom .btnVideoOsdSettings { order: 7; }
+    .videoOsdBottom .btnAirPlay { order: 8; }
+    .videoOsdBottom .btnPip { order: 9; }
+    .videoOsdBottom .btnFullscreen { order: 10; }
+    .videoOsdBottom .btnRecord { order: 11; }
+
+    .videoOsdBottom .buttons .paper-icon-button-light,
+    .videoOsdBottom .buttons .btnPause,
+    .videoOsdBottom .buttons .btnPlay {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: transparent !important;
+        color: #e3e5e8 !important;
+        box-shadow: none;
+        transition: background-color 150ms ease;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: #fff !important;
+        }
+
+        .xlargePaperIconButton,
+        .largePaperIconButton {
+            font-size: 1.45rem;
+        }
+    }
+
+    .videoOsdBottom .buttons .btnPause .xlargePaperIconButton,
+    .videoOsdBottom .buttons .btnPlay .xlargePaperIconButton {
+        font-size: 1.75rem;
+    }
+
+    .endsAtText {
+        font-size: 0.85rem;
+    }
+
+    // A thin bar in Khylo orange, with the time either side
+    .videoOsdBottom .osdPositionText,
+    .videoOsdBottom .osdDurationText {
+        font-size: 0.9rem;
+        min-width: 4em;
+    }
+
+    .videoOsdBottom .osdDurationText {
+        text-align: right;
+    }
+
+    .osdTitle {
+        font-size: 1.6rem;
+    }
+}

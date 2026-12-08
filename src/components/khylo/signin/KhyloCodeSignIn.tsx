@@ -50,10 +50,12 @@ interface KhyloCodeSignInProps {
     apiClient: ApiClient;
     onSignedIn: (result: AuthenticationResult) => void;
     onClose: () => void;
+    /** Drawn in the page (the Windows app's sign-in screen) instead of as a dialog over it */
+    inline?: boolean;
 }
 
 /** Shows a short code and QR code; signing in on another device with them signs this one in. */
-export const KhyloCodeSignIn: FC<KhyloCodeSignInProps> = ({ apiClient, onSignedIn, onClose }) => {
+export const KhyloCodeSignIn: FC<KhyloCodeSignInProps> = ({ apiClient, onSignedIn, onClose, inline }) => {
     const [ pending, setPending ] = useState<CodeRequest | null>(null);
     const [ error, setError ] = useState<string | null>(null);
     const [ generation, setGeneration ] = useState(0);
@@ -95,16 +97,22 @@ export const KhyloCodeSignIn: FC<KhyloCodeSignInProps> = ({ apiClient, onSignedI
     }, [ apiClient, pending, onSignedIn, showNewCode ]);
 
     useEffect(() => {
+        if (inline) return;
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    }, [ onClose, inline ]);
 
     return (
-        <div className='khylo-codesignin' role='dialog' aria-modal='true' aria-labelledby='khylo-codesignin-title'>
+        <div
+            className={inline ? 'khylo-codesignin khylo-codesignin--inline' : 'khylo-codesignin'}
+            role={inline ? 'region' : 'dialog'}
+            aria-modal={inline ? undefined : true}
+            aria-labelledby='khylo-codesignin-title'
+        >
             <div className='khylo-codesignin__card'>
-                <button type='button' className='khylo-codesignin__close' onClick={onClose} aria-label='Close'>✕</button>
-                <h2 id='khylo-codesignin-title' className='khylo-codesignin__title'>Sign in with a code</h2>
+                {!inline && <button type='button' className='khylo-codesignin__close' onClick={onClose} aria-label='Close'>✕</button>}
+                <h2 id='khylo-codesignin-title' className='khylo-codesignin__title'>{inline ? 'Or sign in with your phone' : 'Sign in with a code'}</h2>
                 <p className='khylo-codesignin__lead'>
                     On a phone or computer that&apos;s already signed in, open <strong>Add a device</strong> from your profile menu and enter this code.
                 </p>
@@ -157,4 +165,27 @@ export function showCodeSignIn(apiClient: ApiClient, onSignedIn: (result: Authen
             }}
         />
     );
+}
+
+/** Draws the code sign-in inside the given element (the Windows app's sign-in screen). Returns a function that removes it. */
+export function mountInlineCodeSignIn(container: HTMLElement, apiClient: ApiClient, onSignedIn: (result: AuthenticationResult) => void): () => void {
+    const root = createRoot(container);
+    let isMounted = true;
+    const unmount = () => {
+        if (!isMounted) return;
+        isMounted = false;
+        root.unmount();
+    };
+    root.render(
+        <KhyloCodeSignIn
+            inline
+            apiClient={apiClient}
+            onClose={unmount}
+            onSignedIn={result => {
+                unmount();
+                onSignedIn(result);
+            }}
+        />
+    );
+    return unmount;
 }

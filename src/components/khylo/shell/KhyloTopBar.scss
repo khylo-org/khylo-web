@@ -299,3 +299,101 @@
         }
     }
 }
+
+// Khylo Windows app (direction B): a slim title bar with the logo, text tabs, a search field, the account buttons and
+// the window buttons, over the window colour
+.khylo-topbar--desktop {
+    height: 64px;
+    margin-bottom: -64px;
+    padding: 0 150px 0 28px;
+    gap: 28px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 100%);
+    user-select: none;
+
+    .khylo-topbar__brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex: 0 0 auto;
+        padding: 4px 6px 4px 2px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid #fff;
+        }
+    }
+
+    .khylo-topbar__brand-icon {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+    }
+
+    .khylo-topbar__brand-name {
+        font-weight: 800;
+        font-size: 1rem;
+        letter-spacing: 0.03em;
+    }
+
+    .khylo-topbar__spacer {
+        flex: 1;
+    }
+
+    .khylo-topbar__search-field {
+        flex: 0 1 300px;
+        min-width: 160px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.08);
+        color: #9ea3ab;
+        font: inherit;
+        font-size: 0.82rem;
+        cursor: text;
+        transition: background-color 160ms ease, border-color 160ms ease;
+
+        svg {
+            font-size: 1.05rem;
+        }
+
+        span {
+            flex: 1;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        kbd {
+            font: inherit;
+            font-size: 0.7rem;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 4px;
+            padding: 0 5px;
+        }
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+    }
+
+    .khylo-topbar__actions {
+        flex: 0 0 auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    &.khylo-topbar--scrolled {
+        background: rgba(9, 10, 11, 0.72);
+    }
+}

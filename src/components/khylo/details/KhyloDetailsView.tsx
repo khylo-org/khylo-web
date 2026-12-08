@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
-import React, { useState, useEffect, useMemo, type FC } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, type FC } from 'react';
 import { openPlaylistEditor } from '../music/musicItems';
+import { takeDiscReturn } from '../disc/discReturn';
 import { KhyloDiscMenu } from '../disc/KhyloDiscMenu';
 import { useSetKhyloMusicMode } from '../shell/KhyloMusicModeContext';
 import { KhyloMusicLayout } from '../music/KhyloMusicLayout';
@@ -48,6 +49,8 @@ import { KhyloCollectionDialog, type KhyloCollectionDialogMode } from '../collec
 import { COLLECTION_QUERY_KEYS, deleteCollection, removeFromCollection } from '../collections/collectionsApi';
 import { KhyloButton } from '../ui/KhyloButton';
 import { AmbientBackdrop } from '../ui/AmbientBackdrop';
+import { isKhyloDesktop } from 'utils/khyloDesktop';
+import { setPageArt } from '../desktop/pointer';
 import { KhyloContentRail } from '../media/KhyloContentRail';
 import { KhyloMediaCard } from '../media/KhyloMediaCard';
 import {
@@ -82,6 +85,8 @@ const overviewHtml = (text: string) => DOMPurify.sanitize(text.includes('<') ? t
 
 const isComicPath = (path?: string | null) => /\.(cbz|cbr|cbt|cb7)$/i.test(path ?? '');
 
+type DesktopTab = 'episodes' | 'similar' | 'details';
+
 export const KhyloDetailsView: FC = () => {
     const [ searchParams ] = useSearchParams();
     const itemId = searchParams.get('id') || searchParams.get('itemId') || '';
@@ -90,11 +95,14 @@ export const KhyloDetailsView: FC = () => {
     const userId = user?.Id;
 
     const [ selectedSeasonId, setSelectedSeasonId ] = useState<string>('');
+    // Khylo Windows app: shows and movies split their page into tabs
+    const [ desktopTab, setDesktopTab ] = useState<DesktopTab | ''>('');
     const [ isFav, setIsFav ] = useState<boolean | null>(null);
     const [ isPlayed, setIsPlayed ] = useState<boolean | null>(null);
     const [ logoFailed, setLogoFailed ] = useState(false);
     const [ isRemovedFromContinue, setIsRemovedFromContinue ] = useState(false);
     const [ discMenuOpen, setDiscMenuOpen ] = useState(false);
+    const [ discReturn, setDiscReturn ] = useState<{ state?: string }>();
     const [ showRemovePrompt, setShowRemovePrompt ] = useState(false);
     const [ removedEpisodeIds, setRemovedEpisodeIds ] = useState<Set<string>>(() => new Set());
     const [ trackFavorites, setTrackFavorites ] = useState<Record<string, boolean>>({});
@@ -153,6 +161,18 @@ export const KhyloDetailsView: FC = () => {
     const isLiterature = isBook || isAudioBook;
     // A DVD: an ISO image or a VIDEO_TS folder. It has its own menu (scenes, audio, subtitles, extras)
     const isDisc = Boolean(item && (String(item.VideoType) === 'Dvd' || (String(item.VideoType) === 'Iso' && String(item.IsoType) === 'Dvd')));
+    // The film, or something started from the disc's own menu, has just ended: back to that menu
+    useEffect(() => {
+        const found = isDisc ? takeDiscReturn(itemId) : undefined;
+        if (!found) return;
+        setDiscReturn(found);
+        setDiscMenuOpen(true);
+    }, [ isDisc, itemId ]);
+    const closeDiscMenu = useCallback(() => {
+        setDiscMenuOpen(false);
+        setDiscReturn(undefined);
+    }, []);
+
     const isCollectable = Boolean(item?.Type && COLLECTABLE_TYPES.includes(item.Type));
     let peopleHeading = 'Cast & Crew';
     if (String(item?.Type) === 'Comic' || isComicPath(item?.Path)) peopleHeading = 'Creators';
@@ -447,6 +467,14 @@ export const KhyloDetailsView: FC = () => {
         enabled: Boolean(api && userId && itemId)
     });
 
+    // Khylo Windows app: the window takes its colour from this title's artwork
+    const pageArtUrl = item ? (getItemImageUrl(api, item, 'backdrop', 640) || getItemImageUrl(api, item, 'primary', 480)) : null;
+    useEffect(() => {
+        if (!isKhyloDesktop()) return;
+        setPageArt(pageArtUrl);
+        return () => setPageArt(null);
+    }, [pageArtUrl]);
+
     if (isItemLoading) {
         return (
             <div className='khylo-details-loading'>
@@ -495,6 +523,16 @@ export const KhyloDetailsView: FC = () => {
     const directors = item.People?.filter(p => p.Type === 'Director').map(p => p.Name).filter(Boolean) || [];
     const writers = item.People?.filter(p => p.Type === 'Writer').map(p => p.Name).filter(Boolean) || [];
     const studios = item.Studios?.map(s => s.Name).filter(Boolean) || [];
+
+    // Khylo Windows app: Episodes, More like this and Details as tabs on show and film pages
+    const hasSpecs = directors.length > 0 || writers.length > 0 || studios.length > 0 || Boolean(audioFormat) || subtitleStreams.length > 0;
+    const desktopTabs: { id: DesktopTab; label: string }[] = [];
+    if (isSeries && seasons && seasons.length > 0) desktopTabs.push({ id: 'episodes', label: 'Episodes' });
+    if (similarItems && similarItems.length > 0) desktopTabs.push({ id: 'similar', label: 'More like this' });
+    if (hasSpecs || (item.People && item.People.length > 0)) desktopTabs.push({ id: 'details', label: 'Details' });
+    const useDesktopTabs = isKhyloDesktop() && (isSeries || item.Type === BaseItemKind.Movie) && desktopTabs.length > 1;
+    const activeDesktopTab = desktopTabs.find(t => t.id === desktopTab)?.id ?? desktopTabs[0]?.id;
+    const showSection = (tab: DesktopTab) => !useDesktopTabs || activeDesktopTab === tab;
 
     const trailerUrl = item.RemoteTrailers?.[0]?.Url;
     const hasLocalTrailer = Boolean(item.LocalTrailerCount && item.LocalTrailerCount > 0);
@@ -1193,8 +1231,25 @@ export const KhyloDetailsView: FC = () => {
                 </div>
             </div>
 
+            {useDesktopTabs && (
+                <div className='khylo-details__desktop-tabs' role='tablist'>
+                    {desktopTabs.map(tab => (
+                        <button
+                            key={tab.id}
+                            type='button'
+                            role='tab'
+                            aria-selected={activeDesktopTab === tab.id}
+                            className={`khylo-details__desktop-tab${activeDesktopTab === tab.id ? ' khylo-details__desktop-tab--active' : ''}`}
+                            onClick={() => setDesktopTab(tab.id)}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* TV Series Seasons & Episodes Presentation (Spec 49 & 50) */}
-            {isSeries && seasons && seasons.length > 0 && (
+            {showSection('episodes') && isSeries && seasons && seasons.length > 0 && (
                 <div className='khylo-details__episodes-section'>
                     <div className='khylo-details__seasons-header'>
                         <h2 className='khylo-details__episodes-title'>Episodes</h2>
@@ -1472,7 +1527,7 @@ export const KhyloDetailsView: FC = () => {
             )}
 
             {/* Technical Specs & Credits */}
-            {(directors.length > 0 || writers.length > 0 || studios.length > 0 || audioFormat || subtitleStreams.length > 0) && (
+            {showSection('details') && hasSpecs && (
                 <div className='khylo-details__specs-section'>
                     <h2 className='khylo-details__section-heading'>Details &amp; Specifications</h2>
                     <div className='khylo-details__specs-grid'>
@@ -1530,7 +1585,7 @@ export const KhyloDetailsView: FC = () => {
             )}
 
             {/* Cast & Crew (Spec 51); books and comics have authors and creators, not a cast */}
-            {item.People && item.People.length > 0 && (
+            {showSection('details') && item.People && item.People.length > 0 && (
                 <div className='khylo-details__people-section'>
                     <h2 className='khylo-details__section-heading'>
                         {peopleHeading}
@@ -1562,7 +1617,7 @@ export const KhyloDetailsView: FC = () => {
             )}
 
             {/* Related / Similar Media Rail (Spec 51) */}
-            {similarItems && similarItems.length > 0 && (
+            {showSection('similar') && similarItems && similarItems.length > 0 && (
                 <div className='khylo-details__similar-section'>
                     <KhyloContentRail
                         title='More Like This'
@@ -1629,7 +1684,7 @@ export const KhyloDetailsView: FC = () => {
                 confirmButtonColor='error'
                 confirmButtonText='Delete'
             />
-            {discMenuOpen && <KhyloDiscMenu item={item} onClose={() => setDiscMenuOpen(false)} />}
+            {discMenuOpen && <KhyloDiscMenu item={item} returning={discReturn} onClose={closeDiscMenu} />}
         </div>
     );
 

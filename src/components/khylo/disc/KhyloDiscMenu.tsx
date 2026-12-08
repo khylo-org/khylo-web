@@ -8,6 +8,8 @@ import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-it
 
 import { useApi } from 'hooks/useApi';
 import { playMediaItem } from '../media/mediaUtils';
+import { rememberDiscMenu } from './discReturn';
+import { KhyloOriginalMenu, type MenuPlay } from './KhyloOriginalMenu';
 import './KhyloDiscMenu.scss';
 
 interface DiscAudio { Index: number; Codec: string; Channels: number; Language?: string; LanguageName?: string; Note?: string }
@@ -23,7 +25,7 @@ interface DiscTitle {
     Audio: DiscAudio[];
     Subtitles: DiscSubtitle[];
 }
-interface DiscInfo { IsScrambled: boolean; HasMenuImage: boolean; MainTitle: number; Titles: DiscTitle[] }
+interface DiscInfo { IsScrambled: boolean; HasMenuImage: boolean; HasOriginalMenu?: boolean; MainTitle: number; Titles: DiscTitle[] }
 
 type Section = 'play' | 'scenes' | 'tracks' | 'extras';
 
@@ -55,23 +57,27 @@ const subtitleLabel = (s: DiscSubtitle, i: number) => [ s.LanguageName || `Subti
 
 interface KhyloDiscMenuProps {
     item: BaseItemDto;
+    /** Something on the disc has just ended: carry on in the disc's own menu, from here if it was started there. */
+    returning?: { state?: string };
     onClose: () => void;
 }
 
 /**
- * A disc's menu, made from what's on the disc: play, jump to a scene, pick the sound and subtitles, play an
- * extra. It looks and works the same on every device, and uses the disc's own menu picture behind it.
+ * A disc's menu: the disc's own. Khylo's menu, made from what's on the disc (play, jump to a scene, pick the sound and
+ * subtitles, play an extra), only stands in for a disc that has no menu that works.
  */
 // eslint-disable-next-line sonarjs/cognitive-complexity
-export const KhyloDiscMenu: FC<KhyloDiscMenuProps> = ({ item, onClose }) => {
+export const KhyloDiscMenu: FC<KhyloDiscMenuProps> = ({ item, returning, onClose }) => {
     const { api } = useApi();
     const [ disc, setDisc ] = useState<DiscInfo | null>(null);
     const [ failed, setFailed ] = useState(false);
+    const [ original, setOriginal ] = useState(true);
     const [ section, setSection ] = useState<Section>('play');
     const [ audioChoice, setAudioChoice ] = useState(0);
     const [ subtitleChoice, setSubtitleChoice ] = useState(-1);
 
     const itemId = item.Id;
+    const showOriginal = Boolean(original && disc?.HasOriginalMenu && itemId);
 
     useEffect(() => {
         if (!api || !itemId) return;
@@ -90,7 +96,17 @@ export const KhyloDiscMenu: FC<KhyloDiscMenuProps> = ({ item, onClose }) => {
         };
     }, [ api, itemId ]);
 
+    const closeOriginal = useCallback(() => setOriginal(false), []);
+
+    // A disc without a menu has nothing to go back to
+    const hasNothingToReturnTo = Boolean(returning && (failed || (disc && !showOriginal)));
     useEffect(() => {
+        if (hasNothingToReturnTo) onClose();
+    }, [ hasNothingToReturnTo, onClose ]);
+
+    useEffect(() => {
+        // The disc's own menu listens for itself
+        if (showOriginal) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 e.stopPropagation();
@@ -99,10 +115,10 @@ export const KhyloDiscMenu: FC<KhyloDiscMenuProps> = ({ item, onClose }) => {
         };
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
-    }, [ onClose ]);
+    }, [ onClose, showOriginal ]);
 
     const picture = useCallback((params: string) =>
-        api && itemId ? `${api.basePath}/Khylo/Disc/${itemId}/Image?${params}&api_key=${api.accessToken}` : undefined,
+        api && itemId ? `${api.basePath}/Khylo/Disc/${itemId}/Image?${params}&ApiKey=${api.accessToken}` : undefined,
     [ api, itemId ]);
 
     const main = useMemo(() => disc?.Titles.find(t => t.IsMain) ?? disc?.Titles[0], [disc]);
@@ -134,6 +150,43 @@ export const KhyloDiscMenu: FC<KhyloDiscMenuProps> = ({ item, onClose }) => {
             subtitleStreamIndex
         });
     }, [ item, onClose, streamIndexes, audioChoice, subtitleChoice ]);
+
+    // What the disc's own menu starts, with the sound and subtitles chosen there
+    const playFromOriginal = useCallback((choice: MenuPlay, state: string) => {
+        const title = disc?.Titles.find(t => t.Number === choice.Title);
+        if (!title || !itemId) return;
+        rememberDiscMenu(itemId, state);
+        let subtitleStreamIndex: number | undefined;
+        if (choice.IsMain && typeof choice.Subtitle === 'number') {
+            subtitleStreamIndex = choice.Subtitle >= 0 ? streamIndexes.subtitle[choice.Subtitle] : -1;
+        }
+        onClose();
+        playMediaItem(item, {
+            startPositionTicks: Math.round(choice.StartSeconds * 10000000),
+            mediaSourceId: choice.IsMain ? undefined : title.MediaSourceId,
+            audioStreamIndex: choice.IsMain && typeof choice.Audio === 'number' ? streamIndexes.audio[choice.Audio] : undefined,
+            subtitleStreamIndex
+        });
+    }, [ disc, item, itemId, onClose, streamIndexes ]);
+
+    if (hasNothingToReturnTo) return null;
+
+    if (!disc && !failed) {
+        return <div className='khylo-original' role='dialog' aria-label={`${item.Name} disc menu`}><p className='khylo-original__message'>Reading the disc…</p></div>;
+    }
+
+    if (showOriginal && itemId) {
+        return (
+            <KhyloOriginalMenu
+                itemId={itemId}
+                title={item.Name || 'DVD'}
+                resumeState={returning?.state}
+                onPlay={playFromOriginal}
+                onUnavailable={closeOriginal}
+                onClose={onClose}
+            />
+        );
+    }
 
     const nav: { id: Section; label: string; show: boolean }[] = [
         { id: 'play', label: 'Play', show: true },

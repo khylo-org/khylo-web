@@ -576,3 +576,10 @@
         display: none;
     }
 }
+
+// Khylo Windows app: the hover preview carries Play and the other actions, so the card itself stays clean
+.khylo-card--desktop {
+    .khylo-card__actions {
+        display: none;
+    }
+}

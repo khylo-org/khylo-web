@@ -56,7 +56,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         newConfig = {
             BaseUrl: data.BaseUrl?.toString(),
             EnableHttps: data.EnableHttps?.toString() === 'on',
-            RequireHttps: data.RequireHttps?.toString() === 'on',
             CertificatePath: data.CertificatePath?.toString(),
             CertificatePassword: data.CertificatePassword?.toString(),
             InternalHttpPort: parseInt(data.InternalHttpPort?.toString() || '8096', 10),
@@ -127,7 +126,6 @@ export const Component: FC = () => {
 
     // TLS Certificate
     const [enableHttps, setEnableHttps] = useState<boolean>(false);
-    const [requireHttps, setRequireHttps] = useState<boolean>(false);
     const [certificatePath, setCertificatePath] = useState<string>('');
     const [certificatePassword, setCertificatePassword] = useState<string>('');
 
@@ -164,7 +162,6 @@ export const Component: FC = () => {
             setAutoDiscovery(Boolean(config.AutoDiscovery ?? true));
 
             setEnableHttps(Boolean(config.EnableHttps));
-            setRequireHttps(Boolean(config.RequireHttps));
             setCertificatePath(config.CertificatePath || '');
             setCertificatePassword(config.CertificatePassword || '');
 
@@ -218,7 +215,6 @@ export const Component: FC = () => {
             enableIpv6 !== Boolean(config.EnableIPv6 ?? false) ||
             autoDiscovery !== Boolean(config.AutoDiscovery ?? true) ||
             enableHttps !== Boolean(config.EnableHttps) ||
-            requireHttps !== Boolean(config.RequireHttps) ||
             certificatePath !== (config.CertificatePath || '') ||
             certificatePassword !== (config.CertificatePassword || '') ||
             enableRemoteAccess !== Boolean(config.EnableRemoteAccess ?? true) ||
@@ -242,7 +238,6 @@ export const Component: FC = () => {
         enableIpv6,
         autoDiscovery,
         enableHttps,
-        requireHttps,
         certificatePath,
         certificatePassword,
         enableRemoteAccess,
@@ -272,7 +267,6 @@ export const Component: FC = () => {
             EnableIPv6: enableIpv6,
             AutoDiscovery: autoDiscovery,
             EnableHttps: enableHttps,
-            RequireHttps: requireHttps,
             CertificatePath: certificatePath.trim() || undefined,
             CertificatePassword: certificatePassword || undefined,
             EnableRemoteAccess: enableRemoteAccess,
@@ -299,7 +293,6 @@ export const Component: FC = () => {
         enableIpv6,
         autoDiscovery,
         enableHttps,
-        requireHttps,
         certificatePath,
         certificatePassword,
         enableRemoteAccess,
@@ -329,7 +322,6 @@ export const Component: FC = () => {
             setEnableIpv6(Boolean(config.EnableIPv6 ?? false));
             setAutoDiscovery(Boolean(config.AutoDiscovery ?? true));
             setEnableHttps(Boolean(config.EnableHttps));
-            setRequireHttps(Boolean(config.RequireHttps));
             setCertificatePath(config.CertificatePath || '');
             setCertificatePassword(config.CertificatePassword || '');
             setEnableRemoteAccess(Boolean(config.EnableRemoteAccess ?? true));
@@ -494,7 +486,7 @@ export const Component: FC = () => {
                         >
                             <KhyloSettingRow
                                 title='Enable HTTPS Support'
-                                description='Bind the HTTPS listener port and allow encrypted connections.'
+                                description='Adds secure connections next to the plain ones. Khylo never requires HTTPS: plain HTTP keeps working.'
                                 control={
                                     <Switch
                                         checked={enableHttps}
@@ -505,22 +497,8 @@ export const Component: FC = () => {
                             />
 
                             <KhyloSettingRow
-                                title='Enforce HTTPS Redirection'
-                                description='Automatically redirect all incoming cleartext HTTP requests to secure HTTPS.'
-                                isDependent
-                                disabled={!enableHttps}
-                                control={
-                                    <Switch
-                                        checked={requireHttps}
-                                        onChange={(_, checked) => setRequireHttps(checked)}
-                                        color='primary'
-                                    />
-                                }
-                            />
-
-                            <KhyloSettingRow
-                                title='Certificate Container Path (.pfx)'
-                                description='Absolute path to a PKCS#12 bundle (.pfx / .p12) containing your private key and certificate chain.'
+                                title='Certificate File'
+                                description='A .pfx or .p12 bundle, or a .pem, .crt or .cer file with its key in it or beside it (for example khylo.key). One you made yourself works too.'
                                 isDependent
                                 disabled={!enableHttps}
                                 control={
@@ -749,7 +727,7 @@ export const Component: FC = () => {
                 <KhyloServerFileBrowserModal
                     open={isCertPickerOpen}
                     initialPath={certificatePath}
-                    title='Select PKCS#12 (.pfx / .p12) Certificate File'
+                    title='Choose the Certificate File'
                     includeFiles
                     filterExtensions={['.pfx', '.p12', '.pem', '.crt', '.cer']}
                     onClose={() => setIsCertPickerOpen(false)}

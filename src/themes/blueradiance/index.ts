@@ -12,8 +12,8 @@ const theme = buildCustomColorScheme({
             secondary: 'rgba(255, 255, 255, 0.9)'
         },
         action: {
-            focus: '#00a4dc',
-            hover: 'rgba(0, 164, 220, 0.2)'
+            focus: '#d97732',
+            hover: 'rgba(217, 119, 50, 0.2)'
         },
         Alert: {
             infoFilledBg: '#111',

@@ -4,6 +4,7 @@ import { ItemFilter } from '@khylo/sdk/lib/generated-client/models/item-filter';
 import { ItemSortBy } from '@khylo/sdk/lib/generated-client/models/item-sort-by';
 import { MediaType } from '@khylo/sdk/lib/generated-client/models/media-type';
 import { PlaybackOrder } from '@khylo/sdk/lib/generated-client/models/playback-order';
+import { offerChannelsOn } from 'components/khylo/livetv/joinChannel';
 import { PlaybackErrorCode } from '@khylo/sdk/lib/generated-client/models/playback-error-code';
 import { getMediaInfoApi } from '@khylo/sdk/lib/utils/api/media-info-api';
 import merge from 'lodash-es/merge';
@@ -633,9 +634,15 @@ function supportsDirectPlay(apiClient, item, mediaSource) {
 /**
  * @param {PlaybackManager} instance
  * @param {import('@khylo/sdk/lib/generated-client/index.js').PlaybackInfoResponse} result
+ * @param {object} apiClient
  * @returns {boolean}
  */
-function validatePlaybackInfoResult(instance, result) {
+function validatePlaybackInfoResult(instance, result, apiClient) {
+    if (result.ErrorCode === PlaybackErrorCode.RateLimitExceeded) {
+        void offerChannelsOn(instance, apiClient, () => showPlaybackInfoErrorMessage(instance, 'PlaybackError.RateLimitExceeded'));
+        return false;
+    }
+
     if (result.ErrorCode) {
         // NOTE: To avoid needing to retranslate the "NoCompatibleStream" message,
         // we need to keep the key in the same format.
@@ -1762,7 +1769,7 @@ export class PlaybackManager {
                 };
 
                 getPlaybackInfo(player, apiClient, currentItem, deviceProfile, currentMediaSource.Id, liveStreamId, options).then(function (result) {
-                    if (validatePlaybackInfoResult(self, result)) {
+                    if (validatePlaybackInfoResult(self, result, apiClient)) {
                         // Changing streams requests only the active source; keep the version availability flag.
                         result.MediaSources[0].hasAlternateVersions = currentMediaSource.hasAlternateVersions;
                         currentMediaSource = result.MediaSources[0];
@@ -3021,7 +3028,7 @@ export class PlaybackManager {
             options.isPlayback = true;
 
             return getPlaybackInfo(player, apiClient, item, deviceProfile, mediaSourceId, null, options).then(function (playbackInfoResult) {
-                if (validatePlaybackInfoResult(self, playbackInfoResult)) {
+                if (validatePlaybackInfoResult(self, playbackInfoResult, apiClient)) {
                     return getOptimalMediaSource(apiClient, item, playbackInfoResult.MediaSources).then(function (mediaSource) {
                         if (mediaSource) {
                             // Remember whether alternate versions exists

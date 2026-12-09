@@ -64,7 +64,6 @@ interface TunerForm {
     allowHwTranscoding: boolean;
     enableStreamLooping: boolean;
     allowFmp4: boolean;
-    allowStreamSharing: boolean;
     ignoreDts: boolean;
     readAtNativeFramerate: boolean;
 }
@@ -81,7 +80,6 @@ const EMPTY_FORM: TunerForm = {
     allowHwTranscoding: false,
     enableStreamLooping: false,
     allowFmp4: false,
-    allowStreamSharing: true,
     ignoreDts: true,
     readAtNativeFramerate: false
 };
@@ -98,7 +96,6 @@ const toForm = (info: TunerHostInfo): TunerForm => ({
     allowHwTranscoding: Boolean(info.AllowHWTranscoding),
     enableStreamLooping: Boolean(info.EnableStreamLooping),
     allowFmp4: Boolean(info.AllowFmp4TranscodingContainer),
-    allowStreamSharing: Boolean(info.AllowStreamSharing),
     ignoreDts: Boolean(info.IgnoreDts),
     readAtNativeFramerate: Boolean(info.ReadAtNativeFramerate)
 });
@@ -122,7 +119,7 @@ const toTunerHostInfo = (form: TunerForm, existing: TunerHostInfo | undefined, t
         AllowHWTranscoding: !isM3u && form.allowHwTranscoding,
         EnableStreamLooping: isM3u && form.enableStreamLooping,
         AllowFmp4TranscodingContainer: isM3u && form.allowFmp4,
-        AllowStreamSharing: isM3u && form.allowStreamSharing,
+        AllowStreamSharing: isM3u,
         IgnoreDts: isM3u && form.ignoreDts,
         ReadAtNativeFramerate: isM3u && form.readAtNativeFramerate
     };
@@ -557,7 +554,7 @@ export const Component: FC = () => {
                     {isM3u && (
                         <KhyloSettingRow
                             title='Simultaneous streams'
-                            description='How many channels your IPTV plan lets you watch at once. 0 means no limit.'
+                            description='How many channels your IPTV plan lets you watch at once. Everyone on the same channel shares one stream, so this counts channels, not people. 0 means no limit.'
                             control={<TextField size='small' type='number' value={form.tunerCount} onChange={e => set('tunerCount', e.target.value)} slotProps={{ htmlInput: { min: 0 } }} sx={{ width: 120 }} />}
                         />
                     )}
@@ -591,11 +588,6 @@ export const Component: FC = () => {
 
                 {isM3u && (
                     <KhyloSettingSection title='Troubleshooting' description='Leave these alone unless channels have problems.'>
-                        <KhyloSettingRow
-                            title='Share streams between viewers'
-                            description='Several people watching the same channel use one connection to your provider.'
-                            control={<Switch checked={form.allowStreamSharing} onChange={(_, v) => set('allowStreamSharing', v)} />}
-                        />
                         <KhyloSettingRow
                             title='Ignore stream timestamps'
                             description='Fixes channels with missing sound or out-of-sync audio.'

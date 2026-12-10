@@ -2,6 +2,7 @@ const { merge } = require('webpack-merge');
 const { optimize } = require('webpack');
 
 const common = require('./webpack.common');
+const KhyloNamesCheckPlugin = require('./scripts/khylo-names-check-plugin');
 
 module.exports = merge(common, {
     mode: 'production',
@@ -31,6 +32,8 @@ module.exports = merge(common, {
     },
     plugins: [
         // Small lazy chunks (under 100 KB) are joined to a neighbour: one request instead of dozens on the way to the first screen
-        new optimize.MinChunkSizePlugin({ minChunkSize: 100000 })
+        new optimize.MinChunkSizePlugin({ minChunkSize: 100000 }),
+        // Nothing that ships may carry the upstream project's name: the build fails and says where
+        new KhyloNamesCheckPlugin()
     ]
 });

@@ -7,6 +7,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const { DefinePlugin, IgnorePlugin } = require('webpack');
 const packageJson = require('./package.json');
+const khyloNamesLoader = require('./scripts/khylo-names-loader');
 
 const Assets = [
     'native-promise-only/npo.js',
@@ -185,6 +186,13 @@ const config = {
     },
     module: {
         rules: [
+            // Takes the upstream project's name out of the npm libraries that carry it, before anything else reads them
+            {
+                test: /\.js$/,
+                enforce: 'pre',
+                include: khyloNamesLoader.files,
+                use: [ path.resolve(__dirname, 'scripts/khylo-names-loader.js') ]
+            },
             {
                 test: /\.(html)$/,
                 use: {

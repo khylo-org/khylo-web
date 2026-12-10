@@ -28,6 +28,7 @@ import { appHost } from '../../../../components/apphost';
 import confirm from '../../../../components/confirm/confirm';
 import toast from '../../../../components/toast/toast';
 import { useUser } from 'hooks/api/useUser';
+import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import loading from 'components/loading/loading';
 import { queryClient } from 'utils/query/queryClient';
 import Page from 'components/Page';
@@ -39,6 +40,8 @@ import './userprofile.scss';
 const UserProfile: FunctionComponent = () => {
     const [ searchParams ] = useSearchParams();
     const navigate = useNavigate();
+    // Kids profiles don't pair other devices (Docs/SIGN_IN.md)
+    const { canAddDevices } = useHeadOfHousehold();
     const userId = searchParams.get('userId') || undefined;
     const { data: user, isPending: isUserPending } = useUser({ userId });
 
@@ -454,21 +457,23 @@ const UserProfile: FunctionComponent = () => {
                                 <ChevronRightOutlined className='khylo-profile-menu-item__arrow' fontSize='small' />
                             </div>
 
-                            <div
-                                className='khylo-profile-menu-item'
-                                onClick={() => navigate('/quickconnect')}
-                                role='button'
-                                tabIndex={0}
-                            >
-                                <div className='khylo-profile-menu-item__icon'>
-                                    <LockOutlined />
+                            {canAddDevices && (
+                                <div
+                                    className='khylo-profile-menu-item'
+                                    onClick={() => navigate('/quickconnect')}
+                                    role='button'
+                                    tabIndex={0}
+                                >
+                                    <div className='khylo-profile-menu-item__icon'>
+                                        <LockOutlined />
+                                    </div>
+                                    <div className='khylo-profile-menu-item__text'>
+                                        <div className='khylo-profile-menu-item__title'>Quick Connect Device Pairing</div>
+                                        <div className='khylo-profile-menu-item__desc'>Pair TV or mobile apps using a 6-digit code</div>
+                                    </div>
+                                    <ChevronRightOutlined className='khylo-profile-menu-item__arrow' fontSize='small' />
                                 </div>
-                                <div className='khylo-profile-menu-item__text'>
-                                    <div className='khylo-profile-menu-item__title'>Quick Connect Device Pairing</div>
-                                    <div className='khylo-profile-menu-item__desc'>Pair TV or mobile apps using a 6-digit code</div>
-                                </div>
-                                <ChevronRightOutlined className='khylo-profile-menu-item__arrow' fontSize='small' />
-                            </div>
+                            )}
 
                             {isAdmin && (
                                 <div

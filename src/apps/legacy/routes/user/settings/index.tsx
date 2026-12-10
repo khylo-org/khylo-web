@@ -24,6 +24,7 @@ import Loading from 'components/loading/LoadingComponent';
 import Page from 'components/Page';
 import { AppFeature } from 'constants/appFeature';
 import { useApi } from 'hooks/useApi';
+import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import { useQuickConnectEnabled } from 'hooks/useQuickConnect';
 import { useUsers } from 'hooks/useUsers';
 import globalize from 'lib/globalize';
@@ -37,6 +38,8 @@ import './settings.scss';
 const UserSettingsPage: FC = () => {
     const navigate = useNavigate();
     const { user: currentUser } = useApi();
+    // Kids profiles don't add devices; only the head of the household signs out and changes server (Docs/SIGN_IN.md)
+    const { isHead, canAddDevices } = useHeadOfHousehold();
     const [ searchParams ] = useSearchParams();
     const {
         data: isQuickConnectEnabled,
@@ -143,7 +146,7 @@ const UserSettingsPage: FC = () => {
                                 </div>
                             </div>
 
-                            {isQuickConnectEnabled && (
+                            {canAddDevices && isQuickConnectEnabled && (
                                 <div
                                     role='button'
                                     tabIndex={0}
@@ -416,7 +419,7 @@ const UserSettingsPage: FC = () => {
                         <section className='khylo-settings-group'>
                             <div className='khylo-settings-group__title'>Session</div>
                             <div className='khylo-settings-grid'>
-                                {appHost.supports(AppFeature.MultiServer) && (
+                                {isHead && appHost.supports(AppFeature.MultiServer) && (
                                     <div
                                         role='button'
                                         tabIndex={0}
@@ -441,28 +444,30 @@ const UserSettingsPage: FC = () => {
                                     </div>
                                 )}
 
-                                <div
-                                    role='button'
-                                    tabIndex={0}
-                                    className='khylo-settings-card khylo-settings-card--danger'
-                                    onClick={() => Dashboard.logout()}
-                                    onKeyDown={(e) => e.key === 'Enter' && Dashboard.logout()}
-                                >
-                                    <div className='khylo-settings-card__icon'>
-                                        <ExitToAppOutlined />
+                                {isHead && (
+                                    <div
+                                        role='button'
+                                        tabIndex={0}
+                                        className='khylo-settings-card khylo-settings-card--danger'
+                                        onClick={() => Dashboard.logout()}
+                                        onKeyDown={(e) => e.key === 'Enter' && Dashboard.logout()}
+                                    >
+                                        <div className='khylo-settings-card__icon'>
+                                            <ExitToAppOutlined />
+                                        </div>
+                                        <div className='khylo-settings-card__content'>
+                                            <h3 className='khylo-settings-card__title'>
+                                                {globalize.translate('ButtonSignOut')}
+                                            </h3>
+                                            <p className='khylo-settings-card__desc'>
+                                                Sign out of your account on this device
+                                            </p>
+                                        </div>
+                                        <div className='khylo-settings-card__arrow'>
+                                            <ChevronRightRounded />
+                                        </div>
                                     </div>
-                                    <div className='khylo-settings-card__content'>
-                                        <h3 className='khylo-settings-card__title'>
-                                            {globalize.translate('ButtonSignOut')}
-                                        </h3>
-                                        <p className='khylo-settings-card__desc'>
-                                            Sign out of your account on this device
-                                        </p>
-                                    </div>
-                                    <div className='khylo-settings-card__arrow'>
-                                        <ChevronRightRounded />
-                                    </div>
-                                </div>
+                                )}
 
                                 {appHost.supports(AppFeature.ExitMenu) && (
                                     <div

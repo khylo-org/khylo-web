@@ -14,6 +14,7 @@ import SwitchAccountOutlinedIcon from '@mui/icons-material/SwitchAccountOutlined
 import QrCode2Outlined from '@mui/icons-material/QrCode2Outlined';
 
 import { useApi } from 'hooks/useApi';
+import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import { logout } from 'utils/dashboard';
 import UserAvatar from 'components/UserAvatar';
 import { KhyloSearchModal } from './KhyloSearchModal';
@@ -34,6 +35,8 @@ export interface KhyloTopBarProps {
 
 export const KhyloTopBar: FC<KhyloTopBarProps> = ({ className }) => {
     const { user } = useApi();
+    // Kids profiles don't approve codes or sign other devices in; only the head of the household signs out (Docs/SIGN_IN.md)
+    const { isHead, canAddDevices } = useHeadOfHousehold();
     const navigate = useNavigate();
     // Inside the Khylo Windows app the bar also carries the navigation and the window buttons
     const isDesktop = isKhyloDesktop();
@@ -207,32 +210,36 @@ export const KhyloTopBar: FC<KhyloTopBarProps> = ({ className }) => {
                             <span>Display & Audio</span>
                         </button>
 
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                navigate('/quickconnect');
-                            }}
-                        >
-                            <DevicesOutlinedIcon />
-                            {/* The Windows app's name for it (Docs/SIGN_IN.md): it takes Quick Connect and password-reset codes */}
-                            <span>{isDesktop ? 'Approve a code' : 'Add a device'}</span>
-                        </button>
+                        {canAddDevices && (
+                            <>
+                                <button
+                                    type='button'
+                                    role='menuitem'
+                                    className='khylo-topbar__dropdown-item'
+                                    onClick={() => {
+                                        setIsProfileMenuOpen(false);
+                                        navigate('/quickconnect');
+                                    }}
+                                >
+                                    <DevicesOutlinedIcon />
+                                    {/* The Windows app's name for it (Docs/SIGN_IN.md): it takes Quick Connect and password-reset codes */}
+                                    <span>{isDesktop ? 'Approve a code' : 'Add a device'}</span>
+                                </button>
 
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                setIsSignInAnotherOpen(true);
-                            }}
-                        >
-                            <QrCode2Outlined />
-                            <span>Sign in another device</span>
-                        </button>
+                                <button
+                                    type='button'
+                                    role='menuitem'
+                                    className='khylo-topbar__dropdown-item'
+                                    onClick={() => {
+                                        setIsProfileMenuOpen(false);
+                                        setIsSignInAnotherOpen(true);
+                                    }}
+                                >
+                                    <QrCode2Outlined />
+                                    <span>Sign in another device</span>
+                                </button>
+                            </>
+                        )}
 
                         {isAdmin && (
                             <>
@@ -263,17 +270,21 @@ export const KhyloTopBar: FC<KhyloTopBarProps> = ({ className }) => {
                             </>
                         )}
 
-                        <div className='khylo-topbar__dropdown-divider' />
+                        {isHead && (
+                            <>
+                                <div className='khylo-topbar__dropdown-divider' />
 
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item khylo-topbar__dropdown-item--logout'
-                            onClick={handleLogout}
-                        >
-                            <LogoutOutlinedIcon />
-                            <span>Sign Out</span>
-                        </button>
+                                <button
+                                    type='button'
+                                    role='menuitem'
+                                    className='khylo-topbar__dropdown-item khylo-topbar__dropdown-item--logout'
+                                    onClick={handleLogout}
+                                >
+                                    <LogoutOutlinedIcon />
+                                    <span>Sign Out</span>
+                                </button>
+                            </>
+                        )}
                     </div>
                 )}
             </div>
@@ -332,7 +343,7 @@ export const KhyloTopBar: FC<KhyloTopBarProps> = ({ className }) => {
 
             {isProfilePickerOpen && <KhyloProfilePicker onClose={() => setIsProfilePickerOpen(false)} />}
 
-            {isSignInAnotherOpen && <KhyloSignInAnotherDevice open onClose={() => setIsSignInAnotherOpen(false)} />}
+            {canAddDevices && isSignInAnotherOpen && <KhyloSignInAnotherDevice open onClose={() => setIsSignInAnotherOpen(false)} />}
         </>
     );
 };

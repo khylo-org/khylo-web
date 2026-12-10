@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Loading from 'components/loading/LoadingComponent';
 import Page from 'components/Page';
 import { useApi } from 'hooks/useApi';
+import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import { useUsers } from 'hooks/useUsers';
 
 import './quickConnect.scss';
@@ -17,6 +18,8 @@ const cleanCode = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '
 /** Approves a code shown on a TV or other device, signing that device in. */
 const QuickConnectPage: FC = () => {
     const { api, user } = useApi();
+    // Kids profiles don't sign devices in or approve codes (Docs/SIGN_IN.md); the server checks too
+    const { canAddDevices } = useHeadOfHousehold();
     const { data: users, isPending } = useUsers();
     const [ searchParams ] = useSearchParams();
     const isAdmin = Boolean(user?.Policy?.IsAdministrator);
@@ -56,6 +59,20 @@ const QuickConnectPage: FC = () => {
     };
 
     if (isPending) return <Loading />;
+
+    if (!canAddDevices) {
+        return (
+            <Page id='quickConnectPreferencesPage' title='Add a device' className='userPreferencesPage noSecondaryNavPage'>
+                <div className='khylo-adddevice'>
+                    <Link to='/mypreferencesmenu' className='khylo-settings-back-link'>← Settings</Link>
+                    <div className='khylo-adddevice__card'>
+                        <h1 className='khylo-adddevice__title'>Add a device</h1>
+                        <p className='khylo-adddevice__lead'>Kids profiles can&apos;t add devices or approve codes. Ask a grown-up to do it from their profile.</p>
+                    </div>
+                </div>
+            </Page>
+        );
+    }
 
     const signInAs = users?.find(u => u.Id === userId)?.Name ?? user?.Name;
 

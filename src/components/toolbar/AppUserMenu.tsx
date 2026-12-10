@@ -20,6 +20,7 @@ import { appHost } from 'components/apphost';
 import { AppFeature } from 'constants/appFeature';
 import { useApi } from 'hooks/useApi';
 import { useQuickConnectEnabled } from 'hooks/useQuickConnect';
+import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import globalize from 'lib/globalize';
 import shell from 'scripts/shell';
 import Dashboard from 'utils/dashboard';
@@ -37,6 +38,8 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
 }) => {
     const { user } = useApi();
     const { data: isQuickConnectEnabled } = useQuickConnectEnabled();
+    // Kids profiles don't add devices; only the head of the household changes server and signs out (Docs/SIGN_IN.md)
+    const { isHead, canAddDevices } = useHeadOfHousehold();
 
     const onDownloadManagerClick = useCallback(() => {
         shell.openDownloadManager();
@@ -163,7 +166,7 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
             ])}
 
             <Divider />
-            {isQuickConnectEnabled && (
+            {canAddDevices && isQuickConnectEnabled && (
                 <MenuItem
                     component={Link}
                     to='/quickconnect'
@@ -178,7 +181,7 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
                 </MenuItem>
             )}
 
-            {appHost.supports(AppFeature.MultiServer) && (
+            {isHead && appHost.supports(AppFeature.MultiServer) && (
                 <MenuItem
                     onClick={onSelectServerClick}
                 >
@@ -191,16 +194,18 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
                 </MenuItem>
             )}
 
-            <MenuItem
-                onClick={onLogoutClick}
-            >
-                <ListItemIcon>
-                    <Logout />
-                </ListItemIcon>
-                <ListItemText>
-                    {globalize.translate('ButtonSignOut')}
-                </ListItemText>
-            </MenuItem>
+            {isHead && (
+                <MenuItem
+                    onClick={onLogoutClick}
+                >
+                    <ListItemIcon>
+                        <Logout />
+                    </ListItemIcon>
+                    <ListItemText>
+                        {globalize.translate('ButtonSignOut')}
+                    </ListItemText>
+                </MenuItem>
+            )}
 
             {appHost.supports(AppFeature.ExitMenu) && ([
                 <Divider key='exit-menu-divider' />,

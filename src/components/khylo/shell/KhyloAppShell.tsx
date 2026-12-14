@@ -5,6 +5,7 @@ import { bindResumeRefreshOnPlaybackStop } from '../home/resumeRefresh';
 import { KhyloNavRail } from './KhyloNavRail';
 import { KhyloTopBar } from './KhyloTopBar';
 import { KhyloMusicModeContext } from './KhyloMusicModeContext';
+import { useLibraryAutoRefresh } from './useLibraryAutoRefresh';
 import { KhyloMusicSidebar } from '../music/KhyloMusicSidebar';
 import { KhyloMetadataEditorHost } from '../metadata/KhyloMetadataEditor';
 import { KhyloMusicOverlays } from '../music/KhyloMusicOverlays';
@@ -35,6 +36,9 @@ export const KhyloAppShell: FC<KhyloAppShellProps> = ({ children }) => {
     useEffect(() => {
         bindResumeRefreshOnPlaybackStop();
     }, []);
+
+    // New libraries and new media show up in an open page by themselves
+    useLibraryAutoRefresh();
 
     // Pages outside this shell's markup (the player, dialogs) style themselves for the Windows app from this class
     useEffect(() => {

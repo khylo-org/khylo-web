@@ -1,5 +1,5 @@
 @use "mixins" as *;
-
+@use "../components/khylo/ui/tokens" as *;
 
 .videoOsd-appBar {
     margin-left: env(safe-area-inset-left);
@@ -19,21 +19,21 @@
     right: 0;
     position: fixed;
     z-index: 100 !important;
-    background: linear-gradient(180deg, rgba(9, 10, 11, 0) 0%, rgba(9, 10, 11, 0.85) 100%);
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-    padding-top: 5em;
+    padding-top: 56px;
     display: flex;
     flex-direction: row;
     justify-content: center;
     will-change: opacity, transform;
     transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    color: #F4F1EC;
+    color: #E8E9EB;
     user-select: none;
     -webkit-touch-callout: none;
     pointer-events: none;
 
-    @include conditional-max(padding-bottom, 1.25em, env(safe-area-inset-bottom));
+    @include conditional-max(padding-bottom, 10px, env(safe-area-inset-bottom));
 }
 
 #videoOsdPage {
@@ -45,9 +45,9 @@
     transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
     z-index: 101 !important;
-    background: linear-gradient(180deg, rgba(9, 10, 11, 0.85) 0%, rgba(9, 10, 11, 0) 100%);
+    background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
     backdrop-filter: none;
-    color: #F4F1EC;
+    color: #E8E9EB;
     height: 6.5em;
     pointer-events: none;
 }
@@ -67,10 +67,10 @@
 
 .chapterThumbContainer {
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
     flex-grow: 1;
-    background: #0E0F10;
+    background: #101114;
 }
 
 .chapterBubblePosition {
@@ -105,7 +105,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(180deg, rgba(9, 10, 11, 0) 0%, rgba(9, 10, 11, 0.9) 100%);
+    background: linear-gradient(180deg, rgba(11, 12, 14, 0) 0%, rgba(11, 12, 14, 0.9) 100%);
     padding: 0.5em 0.8em;
     user-select: none;
     min-width: fit-content;
@@ -115,7 +115,7 @@
     padding: 0.25em 0;
     margin: 0;
     opacity: 1;
-    color: #F4F1EC;
+    color: #E8E9EB;
     font-weight: 600;
     font-size: 0.85rem;
     white-space: nowrap;
@@ -130,59 +130,157 @@
     opacity: 0;
 }
 
+// Slim controls along the bottom: the seek bar, then one row of quiet round buttons. No box, no discs.
 .osdControls {
-    pointer-events: all;
     flex-grow: 1;
-    max-width: 1200px;
-    background: rgba(14, 15, 16, 0.78);
-    backdrop-filter: blur(28px) saturate(130%);
-    -webkit-backdrop-filter: blur(28px) saturate(130%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.5);
-    padding: 14px 24px 16px;
-    margin: 0 24px 18px;
+    min-width: 0;
+    padding: 0 24px;
     box-sizing: border-box;
+    pointer-events: all;
+
+    .osdTitle {
+        font-size: 19px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .osdSecondaryMediaInfo {
+        font-size: 13px;
+        color: #c6c9ce;
+    }
+
+    .osdPositionText,
+    .osdDurationText {
+        min-width: 56px;
+        margin: 0 !important;
+        padding: 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: $text;
+    }
+
+    .osdDurationText {
+        justify-content: flex-end;
+    }
+
+    .endsAtText {
+        font-size: 13px;
+        color: #c6c9ce;
+    }
 }
 
+// Play and the skips on the left with the time beside them; everything else on the right
 .videoOsdBottom .buttons {
-    padding: 0.25em 0 0;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
+    gap: 2px;
+    margin: 4px -10px 0;
 
     [dir="rtl"] & {
         flex-direction: row-reverse;
     }
-}
 
-.videoOsdBottom .btnPause,
-.videoOsdBottom .btnPlay {
-    background: #D97732 !important;
-    color: #FFFFFF !important;
-    border-radius: 50% !important;
-    box-shadow: 0 4px 16px rgba(217, 119, 50, 0.45);
-    transition: transform 160ms ease, background 160ms ease;
-
-    &:hover {
-        transform: scale(1.08);
-        background: #B85F22 !important;
+    > div[dir="ltr"] {
+        display: flex;
+        align-items: center;
+        gap: 2px;
     }
-}
 
-.videoOsdBottom .paper-icon-button-light {
-    color: #F4F1EC;
-    transition: all 160ms ease;
+    .btnVideoOsdSettings {
+        order: 1;
+    }
 
-    &:hover {
-        color: #FFFFFF;
-        background: rgba(255, 255, 255, 0.1);
+    .btnAirPlay,
+    .btnPip,
+    .btnFullscreen {
+        order: 2;
+    }
+
+    .paper-icon-button-light {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 42px;
+        height: 42px;
+        margin: 0;
+        padding: 0;
         border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        color: $text;
+        transition: background-color $fast ease, color $fast ease;
+
+        &.hide {
+            display: none;
+        }
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $orange;
+            outline-offset: -2px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .material-icons {
+            font-size: 24px;
+        }
     }
+
+    .btnPause {
+        width: 52px;
+        height: 52px;
+
+        .material-icons {
+            font-size: 34px;
+        }
+    }
+}
+
+// The seek bar: a hairline that grows under the mouse, orange up to where you are, with a white handle
+.osdControls .mdl-slider-background-flex {
+    height: 3px;
+    margin-top: -1.5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: height $fast ease, margin-top $fast ease;
+}
+
+.osdControls .sliderContainer:hover .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+}
+
+.osdControls .mdl-slider::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+}
+
+.osdControls .mdl-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+}
+
+// Volume is a setting, not a place in the film: white
+.osdVolumeSliderContainer .mdl-slider-background-lower {
+    background-color: #fff;
+}
+
+.osdControls .sliderBubble {
+    border-radius: $radius;
+    background: $flyout;
+    font-size: 13px;
 }
 
 .osdVolumeSliderContainer {
-    width: 9em;
+    width: 96px;
     flex-grow: 1;
 }
 
@@ -193,13 +291,13 @@
 }
 
 .volumeButtons {
-    margin: 0 1em 0 0.29em;
+    margin: 0 12px 0 0;
     display: flex;
     align-items: center;
 }
 
 .osdTimeText {
-    margin-left: 1em;
+    margin-left: 10px;
     margin-right: auto;
     user-select: none;
 }
@@ -214,16 +312,11 @@
     align-items: center;
 }
 
-.osdSecondaryMediaInfo {
-    padding-left: 0.6em !important;
-}
-
 .osdTextContainer {
     display: flex;
     align-items: center;
     user-select: none;
-    margin-bottom: 0.7em;
-    padding-left: 0.5em;
+    margin-bottom: 6px;
 }
 
 .osdMainTextContainer {
@@ -253,8 +346,14 @@
 }
 
 @media all and (max-width: 33.75em) {
-    .videoOsdBottom .paper-icon-button-light {
-        margin: 0;
+    .osdControls {
+        padding: 0 16px;
+    }
+
+    // Fingers: a little larger, and the bar is always easy to grab
+    .videoOsdBottom .buttons .paper-icon-button-light {
+        width: 44px;
+        height: 44px;
     }
 }
 
@@ -397,78 +496,5 @@
 @keyframes spin-clockwise {
     100% {
         transform: rotate(360deg);
-    }
-}
-
-/* ---------------------------------------------------------------------------------------------
- * 2026 refresh: the TV app's player. No floating box: a deep fade across the bottom holds a big
- * title, a slim progress bar and quiet round controls; Play/Pause is a solid white disc and any
- * control you point at turns white.
- * ------------------------------------------------------------------------------------------- */
-.videoOsdBottom {
-    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.92) 100%);
-    padding-top: 9em;
-}
-
-.skinHeader-withBackground.osdHeader {
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
-}
-
-.osdControls {
-    max-width: none;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0 56px 22px;
-    margin: 0;
-}
-
-.osdTitle {
-    font-size: 1.85rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
-}
-
-.osdSecondaryMediaInfo {
-    color: rgba(255, 255, 255, 0.72);
-}
-
-.osdPositionText,
-.osdDurationText {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-
-.endsAtText {
-    color: rgba(255, 255, 255, 0.62);
-    font-size: 0.9rem;
-}
-
-.videoOsdBottom .paper-icon-button-light {
-    color: rgba(255, 255, 255, 0.9);
-    border-radius: 50%;
-
-    &:hover,
-    &:focus-visible {
-        color: #0B0B0C;
-        background: #FFFFFF;
-    }
-}
-
-// Play / Pause: a solid white disc, the one bright control
-.videoOsdBottom .btnPause,
-.videoOsdBottom .btnPlay {
-    background: #FFFFFF !important;
-    color: #0B0B0C !important;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-    margin: 0 0.4em;
-
-    &:hover {
-        background: #E9E6E1 !important;
-        transform: scale(1.08);
     }
 }

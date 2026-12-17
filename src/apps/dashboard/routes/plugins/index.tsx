@@ -199,9 +199,9 @@ export const Component: FC = () => {
                             sx={{
                                 fontSize: '0.75rem',
                                 fontWeight: 600,
-                                bgcolor: !category ? KHYLO_COLORS.accent : KHYLO_COLORS.surfaceSecondary,
-                                color: !category ? KHYLO_COLORS.textPrimary : KHYLO_COLORS.textSecondary,
-                                border: `1px solid ${!category ? KHYLO_COLORS.accent : KHYLO_COLORS.borderSubtle}`
+                                bgcolor: !category ? KHYLO_COLORS.action : KHYLO_COLORS.surfaceSecondary,
+                                color: !category ? KHYLO_COLORS.actionText : KHYLO_COLORS.textSecondary,
+                                border: `1px solid ${!category ? KHYLO_COLORS.action : KHYLO_COLORS.borderSubtle}`
                             }}
                         />
                         {Object.values(PluginCategory).map(c => {
@@ -216,9 +216,9 @@ export const Component: FC = () => {
                                     sx={{
                                         fontSize: '0.75rem',
                                         fontWeight: isSelected ? 600 : 400,
-                                        bgcolor: isSelected ? KHYLO_COLORS.accent : KHYLO_COLORS.surfaceSecondary,
-                                        color: isSelected ? KHYLO_COLORS.textPrimary : KHYLO_COLORS.textSecondary,
-                                        border: `1px solid ${isSelected ? KHYLO_COLORS.accent : KHYLO_COLORS.borderSubtle}`
+                                        bgcolor: isSelected ? KHYLO_COLORS.action : KHYLO_COLORS.surfaceSecondary,
+                                        color: isSelected ? KHYLO_COLORS.actionText : KHYLO_COLORS.textSecondary,
+                                        border: `1px solid ${isSelected ? KHYLO_COLORS.action : KHYLO_COLORS.borderSubtle}`
                                     }}
                                 />
                             );

@@ -1,15 +1,12 @@
-import React, { useState, useMemo, useRef, useEffect, type FC } from 'react';
+import React, { useState, useMemo, useEffect, type CSSProperties, type FC } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import classNames from 'classnames';
-
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import GridViewIcon from '@mui/icons-material/GridView';
-import ViewStreamIcon from '@mui/icons-material/ViewStream';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import AddIcon from '@mui/icons-material/Add';
-import { useNavigate } from 'react-router-dom';
+import CheckIcon from '@mui/icons-material/Check';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import PhotoSizeSelectLargeIcon from '@mui/icons-material/PhotoSizeSelectLarge';
 
 import { CollectionType } from '@khylo/sdk/lib/generated-client/models/collection-type';
 import { BaseItemKind } from '@khylo/sdk/lib/generated-client/models/base-item-kind';
@@ -18,18 +15,22 @@ import { ItemSortBy } from '@khylo/sdk/lib/generated-client/models/item-sort-by'
 import { SortOrder } from '@khylo/sdk/lib/generated-client/models/sort-order';
 import { ItemFields } from '@khylo/sdk/lib/generated-client/models/item-fields';
 import { getLibraryApi } from '@khylo/sdk/lib/utils/api/library-api';
-import { getShowApi } from '@khylo/sdk/lib/utils/api/show-api';
+import { getUserDataApi } from '@khylo/sdk/lib/utils/api/user-data-api';
 
 import { useApi } from 'hooks/useApi';
-import { KhyloHero } from '../home/KhyloHero';
+import toast from 'components/toast/toast';
 import { KhyloContentRail } from '../media/KhyloContentRail';
-import { KhyloMediaCard } from '../media/KhyloMediaCard';
+import { KhyloMediaCard, type KhyloCardVariant } from '../media/KhyloMediaCard';
 import { KhyloSkeleton } from '../ui/KhyloSkeleton';
 import { KhyloButton } from '../ui/KhyloButton';
+import { KhyloSegment } from '../ui/KhyloSegment';
+import { refreshLibraries } from '../shell/useLibraryAutoRefresh';
 import { KhyloCollectionDialog } from '../collections/KhyloCollectionDialog';
 import { COLLECTION_QUERY_KEYS, deleteCollection } from '../collections/collectionsApi';
 import ConfirmDialog from 'components/ConfirmDialog';
-import { getItemImageUrl, getHiddenContinueItemIds, collapseBookParts, isEbookMediaItem } from '../media/mediaUtils';
+import { collapseBookParts, getPlaybackPercentage } from '../media/mediaUtils';
+import { KhyloCategoryTile, hasWidePicture } from './KhyloCategoryTile';
+import { useGrowingList } from './useGrowingList';
 import './KhyloLibraryBrowser.scss';
 
 export interface KhyloLibraryBrowserProps {
@@ -38,12 +39,45 @@ export interface KhyloLibraryBrowserProps {
     titleOverride?: string;
 }
 
-type SortOption = 'recent' | 'title' | 'release' | 'rating';
+type Tab = 'library' | 'categories' | 'authors' | 'collections';
+type Filter = 'all' | 'unwatched' | 'resume' | 'favorites';
+type SortOption = 'name' | 'added' | 'release' | 'rating' | 'played' | 'random';
+
+const SORTS: { id: SortOption; label: string }[] = [
+    { id: 'name', label: 'Name' },
+    { id: 'added', label: 'Date added' },
+    { id: 'release', label: 'Release date' },
+    { id: 'rating', label: 'Rating' },
+    { id: 'played', label: 'Last played' },
+    { id: 'random', label: 'Random' }
+];
+
+const POSTER_SIZE_KEY = 'khylo_poster_size';
+const readPosterSize = () => {
+    const saved = Number(localStorage.getItem(POSTER_SIZE_KEY));
+    return saved >= 110 && saved <= 240 ? saved : 170;
+};
+
+const SKELETONS = Array.from({ length: 18 }, (_, i) => i);
+
+const dateOf = (value?: string | null) => (value ? new Date(value).getTime() : 0);
+const byName = (a: BaseItemDto, b: BaseItemDto) => (a.SortName || a.Name || '').localeCompare(b.SortName || b.Name || '', undefined, { numeric: true });
+const releaseOf = (item: BaseItemDto) => (item.PremiereDate ? dateOf(item.PremiereDate) : item.ProductionYear ? Date.UTC(item.ProductionYear, 0) : 0);
+
+/** The same shuffled place for a title while the page is open, so a refresh doesn't deal the cards again */
+const shuffledPlace = (id: string, seed: number) => {
+    let h = seed;
+    for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+    return h >>> 0;
+};
 
 const BROWSE_ITEM_FIELDS = [
     ItemFields.PrimaryImageAspectRatio,
     ItemFields.Overview,
     ItemFields.Genres,
+    // Both are needed to sort by name and by date added
+    ItemFields.SortName,
+    ItemFields.DateCreated,
     ItemFields.ChildCount,
     ItemFields.CumulativeRunTimeTicks,
     ItemFields.Taglines,
@@ -54,110 +88,6 @@ const BROWSE_ITEM_FIELDS = [
 
 // Cast lists are big; only book pages need them (to find authors and narrators)
 const BOOK_BROWSE_ITEM_FIELDS = [ ...BROWSE_ITEM_FIELDS, ItemFields.People ];
-
-const GENRE_ACCENTS: Record<string, { color: string; glow: string; gradient: string }> = {
-    'Action & Adventure': {
-        color: '#FF4E50',
-        glow: 'rgba(255, 78, 80, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(255, 78, 80, 0.5) 0%, rgba(249, 212, 35, 0.2) 100%)'
-    },
-    'Action': {
-        color: '#FF4E50',
-        glow: 'rgba(255, 78, 80, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(255, 78, 80, 0.5) 0%, rgba(249, 212, 35, 0.2) 100%)'
-    },
-    'Adventure': {
-        color: '#F9D423',
-        glow: 'rgba(249, 212, 35, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(249, 212, 35, 0.45) 0%, rgba(255, 78, 80, 0.2) 100%)'
-    },
-    'Animation': {
-        color: '#FF0844',
-        glow: 'rgba(255, 8, 68, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(255, 8, 68, 0.45) 0%, rgba(255, 177, 153, 0.2) 100%)'
-    },
-    'Comedy': {
-        color: '#F9D423',
-        glow: 'rgba(249, 212, 35, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(249, 212, 35, 0.45) 0%, rgba(255, 126, 95, 0.2) 100%)'
-    },
-    'Crime': {
-        color: '#0BA360',
-        glow: 'rgba(11, 163, 96, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(11, 163, 96, 0.45) 0%, rgba(59, 130, 246, 0.2) 100%)'
-    },
-    'Documentary': {
-        color: '#11998E',
-        glow: 'rgba(17, 153, 142, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(17, 153, 142, 0.45) 0%, rgba(56, 239, 125, 0.2) 100%)'
-    },
-    'Drama': {
-        color: '#6A11CB',
-        glow: 'rgba(106, 17, 203, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(106, 17, 203, 0.45) 0%, rgba(37, 117, 252, 0.2) 100%)'
-    },
-    'Family': {
-        color: '#38EF7D',
-        glow: 'rgba(56, 239, 125, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(56, 239, 125, 0.4) 0%, rgba(17, 153, 142, 0.2) 100%)'
-    },
-    'Fantasy': {
-        color: '#B721FF',
-        glow: 'rgba(183, 33, 255, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(183, 33, 255, 0.45) 0%, rgba(33, 212, 253, 0.2) 100%)'
-    },
-    'Horror': {
-        color: '#E50914',
-        glow: 'rgba(229, 9, 20, 0.45)',
-        gradient: 'linear-gradient(135deg, rgba(229, 9, 20, 0.5) 0%, rgba(0, 0, 0, 0.7) 100%)'
-    },
-    'Mystery': {
-        color: '#8A2387',
-        glow: 'rgba(138, 35, 135, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(138, 35, 135, 0.45) 0%, rgba(233, 64, 87, 0.2) 100%)'
-    },
-    'Reality': {
-        color: '#F857A6',
-        glow: 'rgba(248, 87, 166, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(248, 87, 166, 0.45) 0%, rgba(255, 88, 88, 0.2) 100%)'
-    },
-    'Romance': {
-        color: '#FF416C',
-        glow: 'rgba(255, 65, 108, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(255, 65, 108, 0.45) 0%, rgba(255, 75, 43, 0.2) 100%)'
-    },
-    'Sci-Fi & Fantasy': {
-        color: '#00C9FF',
-        glow: 'rgba(0, 201, 255, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(0, 201, 255, 0.45) 0%, rgba(146, 254, 157, 0.2) 100%)'
-    },
-    'Science Fiction': {
-        color: '#00C9FF',
-        glow: 'rgba(0, 201, 255, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(0, 201, 255, 0.45) 0%, rgba(146, 254, 157, 0.2) 100%)'
-    },
-    'Thriller': {
-        color: '#FF5E3A',
-        glow: 'rgba(255, 94, 58, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(255, 94, 58, 0.45) 0%, rgba(255, 42, 104, 0.2) 100%)'
-    },
-    'Western': {
-        color: '#E65C00',
-        glow: 'rgba(230, 92, 0, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(230, 92, 0, 0.5) 0%, rgba(249, 212, 35, 0.2) 100%)'
-    },
-    'War & Politics': {
-        color: '#4B6CB7',
-        glow: 'rgba(75, 108, 183, 0.4)',
-        gradient: 'linear-gradient(135deg, rgba(75, 108, 183, 0.45) 0%, rgba(24, 40, 72, 0.3) 100%)'
-    }
-};
-
-const DEFAULT_GENRE_ACCENT = {
-    color: '#D97732',
-    glow: 'rgba(217, 119, 50, 0.4)',
-    gradient: 'linear-gradient(135deg, rgba(217, 119, 50, 0.45) 0%, rgba(18, 19, 20, 0.6) 100%)'
-};
 
 export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
     type,
@@ -170,39 +100,29 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
     const [ collectionToDelete, setCollectionToDelete ] = useState<BaseItemDto | null>(null);
     const userId = user?.Id;
 
-    const [ selectedGenre, setSelectedGenre ] = useState<string | null>(null);
-    const [ sortOption, setSortOption ] = useState<SortOption>('recent');
-    const [ viewMode, setViewMode ] = useState<'curated' | 'grid'>('curated');
-    const [ isNewCollectionOpen, setIsNewCollectionOpen ] = useState(false);
     const navigate = useNavigate();
-    const [ isGenreDropdownOpen, setIsGenreDropdownOpen ] = useState(false);
+    const [ isNewCollectionOpen, setIsNewCollectionOpen ] = useState(false);
+    const [ sortAnchor, setSortAnchor ] = useState<HTMLElement | null>(null);
+    const [ posterSize, setPosterSize ] = useState(readPosterSize);
+    const [ selected, setSelected ] = useState<Set<string>>(() => new Set());
+    const [ isApplying, setIsApplying ] = useState(false);
+    const [ shuffleSeed, setShuffleSeed ] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
-    const dropdownRef = useRef<HTMLDivElement>(null);
-    const categoryScrollRef = useRef<HTMLDivElement>(null);
-    const [ canCategoryScrollLeft, setCanCategoryScrollLeft ] = useState(false);
-    const [ canCategoryScrollRight, setCanCategoryScrollRight ] = useState(false);
-    const [ isCategoryHovered, setIsCategoryHovered ] = useState(false);
+    // Where you are in the library lives in the address, so Back goes from a category to the categories
+    const [ searchParams, setSearchParams ] = useSearchParams();
+    const genre = searchParams.get('genre');
+    const askedTab = searchParams.get('tab') as Tab | null;
+    const askedFilter = searchParams.get('filter') as Filter | null;
+    const sort = SORTS.find(s => s.id === searchParams.get('sort')) ?? SORTS[0];
 
-    const [ hiddenContinueIds, setHiddenContinueIds ] = useState<Set<string>>(() => getHiddenContinueItemIds());
-
-    useEffect(() => {
-        const handleHiddenUpdate = () => {
-            setHiddenContinueIds(getHiddenContinueItemIds());
-        };
-        window.addEventListener('khylo-continue-watching-updated', handleHiddenUpdate);
-        return () => window.removeEventListener('khylo-continue-watching-updated', handleHiddenUpdate);
-    }, []);
-
-    // Close genre dropdown on click outside
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setIsGenreDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    const go = (changes: Record<string, string | null>, replace = false) => setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        for (const [ key, value ] of Object.entries(changes)) {
+            if (value === null) next.delete(key);
+            else next.set(key, value);
+        }
+        return next;
+    }, { replace });
 
     // 0. Fetch Library info by parentId to dynamically get actual library title and category
     const { data: libraryInfo } = useQuery({
@@ -269,7 +189,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                                 : isHomevideos
                                     ? 'Home Videos'
                                     : isPhotosDomain
-                                        ? 'Photos & RAW'
+                                        ? 'Photos'
                                         : isCollections
                                             ? 'Collections'
                                             : isPlaylists
@@ -278,14 +198,23 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
 
     const pageTitle = titleOverride || libName || defaultTitle;
 
-    const cardVariant = isCollections ? 'collection'
+    // Categories belong to a catalog: collections and playlists are things people put together themselves
+    const hasCategories = !isCollections && !isPlaylists;
+    const hasAuthors = isBooks || isAudiobooks;
+    let tab: Tab = 'library';
+    if (askedTab === 'categories' && hasCategories) tab = 'categories';
+    else if (askedTab === 'authors' && hasAuthors) tab = 'authors';
+    else if (askedTab === 'collections' && isMovies) tab = 'collections';
+    const showsCollections = isCollections || tab === 'collections';
+
+    const cardVariant: KhyloCardVariant = showsCollections ? 'collection'
         : (isPlaylists || isMusic || isPodcasts) ? 'square'
         : (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) ? 'book'
-        : (isMusicVideos || isHomevideos) ? 'continue'
+        : (isMusicVideos || isHomevideos) ? 'wide'
         : isPhotosDomain ? 'photo'
         : 'poster';
 
-    const skeletonRatio = isCollections ? 'wide'
+    const skeletonRatio = showsCollections ? 'wide'
         : (isPlaylists || isMusic || isPodcasts) ? '1:1'
         : (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) ? '2:3'
         : (isMusicVideos || isHomevideos || isPhotosDomain) ? '16:9'
@@ -344,904 +273,333 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
         enabled: Boolean(api)
     });
 
-    // 2. Extract Categories DIRECTLY from the items' metadata
-    const { availableGenres, genreItemsMap } = useMemo(() => {
-        // Collections are hand-picked groups (a franchise, a director, ...), not a catalog to
-        // browse by genre: genre tiles, filters and rails would just repeat the same few collections
-        if (isCollections) {
-            return { availableGenres: [] as string[], genreItemsMap: new Map<string, BaseItemDto[]>() };
-        }
+    const libraryItems = useMemo(() => allItemsData ?? [], [allItemsData]);
 
-        const rawItems = allItemsData || [];
-        const items = (isBooks || isAudiobooks || isEbooks || isComics || isLiterature)
-            ? collapseBookParts(rawItems)
-            : rawItems;
-        const countMap = new Map<string, number>();
-        const itemMap = new Map<string, BaseItemDto[]>();
-
-        for (const item of items) {
-            if (item.Genres && Array.isArray(item.Genres)) {
-                for (const g of item.Genres) {
-                    const cleanG = g.trim();
-                    if (!cleanG) continue;
-                    countMap.set(cleanG, (countMap.get(cleanG) || 0) + 1);
-                    if (!itemMap.has(cleanG)) {
-                        itemMap.set(cleanG, []);
-                    }
-                    itemMap.get(cleanG)!.push(item);
-                }
-            }
-        }
-
-        // Sort genres by frequency (most titles first)
-        const sortedGenres = Array.from(countMap.entries())
-            .sort((a, b) => b[1] - a[1])
-            .map(([genre]) => genre);
-
-        return {
-            availableGenres: sortedGenres,
-            genreItemsMap: itemMap
-        };
-    }, [allItemsData, isCollections, isBooks, isAudiobooks, isEbooks, isComics, isLiterature]);
-
-    // 3. Dedicated Category Tiles for the "Browse by Category" area
-    const categoryTiles = useMemo(() => {
-        return availableGenres.map(genre => {
-            const items = genreItemsMap.get(genre) || [];
-            const sampleItem = items.find(item =>
-                (item.BackdropImageTags && item.BackdropImageTags.length > 0) ||
-                (item.ImageTags?.Thumb) ||
-                item.ParentBackdropItemId
-            ) || items[0];
-
-            return {
-                genre,
-                count: items.length,
-                sampleItem
-            };
-        });
-    }, [availableGenres, genreItemsMap]);
-
-    const checkCategoryScroll = () => {
-        const el = categoryScrollRef.current;
-        if (!el) return;
-        setCanCategoryScrollLeft(el.scrollLeft > 10);
-        setCanCategoryScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
-    };
-
-    useEffect(() => {
-        checkCategoryScroll();
-        window.addEventListener('resize', checkCategoryScroll);
-        return () => window.removeEventListener('resize', checkCategoryScroll);
-    }, [categoryTiles]);
-
-    const scrollCategory = (direction: 'left' | 'right') => {
-        const el = categoryScrollRef.current;
-        if (!el) return;
-        const scrollAmount = el.clientWidth * 0.75;
-        el.scrollBy({
-            left: direction === 'left' ? -scrollAmount : scrollAmount,
-            behavior: 'smooth'
-        });
-    };
-
-    // 4. Continue Watching scoped to this media type (Netflix/Hulu style)
-    const { data: libraryContinueData, isLoading: isContinueLoading } = useQuery({
-        queryKey: ['KhyloLibraryContinue', type, parentId, libCollectionType, userId],
+    // The collections, offered beside the movies
+    const { data: movieCollections, isLoading: isCollectionsLoading } = useQuery({
+        queryKey: ['KhyloLibraryCollections', userId],
         queryFn: async () => {
-            if (!api || !userId) return [];
-            if (isShows) {
-                const [resumeRes, nextUpRes] = await Promise.all([
-                    getLibraryApi(api).getResumeItems({
-                        userId,
-                        limit: 20,
-                        mediaTypes: ['Video'],
-                        fields: BROWSE_ITEM_FIELDS
-                    }).catch(() => ({ data: { Items: [] } })),
-                    getShowApi(api).getNextUp({
-                        userId,
-                        limit: 20,
-                        fields: BROWSE_ITEM_FIELDS
-                    }).catch(() => ({ data: { Items: [] } }))
-                ]);
-
-                const resumeEpisodes = (resumeRes.data.Items || []).filter(item => item.Type === BaseItemKind.Episode);
-                const nextUpEpisodes = (nextUpRes.data.Items || []).filter(item => item.Type === BaseItemKind.Episode);
-
-                const combined: BaseItemDto[] = [];
-                const seenSeries = new Set<string>();
-
-                for (const ep of resumeEpisodes) {
-                    const seriesKey = ep.SeriesId || ep.SeriesName;
-                    if (seriesKey && seenSeries.has(seriesKey)) continue;
-                    combined.push(ep);
-                    if (seriesKey) seenSeries.add(seriesKey);
-                }
-
-                for (const ep of nextUpEpisodes) {
-                    const seriesKey = ep.SeriesId || ep.SeriesName;
-                    if (seriesKey && seenSeries.has(seriesKey)) continue;
-                    combined.push(ep);
-                    if (seriesKey) seenSeries.add(seriesKey);
-                }
-
-                return combined.slice(0, 12);
-            }
-            if (isMovies || isMusicVideos || isHomevideos) {
-                const res = await getLibraryApi(api).getResumeItems({
-                    userId,
-                    limit: 12,
-                    mediaTypes: ['Video'],
-                    fields: BROWSE_ITEM_FIELDS
-                });
-                return (res.data.Items || []).filter(item =>
-                    isMovies ? item.Type === BaseItemKind.Movie :
-                    isMusicVideos ? item.Type === BaseItemKind.MusicVideo :
-                    item.Type === BaseItemKind.Video
-                );
-            }
-            if (isAudiobooks) {
-                // Only this library's audiobooks: an ebook you're reading is not something you're listening to
-                const res = await getLibraryApi(api).getResumeItems({
-                    userId,
-                    parentId: parentId || undefined,
-                    limit: 12,
-                    mediaTypes: ['Audio'],
-                    fields: [ ...BROWSE_ITEM_FIELDS, ItemFields.Path ]
-                });
-                return collapseBookParts((res.data.Items || []).filter(item => !isEbookMediaItem(item)));
-            }
-            if (isMusic || isBooks) {
-                const res = await getLibraryApi(api).getResumeItems({
-                    userId,
-                    parentId: parentId || undefined,
-                    limit: 12,
-                    mediaTypes: [isMusic ? 'Audio' : 'Book'],
-                    fields: BROWSE_ITEM_FIELDS
-                });
-                return isBooks ? collapseBookParts(res.data.Items || []) : (res.data.Items || []);
-            }
-            return [];
+            const res = await getLibraryApi(api!).getItems({
+                userId,
+                includeItemTypes: [BaseItemKind.BoxSet],
+                recursive: true,
+                fields: BROWSE_ITEM_FIELDS,
+                imageTypeLimit: 1
+            });
+            return res.data.Items || [];
         },
-        enabled: Boolean(api && userId && (isShows || isMovies || isMusic || isBooks || isMusicVideos || isHomevideos || isAudiobooks || isEbooks || isComics))
+        enabled: Boolean(api && userId && isMovies)
     });
 
-    const filteredContinueData = useMemo(() => {
-        if (!libraryContinueData) return [];
-        return libraryContinueData.filter(item => {
-            if (!item.Id) return false;
-            if (hiddenContinueIds.has(item.Id)) return false;
-            if (item.SeriesId && hiddenContinueIds.has(item.SeriesId)) return false;
+    // The categories, each fronted by one of its best titles. No title fronts two of them unless it has to.
+    const categories = useMemo(() => {
+        if (!hasCategories) return [];
+        const byGenre = new Map<string, BaseItemDto[]>();
+        for (const item of libraryItems) {
+            for (const name of new Set(item.Genres?.map(g => g.trim()).filter(Boolean))) {
+                const list = byGenre.get(name);
+                if (list) list.push(item);
+                else byGenre.set(name, [ item ]);
+            }
+        }
+        const used = new Set<string>();
+        return Array.from(byGenre, ([ name, items ]) => ({
+            name,
+            count: items.length,
+            candidates: items.filter(hasWidePicture).sort((a, b) => (b.CommunityRating || 0) - (a.CommunityRating || 0)).slice(0, 12)
+        }))
+            // The categories with the least to choose from pick first
+            .sort((a, b) => a.candidates.length - b.candidates.length)
+            .map(({ name, count, candidates }) => {
+                const feature = candidates.find(c => !used.has(c.Id!)) ?? candidates[0];
+                if (feature?.Id) used.add(feature.Id);
+                return { name, count, feature };
+            })
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }, [libraryItems, hasCategories]);
+
+    // Books and audiobooks: who wrote or read them, the ones with the most first
+    const authors = useMemo(() => {
+        if (!hasAuthors) return [];
+        const byAuthor = new Map<string, Set<BaseItemDto>>();
+        for (const item of libraryItems) {
+            const names = [ ...(item.Artists ?? []), item.AlbumArtist ];
+            for (const person of item.People ?? []) {
+                const role = person.Role?.toLowerCase() ?? '';
+                if (person.Type === 'Writer' || person.Type === 'Author' || role.includes('narrat') || role.includes('author')) names.push(person.Name);
+            }
+            for (const raw of names) {
+                const name = raw?.trim();
+                if (!name) continue;
+                if (!byAuthor.has(name)) byAuthor.set(name, new Set());
+                byAuthor.get(name)!.add(item);
+            }
+        }
+        return Array.from(byAuthor, ([ name, items ]) => ({ name, items: [ ...items ] }))
+            .sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+    }, [libraryItems, hasAuthors]);
+
+    // "In progress" only means something for what you start and finish in one go: a show is never part-watched to the server
+    const done = hasAuthors || isComics ? (isAudiobooks ? 'Not finished' : 'Not read') : 'Not watched';
+    const filters: { id: Filter; label: string }[] = [
+        { id: 'all', label: 'All' },
+        ...(showsCollections || isPlaylists || isPhotos || isPodcasts ? [] : [{ id: 'unwatched' as const, label: done }]),
+        ...(showsCollections || isPlaylists || isPhotos || isPodcasts || isShows ? [] : [{ id: 'resume' as const, label: 'In progress' }]),
+        { id: 'favorites', label: 'Favorites' }
+    ];
+    const filter = filters.find(f => f.id === askedFilter)?.id ?? 'all';
+
+    const gridItems = useMemo(() => {
+        const pool = tab === 'collections' ? movieCollections ?? [] : libraryItems;
+        const list = pool.filter(item => {
+            if (genre && !item.Genres?.some(g => g.trim() === genre)) return false;
+            if (filter === 'unwatched') return !item.UserData?.Played;
+            if (filter === 'resume') return getPlaybackPercentage(item) > 0 && !item.UserData?.Played;
+            if (filter === 'favorites') return Boolean(item.UserData?.IsFavorite);
             return true;
         });
-    }, [libraryContinueData, hiddenContinueIds]);
+        const order: Record<SortOption, (a: BaseItemDto, b: BaseItemDto) => number> = {
+            name: byName,
+            added: (a, b) => dateOf(b.DateCreated) - dateOf(a.DateCreated) || byName(a, b),
+            release: (a, b) => releaseOf(b) - releaseOf(a) || byName(a, b),
+            rating: (a, b) => (b.CommunityRating || 0) - (a.CommunityRating || 0) || byName(a, b),
+            played: (a, b) => dateOf(b.UserData?.LastPlayedDate) - dateOf(a.UserData?.LastPlayedDate) || byName(a, b),
+            random: (a, b) => shuffledPlace(a.Id!, shuffleSeed) - shuffledPlace(b.Id!, shuffleSeed)
+        };
+        return list.sort(order[sort.id]);
+    }, [tab, movieCollections, libraryItems, genre, filter, sort.id, shuffleSeed]);
 
-    // 5. Hero Billboard for this library (Featured Spotlight)
-    const heroSpotlightItems = useMemo(() => {
-        const items = allItemsData || [];
-        if (items.length === 0) return [];
+    const place = [ parentId, tab, genre, filter, sort.id ].join('|');
+    const { shown, endRef } = useGrowingList(gridItems, place);
+    const { shown: shownAuthors, endRef: authorsEndRef } = useGrowingList(authors, place, 8);
 
-        const withBackdrops = items.filter(item =>
-            (item.BackdropImageTags && item.BackdropImageTags.length > 0) ||
-            item.ParentBackdropItemId ||
-            item.ImageTags?.Thumb
-        );
-        if (withBackdrops.length > 0) {
-            return withBackdrops.slice(0, 5);
-        }
-        return items.slice(0, 5);
-    }, [allItemsData]);
+    // A selection belongs to the list it was made in
+    useEffect(() => setSelected(new Set()), [place]);
 
-    // 6. Recently Added in this Library
-    const recentlyAddedItems = useMemo(() => {
-        if (!allItemsData) return [];
-        const pool = (isBooks || isAudiobooks || isEbooks || isComics || isLiterature)
-            ? collapseBookParts(allItemsData)
-            : allItemsData;
-        return [...pool]
-            .sort((a, b) => {
-                const dateA = a.DateCreated ? new Date(a.DateCreated).getTime() : 0;
-                const dateB = b.DateCreated ? new Date(b.DateCreated).getTime() : 0;
-                return dateB - dateA;
-            })
-            .slice(0, 16);
-    }, [allItemsData, isBooks, isAudiobooks, isEbooks, isComics, isLiterature]);
+    const toggleSelected = (item: BaseItemDto) => setSelected(prev => {
+        const next = new Set(prev);
+        if (!next.delete(item.Id!)) next.add(item.Id!);
+        return next;
+    });
 
-    // 7. Top Rated in this Library
-    const topRatedItems = useMemo(() => {
-        if (!allItemsData) return [];
-        const pool = (isBooks || isAudiobooks || isEbooks || isComics || isLiterature)
-            ? collapseBookParts(allItemsData)
-            : allItemsData;
-        return [...pool]
-            .filter(item => item.CommunityRating != null && item.CommunityRating > 0)
-            .sort((a, b) => (b.CommunityRating || 0) - (a.CommunityRating || 0))
-            .slice(0, 16);
-    }, [allItemsData, isBooks, isAudiobooks, isEbooks, isComics, isLiterature]);
-
-    // 8. Dynamic Curated Rails for Top Metadata Genres
-    const topGenreRails = useMemo(() => {
-        const topGenres = availableGenres.slice(0, 4);
-        return topGenres.map(genre => {
-            const raw = genreItemsMap.get(genre) || [];
-            const items = (isBooks || isAudiobooks || isEbooks || isComics || isLiterature)
-                ? collapseBookParts(raw)
-                : raw;
-            return {
-                genre,
-                items
-            };
-        }).filter(g => g.items.length > 0);
-    }, [availableGenres, genreItemsMap, isBooks, isAudiobooks, isEbooks, isComics, isLiterature]);
-
-    // 9. Grid items (for Selected Genre or Full Catalog Grid mode)
-    const filteredGridItems = useMemo(() => {
-        let pool = allItemsData || [];
-        if (selectedGenre) {
-            pool = genreItemsMap.get(selectedGenre) || [];
-        }
-
-        if (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) {
-            pool = collapseBookParts(pool);
-        }
-
-        const sorted = [...pool];
-        if (sortOption === 'title') {
-            sorted.sort((a, b) => (a.SortName || a.Name || '').localeCompare(b.SortName || b.Name || ''));
-        } else if (sortOption === 'release') {
-            sorted.sort((a, b) => {
-                const dateA = a.PremiereDate ? new Date(a.PremiereDate).getTime() : (a.ProductionYear || 0);
-                const dateB = b.PremiereDate ? new Date(b.PremiereDate).getTime() : (b.ProductionYear || 0);
-                return (dateB as number) - (dateA as number);
-            });
-        } else if (sortOption === 'rating') {
-            sorted.sort((a, b) => (b.CommunityRating || 0) - (a.CommunityRating || 0));
-        } else {
-            // 'recent'
-            sorted.sort((a, b) => {
-                const dateA = a.DateCreated ? new Date(a.DateCreated).getTime() : 0;
-                const dateB = b.DateCreated ? new Date(b.DateCreated).getTime() : 0;
-                return dateB - dateA;
-            });
-        }
-        return sorted;
-    }, [allItemsData, selectedGenre, genreItemsMap, sortOption, isBooks, isAudiobooks, isEbooks, isComics, isLiterature]);
-
-    // Literature / Audiobooks authors extraction
-    const topAuthors = useMemo(() => {
-        if ((!isBooks && !isAudiobooks) || !allItemsData) return [];
-        const authorMap = new Map<string, BaseItemDto[]>();
-        for (const item of allItemsData) {
-            const authorList: string[] = [];
-            if (item.Artists && Array.isArray(item.Artists)) {
-                authorList.push(...item.Artists);
+    useEffect(() => {
+        if (selected.size === 0) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setSelected(new Set());
+            } else if (e.key === 'a' && (e.ctrlKey || e.metaKey) && !(e.target instanceof HTMLInputElement)) {
+                e.preventDefault();
+                setSelected(new Set(gridItems.map(item => item.Id!)));
             }
-            if (item.AlbumArtist) {
-                authorList.push(item.AlbumArtist);
-            }
-            if (item.People && Array.isArray(item.People)) {
-                for (const p of item.People) {
-                    if (p.Name && (p.Type === 'Writer' || p.Type === 'Author' || p.Role?.toLowerCase().includes('narrat') || p.Role?.toLowerCase().includes('author'))) {
-                        authorList.push(p.Name);
-                    }
-                }
-            }
-            for (const a of authorList) {
-                const clean = a.trim();
-                if (!clean) continue;
-                if (!authorMap.has(clean)) {
-                    authorMap.set(clean, []);
-                }
-                authorMap.get(clean)!.push(item);
-            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [selected.size, gridItems]);
+
+    const applyToSelection = async (action: 'watched' | 'unwatched' | 'favorite') => {
+        if (!api || !userId) return;
+        const userData = getUserDataApi(api);
+        const change = (itemId: string) => {
+            if (action === 'watched') return userData.markPlayedItem({ userId, itemId });
+            if (action === 'unwatched') return userData.markUnplayedItem({ userId, itemId });
+            return userData.markFavoriteItem({ userId, itemId });
+        };
+        setIsApplying(true);
+        const ids = [ ...selected ];
+        let failed = 0;
+        // A few at a time, so a big selection doesn't swamp the server
+        for (let i = 0; i < ids.length; i += 6) {
+            const results = await Promise.allSettled(ids.slice(i, i + 6).map(change));
+            failed += results.filter(r => r.status === 'rejected').length;
         }
-        return Array.from(authorMap.entries())
-            .filter(([_, list]) => list.length >= 1)
-            .sort((a, b) => b[1].length - a[1].length)
-            .slice(0, 5);
-    }, [isBooks, allItemsData]);
+        setIsApplying(false);
+        setSelected(new Set());
+        void refreshLibraries();
+        if (failed > 0) toast(`${failed} of ${ids.length} couldn’t be changed. Please try again.`);
+    };
 
-    const heroContextTag = isAudiobooks
-        ? 'Featured Audiobook'
-        : isComics
-            ? 'Featured Issue'
-            : (isBooks || isEbooks)
-                ? 'Featured Book'
-                : isShows
-                    ? 'Featured Show'
-                    : isMusic
-                        ? 'Featured Album'
-                        : isMusicVideos
-                            ? 'Featured Music Video'
-                            : isPhotosDomain
-                                ? 'Featured Photo'
-                                : isMovies
-                                        ? 'Featured Movie'
-                                        : 'Featured Title';
+    const resize = (size: number) => {
+        setPosterSize(size);
+        localStorage.setItem(POSTER_SIZE_KEY, String(size));
+    };
 
-    const continueTitle = isAudiobooks
-        ? 'Continue Listening'
-        : (isBooks || isEbooks || isComics)
-            ? 'Continue Reading'
-            : isShows
-                ? 'Continue Watching Shows'
-                : isMusic
-                    ? 'Continue Listening'
-                    : 'Continue Watching';
+    const tabs: { id: Tab; label: string }[] = [
+        { id: 'library', label: 'Library' },
+        ...(hasCategories ? [{ id: 'categories' as const, label: 'Categories' }] : []),
+        ...(hasAuthors ? [{ id: 'authors' as const, label: 'Authors' }] : []),
+        ...(isMovies && movieCollections?.length ? [{ id: 'collections' as const, label: 'Collections' }] : [])
+    ];
 
-    const continueSubtitle = isAudiobooks
-        ? 'Resume your audiobook where you left off'
-        : (isBooks || isEbooks || isComics)
-            ? 'Pick up where you left off in your book'
-            : isShows
-                ? 'Jump back into your next episode'
-                : isMusic
-                    ? 'Resume where you left off'
-                    : 'Pick up where you left off';
+    const isLoading = tab === 'collections' ? isCollectionsLoading : isAllItemsLoading;
+    const isGrid = tab === 'library' || tab === 'collections';
+    const isWide = cardVariant === 'collection' || cardVariant === 'wide' || cardVariant === 'photo';
+    const count = tab === 'categories' ? categories.length : tab === 'authors' ? authors.length : gridItems.length;
+    const countWords: Record<Tab, [string, string]> = {
+        library: [ 'title', 'titles' ],
+        collections: [ 'collection', 'collections' ],
+        categories: [ 'category', 'categories' ],
+        authors: [ 'name', 'names' ]
+    };
+    const canMarkWatched = filters.some(f => f.id === 'unwatched');
 
-    const recentlyAddedTitle = isAudiobooks
-        ? 'Recently Added Audiobooks'
-        : isComics
-            ? 'Recently Added Comics'
-            : (isBooks || isEbooks)
-                ? 'Recently Added Books'
-                : isShows
-                    ? 'Recently Added TV Shows'
-                    : isMusicVideos
-                        ? 'Recently Added Music Videos'
-                        : isPhotosDomain
-                            ? 'Recently Added Photos'
-                            : isMovies
-                                    ? 'Recently Added Movies'
-                                    : `Recently Added ${pageTitle}`;
-
-    const topRatedTitle = isAudiobooks
-        ? 'Top Rated Audiobooks'
-        : isComics
-            ? 'Top Rated Comics'
-            : (isBooks || isEbooks)
-                ? 'Top Rated Books'
-                : isShows
-                    ? 'Top Rated Shows'
-                    : isMusicVideos
-                        ? 'Top Rated Music Videos'
-                        : isMovies
-                                ? 'Top Rated Movies'
-                                : `Top Rated ${pageTitle}`;
-
-    // Playlists and collections are things people made themselves: show them all in a grid
-    // rather than a discovery hub of genre rails
-    const hasCuratedHub = !isPlaylists && !isCollections;
-    const showBillboard = (isMovies || isShows) && heroSpotlightItems.length > 0;
-    const isCuratedDiscovery = hasCuratedHub && selectedGenre === null && viewMode === 'curated';
+    let emptyTitle = 'Nothing here yet';
+    let emptyText = 'New titles show up here by themselves once they’re in the library.';
+    if (filter !== 'all') {
+        emptyTitle = 'Nothing matches this filter';
+        emptyText = 'Choose All to see everything.';
+    } else if (showsCollections) {
+        emptyTitle = 'No collections yet';
+        emptyText = 'Group movies and shows your way: choose New collection, or open any movie or show and choose Add to a collection. Only you see the collections you make.';
+    } else if (isPlaylists) {
+        emptyTitle = 'No playlists yet';
+        emptyText = 'Playlists you make show up here.';
+    } else if (tab === 'categories') {
+        emptyText = 'The titles in this library have no categories yet.';
+    } else if (tab === 'authors') {
+        emptyText = 'The books in this library don’t say who wrote them yet.';
+    }
 
     return (
-        <div className='khylo-browse'>
-            {/* Standard Subnav: ONLY shown in Grid mode or when a genre is selected */}
-            {!isCuratedDiscovery && (
-                <div className='khylo-browse__subnav'>
-                    <div className='khylo-browse__subnav-left'>
-                        <h1 className='khylo-browse__subnav-title'>
-                            {selectedGenre ? (
-                                <span className='khylo-browse__breadcrumb'>
-                                    <button
-                                        type='button'
-                                        className='khylo-browse__breadcrumb-parent'
-                                        onClick={() => {
-                                            setSelectedGenre(null);
-                                            setViewMode('curated');
-                                        }}
-                                    >
-                                        {pageTitle}
-                                    </button>
-                                    <span className='khylo-browse__breadcrumb-sep'>/</span>
-                                    <span className='khylo-browse__breadcrumb-current'>{selectedGenre}</span>
-                                </span>
-                            ) : (
-                                pageTitle
-                            )}
-                        </h1>
-
-                        {/* Netflix-style subtle 'Genres ▾' dropdown */}
-                        {hasCuratedHub && availableGenres.length > 0 && (
-                            <div className='khylo-browse__genre-dropdown-wrap' ref={dropdownRef}>
-                                <button
-                                    type='button'
-                                    className={classNames('khylo-browse__genre-dropdown-trigger', {
-                                        'khylo-browse__genre-dropdown-trigger--active': selectedGenre !== null
-                                    })}
-                                    onClick={() => setIsGenreDropdownOpen(prev => !prev)}
-                                    aria-expanded={isGenreDropdownOpen}
-                                >
-                                    <span>{selectedGenre ? selectedGenre : 'Genres'}</span>
-                                    <KeyboardArrowDownIcon
-                                        className={classNames('khylo-browse__dropdown-arrow', {
-                                            'khylo-browse__dropdown-arrow--open': isGenreDropdownOpen
-                                        })}
-                                    />
-                                </button>
-
-                                {isGenreDropdownOpen && (
-                                    <div className='khylo-browse__genre-menu'>
-                                        <div className='khylo-browse__genre-menu-header'>
-                                            <span>Select Genre</span>
-                                            {selectedGenre && (
-                                                <button
-                                                    type='button'
-                                                    className='khylo-browse__genre-menu-clear'
-                                                    onClick={() => {
-                                                        setSelectedGenre(null);
-                                                        setViewMode('curated');
-                                                        setIsGenreDropdownOpen(false);
-                                                    }}
-                                                >
-                                                    Reset
-                                                </button>
-                                            )}
-                                        </div>
-                                        <div className='khylo-browse__genre-menu-grid'>
-                                            <button
-                                                type='button'
-                                                className={classNames('khylo-browse__genre-menu-item', {
-                                                    'khylo-browse__genre-menu-item--active': selectedGenre === null
-                                                })}
-                                                onClick={() => {
-                                                    setSelectedGenre(null);
-                                                    setViewMode('curated');
-                                                    setIsGenreDropdownOpen(false);
-                                                }}
-                                            >
-                                                All {pageTitle}
-                                            </button>
-                                            {availableGenres.map(genre => (
-                                                <button
-                                                    key={genre}
-                                                    type='button'
-                                                    className={classNames('khylo-browse__genre-menu-item', {
-                                                        'khylo-browse__genre-menu-item--active': selectedGenre === genre
-                                                    })}
-                                                    onClick={() => {
-                                                        setSelectedGenre(genre);
-                                                        setViewMode('grid');
-                                                        setIsGenreDropdownOpen(false);
-                                                    }}
-                                                >
-                                                    <span>{genre}</span>
-                                                    <span className='khylo-browse__genre-menu-count'>
-                                                        {genreItemsMap.get(genre)?.length || 0}
-                                                    </span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Sub-Nav Controls Right */}
-                    <div className='khylo-browse__subnav-right'>
-                        {isCollections && (
-                            <KhyloButton variant='primary' size='sm' icon={<AddIcon />} onClick={() => setIsNewCollectionOpen(true)}>
-                                New collection
-                            </KhyloButton>
-                        )}
-
-                        <div className='khylo-browse__sort-wrap'>
-                            <span className='khylo-browse__sort-label'>Sort:</span>
-                            <select
-                                className='khylo-browse__sort-select'
-                                value={sortOption}
-                                onChange={e => setSortOption(e.target.value as SortOption)}
-                                aria-label='Sort media by'
-                            >
-                                <option value='recent'>Recently Added</option>
-                                <option value='title'>Title (A–Z)</option>
-                                <option value='release'>Release Date</option>
-                                <option value='rating'>Top Rated</option>
-                            </select>
-                        </div>
-
-                        {hasCuratedHub && (
+        <div className='khylo-library' style={{ '--khylo-library-card': `${isWide ? Math.round(posterSize * 1.6) : posterSize}px` } as CSSProperties}>
+            <header className='khylo-library__header'>
+                <h1>{genre ?? pageTitle}</h1>
+                {genre && (
+                    <button type='button' className='khylo-library__from' onClick={() => go({ genre: null, tab: 'categories' })}>{pageTitle}</button>
+                )}
+                {!isLoading && count > 0 && (
+                    <span className='khylo-library__count'>{`${count.toLocaleString()} ${countWords[tab][count === 1 ? 0 : 1]}`}</span>
+                )}
+                {!genre && tabs.length > 1 && (
+                    <nav className='khylo-library__tabs' aria-label={pageTitle}>
+                        {tabs.map(t => (
                             <button
+                                key={t.id}
                                 type='button'
-                                className='khylo-browse__back-to-hub-btn'
+                                className={t.id === tab ? 'khylo-library__tab--on' : undefined}
+                                aria-current={t.id === tab ? 'page' : undefined}
+                                onClick={() => go({ tab: t.id === 'library' ? null : t.id, filter: null })}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </nav>
+                )}
+            </header>
+
+            {isGrid && (
+                <div className='khylo-library__tools'>
+                    <KhyloSegment options={filters} value={filter} onChange={id => go({ filter: id === 'all' ? null : id }, true)} label='Show' />
+                    {showsCollections && (
+                        <KhyloButton variant='primary' icon={<AddIcon />} onClick={() => setIsNewCollectionOpen(true)}>New collection</KhyloButton>
+                    )}
+                    <span className='khylo-library__space' />
+                    <button
+                        type='button'
+                        className='khylo-library__sort'
+                        onClick={e => setSortAnchor(e.currentTarget)}
+                        aria-haspopup='menu'
+                        aria-expanded={Boolean(sortAnchor)}
+                    >
+                        {`Sort: ${sort.label}`}
+                        <ExpandMoreIcon />
+                    </button>
+                    <Menu anchorEl={sortAnchor} open={Boolean(sortAnchor)} onClose={() => setSortAnchor(null)} slotProps={{ paper: { sx: { minWidth: 190, mt: 0.5 } } }}>
+                        {SORTS.map(s => (
+                            <MenuItem
+                                key={s.id}
+                                selected={s.id === sort.id}
+                                sx={{ gap: 2, justifyContent: 'space-between' }}
                                 onClick={() => {
-                                    setSelectedGenre(null);
-                                    setViewMode('curated');
+                                    setSortAnchor(null);
+                                    if (s.id === 'random') setShuffleSeed(Math.floor(Math.random() * 2 ** 31));
+                                    go({ sort: s.id === 'name' ? null : s.id }, true);
                                 }}
                             >
-                                <ArrowBackIcon />
-                                <span>Curated View</span>
-                            </button>
-                        )}
-                    </div>
+                                {s.label}
+                                {s.id === sort.id && <CheckIcon sx={{ fontSize: 17 }} />}
+                            </MenuItem>
+                        ))}
+                    </Menu>
+                    <label className='khylo-library__size' title='Picture size'>
+                        <PhotoSizeSelectLargeIcon />
+                        <input
+                            type='range'
+                            min={110}
+                            max={240}
+                            step={10}
+                            value={posterSize}
+                            onChange={e => resize(Number(e.target.value))}
+                            style={{ '--filled': `${(posterSize - 110) / 1.3}%` } as CSSProperties}
+                            aria-label='Picture size'
+                        />
+                    </label>
                 </div>
             )}
 
-            {/* MAIN CONTENT AREA */}
-            {isAllItemsLoading ? (
-                <div className='khylo-browse__content'>
-                    <div className='khylo-browse__grid'>
-                        {Array.from({ length: 18 }).map((_, idx) => (
-                            <div key={idx} className='khylo-browse__card-wrapper'>
-                                <KhyloSkeleton variant='card' aspectRatio={skeletonRatio} />
-                                <div style={{ marginTop: 10 }}>
-                                    <KhyloSkeleton variant='text' width='85%' />
-                                    <KhyloSkeleton variant='text' width='45%' />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+            {isLoading && (
+                <div className='khylo-library__grid'>
+                    {SKELETONS.map(n => <KhyloSkeleton key={n} variant='card' aspectRatio={skeletonRatio} />)}
                 </div>
-            ) : isCuratedDiscovery ? (
-                /* 1. CURATED DISCOVERY HUB (Netflix / Hulu Style) */
-                <div className='khylo-browse__discovery-hub'>
-                    {/* Floating Glass Subnav Overlay (Overlays Top of Hero) */}
-                    <div className={classNames('khylo-browse__subnav', { 'khylo-browse__subnav--overlay': showBillboard })}>
-                        <div className='khylo-browse__subnav-left'>
-                            <h1 className='khylo-browse__subnav-title'>{pageTitle}</h1>
+            )}
 
-                            {/* Netflix-style subtle 'Genres ▾' dropdown */}
-                            {availableGenres.length > 0 && (
-                                <div className='khylo-browse__genre-dropdown-wrap' ref={dropdownRef}>
-                                    <button
-                                        type='button'
-                                        className={classNames('khylo-browse__genre-dropdown-trigger', {
-                                            'khylo-browse__genre-dropdown-trigger--active': selectedGenre !== null
-                                        })}
-                                        onClick={() => setIsGenreDropdownOpen(prev => !prev)}
-                                        aria-expanded={isGenreDropdownOpen}
-                                    >
-                                        <span>{selectedGenre ? selectedGenre : 'Genres'}</span>
-                                        <KeyboardArrowDownIcon
-                                            className={classNames('khylo-browse__dropdown-arrow', {
-                                                'khylo-browse__dropdown-arrow--open': isGenreDropdownOpen
-                                            })}
-                                        />
-                                    </button>
-
-                                    {isGenreDropdownOpen && (
-                                        <div className='khylo-browse__genre-menu'>
-                                            <div className='khylo-browse__genre-menu-header'>
-                                                <span>Select Genre</span>
-                                            </div>
-                                            <div className='khylo-browse__genre-menu-grid'>
-                                                <button
-                                                    type='button'
-                                                    className='khylo-browse__genre-menu-item khylo-browse__genre-menu-item--active'
-                                                    onClick={() => {
-                                                        setSelectedGenre(null);
-                                                        setViewMode('curated');
-                                                        setIsGenreDropdownOpen(false);
-                                                    }}
-                                                >
-                                                    All {pageTitle}
-                                                </button>
-                                                {availableGenres.map(genre => (
-                                                    <button
-                                                        key={genre}
-                                                        type='button'
-                                                        className='khylo-browse__genre-menu-item'
-                                                        onClick={() => {
-                                                            setSelectedGenre(genre);
-                                                            setViewMode('grid');
-                                                            setIsGenreDropdownOpen(false);
-                                                        }}
-                                                    >
-                                                        <span>{genre}</span>
-                                                        <span className='khylo-browse__genre-menu-count'>
-                                                            {genreItemsMap.get(genre)?.length || 0}
-                                                        </span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Hero Billboard Spotlight: movies and TV only; every other library gets a compact header */}
-                    {showBillboard && (
-                        <KhyloHero
-                            items={heroSpotlightItems}
-                            contextTag={heroContextTag}
-                            isLoading={false}
-                        />
-                    )}
-
-                    {/* Continue Watching for this Library */}
-                    {filteredContinueData && filteredContinueData.length > 0 && (
-                        <KhyloContentRail
-                            id='browse-continue-watching'
-                            title={continueTitle}
-                            subtitle={continueSubtitle}
-                            items={filteredContinueData}
-                            variant={isMusic ? 'square' : (isBooks || isAudiobooks || isEbooks || isComics) ? 'book' : 'continue'}
-                            isLoading={isContinueLoading}
-                            onRemoveFromContinue={(removedItem, mode) => {
-                                setHiddenContinueIds(prev => {
-                                    const next = new Set(prev);
-                                    if (mode === 'series' && removedItem.SeriesId) {
-                                        next.add(removedItem.SeriesId);
-                                    }
-                                    if (removedItem.Id) {
-                                        next.add(removedItem.Id);
-                                    }
-                                    return next;
-                                });
-                            }}
-                        />
-                    )}
-
-                    {/* Recently Added in this Library */}
-                    {recentlyAddedItems.length > 0 && (
-                        <KhyloContentRail
-                            id='browse-recently-added'
-                            title={recentlyAddedTitle}
-                            subtitle={`Fresh titles added to this ${pageTitle.toLowerCase()} collection`}
-                            items={recentlyAddedItems}
+            {!isLoading && isGrid && (
+                <div className='khylo-library__grid'>
+                    {shown.map(item => (
+                        <KhyloMediaCard
+                            key={item.Id}
+                            item={item}
                             variant={cardVariant}
-                        />
-                    )}
-
-                    {/* Top Rated in this Library */}
-                    {topRatedItems.length > 0 && (
-                        <KhyloContentRail
-                            id='browse-top-rated'
-                            title={topRatedTitle}
-                            subtitle='Critically acclaimed titles on your server'
-                            items={topRatedItems}
-                            variant={cardVariant}
-                        />
-                    )}
-
-                    {/* Authors / Narrators Rail (for Books, Audiobooks, Comics) */}
-                    {topAuthors && topAuthors.length > 0 && topAuthors.map(([author, authorItems]) => (
-                        <KhyloContentRail
-                            key={author}
-                            id={`browse-author-${author.toLowerCase().replace(/\s+/g, '-')}`}
-                            title={`More by ${author}`}
-                            subtitle={isAudiobooks ? `Audiobooks narrated or written by ${author}` : `Works published by ${author}`}
-                            items={authorItems}
-                            variant='book'
+                            onDelete={showsCollections ? setCollectionToDelete : undefined}
+                            onToggleSelect={showsCollections ? undefined : toggleSelected}
+                            isSelected={selected.has(item.Id!)}
+                            isSelecting={selected.size > 0}
                         />
                     ))}
+                </div>
+            )}
+            {isGrid && <div ref={endRef} />}
 
-                    {/* DEDICATED "BROWSE BY CATEGORY" HORIZONTAL RAIL (Hulu / Netflix Collection Shelf) */}
-                    {categoryTiles.length > 0 && (
-                        <section
-                            className='khylo-browse__categories-section'
-                            onMouseEnter={() => setIsCategoryHovered(true)}
-                            onMouseLeave={() => setIsCategoryHovered(false)}
-                            aria-label='Browse by Category'
-                        >
-                            <div className='khylo-browse__section-header'>
-                                <h2 className='khylo-browse__section-title'>Browse by Category</h2>
-                                <p className='khylo-browse__section-subtitle'>
-                                    Explore {pageTitle.toLowerCase()} across your server genres
-                                </p>
-                            </div>
-
-                            <div className='khylo-browse__category-rail-viewport'>
-                                {canCategoryScrollLeft && (
-                                    <button
-                                        type='button'
-                                        className={classNames('khylo-browse__category-arrow khylo-browse__category-arrow--left', {
-                                            'khylo-browse__category-arrow--visible': isCategoryHovered
-                                        })}
-                                        onClick={() => scrollCategory('left')}
-                                        aria-label='Scroll categories left'
-                                    >
-                                        <ChevronLeftIcon />
-                                    </button>
-                                )}
-
-                                {canCategoryScrollRight && (
-                                    <button
-                                        type='button'
-                                        className={classNames('khylo-browse__category-arrow khylo-browse__category-arrow--right', {
-                                            'khylo-browse__category-arrow--visible': isCategoryHovered
-                                        })}
-                                        onClick={() => scrollCategory('right')}
-                                        aria-label='Scroll categories right'
-                                    >
-                                        <ChevronRightIcon />
-                                    </button>
-                                )}
-
-                                <div
-                                    className='khylo-browse__category-rail-track'
-                                    ref={categoryScrollRef}
-                                    onScroll={checkCategoryScroll}
-                                >
-                                    {categoryTiles.map(({ genre, count, sampleItem }) => {
-                                        const accent = GENRE_ACCENTS[genre] || DEFAULT_GENRE_ACCENT;
-                                        const backdrop = sampleItem
-                                            ? (getItemImageUrl(api, sampleItem, 'backdrop', 600) || getItemImageUrl(api, sampleItem, 'primary', 400))
-                                            : null;
-
-                                        return (
-                                            <div
-                                                key={genre}
-                                                className='khylo-category-card'
-                                                style={{
-                                                    '--genre-color': accent.color,
-                                                    '--genre-glow': accent.glow,
-                                                    '--genre-gradient': accent.gradient
-                                                } as React.CSSProperties}
-                                                onClick={() => {
-                                                    setSelectedGenre(genre);
-                                                    setViewMode('grid');
-                                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                }}
-                                                role='button'
-                                                tabIndex={0}
-                                                onKeyDown={e => {
-                                                    if (e.key === 'Enter') {
-                                                        setSelectedGenre(genre);
-                                                        setViewMode('grid');
-                                                    }
-                                                }}
-                                            >
-                                                {backdrop && (
-                                                    <img
-                                                        src={backdrop}
-                                                        alt={genre}
-                                                        className='khylo-category-card__backdrop'
-                                                        loading='lazy'
-                                                    />
-                                                )}
-                                                <div className='khylo-category-card__tint' />
-                                                <div className='khylo-category-card__gradient' />
-                                                <div className='khylo-category-card__content'>
-                                                    <span className='khylo-category-card__title'>{genre}</span>
-                                                    <span className='khylo-category-card__count'>
-                                                        {count} {count === 1 ? 'title' : 'titles'}
-                                                    </span>
-                                                </div>
-                                                <div className='khylo-category-card__bar' />
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </section>
-                    )}
-
-                    {/* Dynamic Metadata Genre Rails */}
-                    {topGenreRails.map(({ genre, items }) => (
-                        <KhyloContentRail
-                            key={genre}
-                            id={`browse-genre-${genre.toLowerCase().replace(/\s+/g, '-')}`}
-                            title={`${genre} ${pageTitle}`}
-                            subtitle={`Popular ${genre.toLowerCase()} titles in your library`}
-                            items={items}
-                            variant={cardVariant}
-                            headerAction={
-                                <button
-                                    type='button'
-                                    className='khylo-browse__see-all-btn'
-                                    onClick={() => {
-                                        setSelectedGenre(genre);
-                                        setViewMode('grid');
-                                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                                    }}
-                                >
-                                    See All &rsaquo;
-                                </button>
-                            }
+            {!isLoading && tab === 'categories' && (
+                <div className='khylo-library__categories'>
+                    {categories.map(c => (
+                        <KhyloCategoryTile
+                            key={c.name}
+                            name={c.name}
+                            count={c.count}
+                            feature={c.feature}
+                            onOpen={() => {
+                                go({ genre: c.name, tab: null, filter: null });
+                                window.scrollTo({ top: 0 });
+                            }}
                         />
                     ))}
-
-                    {/* Bottom Prompt: Switch to Complete Catalog Grid */}
-                    <div className='khylo-browse__catalog-banner'>
-                        <div className='khylo-browse__catalog-banner-text'>
-                            <h3 className='khylo-browse__catalog-banner-title'>Browse Complete Catalog</h3>
-                            <p className='khylo-browse__catalog-banner-desc'>
-                                Explore all {allItemsData?.length || 0} {pageTitle.toLowerCase()} arranged alphabetically with full sorting.
-                            </p>
-                        </div>
-                        <KhyloButton
-                            variant='secondary'
-                            icon={<GridViewIcon />}
-                            onClick={() => {
-                                setViewMode('grid');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                        >
-                            View All Titles (A–Z)
-                        </KhyloButton>
-                    </div>
                 </div>
-            ) : (
-                /* 2. CURATED POSTER GRID (For Selected Genre, Collections, Playlists, or All Titles Grid mode) */
-                <div className='khylo-browse__content'>
-                    {selectedGenre && (
-                        <div className='khylo-browse__active-filter-bar'>
-                            <button
-                                type='button'
-                                className='khylo-browse__back-to-hub-btn'
-                                onClick={() => {
-                                    setSelectedGenre(null);
-                                    setViewMode('curated');
-                                }}
-                            >
-                                <ArrowBackIcon />
-                                <span>Back to Featured Hub</span>
-                            </button>
-                            <span className='khylo-browse__filter-count'>
-                                {filteredGridItems.length} {filteredGridItems.length === 1 ? 'Title' : 'Titles'}
-                            </span>
-                        </div>
-                    )}
+            )}
 
-                    {filteredGridItems.length > 0 ? (
-                        <div
-                            className={classNames('khylo-browse__grid', {
-                                'khylo-browse__grid--collection': isCollections,
-                                'khylo-browse__grid--playlist': isPlaylists,
-                                'khylo-browse__grid--music': isMusic,
-                                'khylo-browse__grid--book': isBooks,
-                                'khylo-browse__grid--photo': isPhotos || isHomevideos
-                            })}
-                        >
-                            {filteredGridItems.map(item => (
-                                <div key={item.Id} className='khylo-browse__card-wrapper'>
-                                    <KhyloMediaCard
-                                        item={item}
-                                        variant={cardVariant}
-                                        onDelete={isCollections ? setCollectionToDelete : undefined}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className='khylo-browse__empty'>
-                            <h3 className='khylo-browse__empty-title'>
-                                {isPlaylists ? 'No Playlists Yet' :
-                                 isCollections ? 'No Collections Yet' :
-                                 isMusic ? 'No Music Found' :
-                                 isAudiobooks ? 'No Audiobooks Found' :
-                                 isComics ? 'No Comics Found' :
-                                 isEbooks ? 'No Books Found' :
-                                 isPhotosDomain ? 'No Photos Found' :
-                                 'No Titles Found'}
-                            </h3>
-                            <p className='khylo-browse__empty-desc'>
-                                {isPlaylists
-                                    ? 'Create your first playlist to build your personal mixtape or marathon queue.'
-                                    : isCollections
-                                        ? 'Group movies and shows your way. Press New collection, or open any movie or show and press Add to collection. Only you see the collections you make.'
-                                        : isMusic
-                                            ? 'No songs, albums, or artists found in your music library.'
-                                            : isAudiobooks
-                                                ? 'No audiobooks found in your library. Add audio files or m4b books to get started.'
-                                                : isComics
-                                                    ? 'No comic books or manga issues found in this library.'
-                                                    : isEbooks
-                                                        ? 'No books or ebooks found in your library.'
-                                                        : isPhotosDomain
-                                                            ? 'No photos or raw images found in this library.'
-                                                            : selectedGenre
-                                                                    ? `No ${pageTitle.toLowerCase()} match the "${selectedGenre}" category.`
-                                                                    : `No titles available in ${pageTitle}.`}
-                            </p>
-                            {selectedGenre && (
-                                <KhyloButton
-                                    variant='secondary'
-                                    onClick={() => {
-                                        setSelectedGenre(null);
-                                        setViewMode('curated');
-                                    }}
-                                >
-                                    Return to Featured Hub
-                                </KhyloButton>
-                            )}
-                        </div>
-                    )}
+            {!isLoading && tab === 'authors' && (
+                <div className='khylo-library__authors'>
+                    {shownAuthors.map(a => <KhyloContentRail key={a.name} title={a.name} items={a.items} variant='book' />)}
+                    <div ref={authorsEndRef} />
+                </div>
+            )}
+
+            {!isLoading && count === 0 && (
+                <div className='khylo-library__empty'>
+                    <h2>{emptyTitle}</h2>
+                    <p>{emptyText}</p>
+                </div>
+            )}
+
+            {selected.size > 0 && (
+                <div className='khylo-library__selection'>
+                    <div role='toolbar' aria-label='Selected titles'>
+                        <strong>{`${selected.size.toLocaleString()} selected`}</strong>
+                        {canMarkWatched && <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('watched')}>{isBooks || isComics ? 'Mark as read' : isAudiobooks ? 'Mark as finished' : 'Mark as watched'}</KhyloButton>}
+                        {canMarkWatched && <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('unwatched')}>{`Mark as ${done.toLowerCase()}`}</KhyloButton>}
+                        <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('favorite')}>Add to favorites</KhyloButton>
+                        <KhyloButton size='sm' variant='ghost' disabled={isApplying} onClick={() => setSelected(new Set(gridItems.map(item => item.Id!)))}>Select all</KhyloButton>
+                        <KhyloButton size='sm' variant='ghost' disabled={isApplying} onClick={() => setSelected(new Set())}>Clear</KhyloButton>
+                    </div>
                 </div>
             )}
 
@@ -1263,7 +621,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 confirmButtonText='Delete'
             />
 
-            {isCollections && (
+            {showsCollections && (
                 <KhyloCollectionDialog
                     open={isNewCollectionOpen}
                     mode='create'

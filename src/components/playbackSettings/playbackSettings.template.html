@@ -2,84 +2,78 @@
     <a href="#/mypreferencesmenu" class="khylo-settings-back-link">← ${Settings}</a>
 
     <div class="verticalSection verticalSection-extrabottompadding khylo-smart-playback-section">
-        <h2 class="sectionTitle" style="display: flex; align-items: center; gap: 8px;">
-            <span class="material-icons" style="color: #6366f1;">auto_mode</span>
-            Khylo Smart Playback &amp; Binge Controls
-        </h2>
-        <div class="fieldDescription" style="margin-bottom: 1.5em; color: #a1a1aa; line-height: 1.4;">
-            Enjoy premium smart playback features for free — automatically skip intros &amp; credits, customize countdown timers, and protect your sleep schedule.
-        </div>
+        <h2 class="sectionTitle">${TitlePlayback}</h2>
 
         <!-- Auto-Skip Intro -->
         <div class="checkboxContainer checkboxContainer-withDescription">
             <label>
                 <input type="checkbox" is="khylo-checkbox" class="chkAutoSkipIntro" />
-                <span>Automatically Skip Intros</span>
+                <span>Skip intros automatically</span>
             </label>
-            <div class="fieldDescription checkboxFieldDescription">Automatically skip TV episode intros when detected without needing manual clicks.</div>
+            <div class="fieldDescription checkboxFieldDescription">Jumps past intros the server has found, without pressing Skip.</div>
         </div>
 
-        <div class="selectContainer fldAutoSkipIntroDelay" style="margin-bottom: 1.5em; max-width: 320px;">
-            <select is="khylo-select" class="selectAutoSkipIntroDelay" label="Intro Skip Countdown Delay">
-                <option value="0">Instant (0 seconds)</option>
+        <div class="selectContainer fldAutoSkipIntroDelay">
+            <select is="khylo-select" class="selectAutoSkipIntroDelay" label="Wait before skipping an intro">
+                <option value="0">Straight away</option>
                 <option value="2">2 seconds</option>
-                <option value="3">3 seconds (Recommended)</option>
+                <option value="3">3 seconds (recommended)</option>
                 <option value="5">5 seconds</option>
                 <option value="10">10 seconds</option>
             </select>
-            <div class="fieldDescription">How long to display the 'Skip Intro' prompt before auto-skipping.</div>
+            <div class="fieldDescription">How long the Skip intro button shows first.</div>
         </div>
 
         <!-- Auto-Skip Credits -->
         <div class="checkboxContainer checkboxContainer-withDescription">
             <label>
                 <input type="checkbox" is="khylo-checkbox" class="chkAutoSkipCredits" />
-                <span>Automatically Skip Credits</span>
+                <span>Skip credits automatically</span>
             </label>
-            <div class="fieldDescription checkboxFieldDescription">Automatically advance to the next episode when credits roll.</div>
+            <div class="fieldDescription checkboxFieldDescription">Goes on to the next episode when the credits start.</div>
         </div>
 
-        <div class="selectContainer fldAutoSkipCreditsDelay" style="margin-bottom: 1.5em; max-width: 320px;">
-            <select is="khylo-select" class="selectAutoSkipCreditsDelay" label="Credits Skip Countdown Delay">
-                <option value="0">Instant (0 seconds)</option>
+        <div class="selectContainer fldAutoSkipCreditsDelay">
+            <select is="khylo-select" class="selectAutoSkipCreditsDelay" label="Wait before skipping credits">
+                <option value="0">Straight away</option>
                 <option value="3">3 seconds</option>
-                <option value="5">5 seconds (Recommended)</option>
+                <option value="5">5 seconds (recommended)</option>
                 <option value="8">8 seconds</option>
                 <option value="10">10 seconds</option>
             </select>
-            <div class="fieldDescription">How long to wait before auto-advancing past credits.</div>
+            <div class="fieldDescription">How long the credits run before the next episode starts.</div>
         </div>
 
-        <!-- Auto-Play Next Episode -->
+        <!-- Play the next episode automatically -->
         <div class="checkboxContainer checkboxContainer-withDescription">
             <label>
                 <input type="checkbox" is="khylo-checkbox" class="chkAutoPlayNext" />
-                <span>Auto-Play Next Episode</span>
+                <span>Play the next episode automatically</span>
             </label>
-            <div class="fieldDescription checkboxFieldDescription">Automatically play the next episode when the current episode ends. Enabled by default.</div>
+            <div class="fieldDescription checkboxFieldDescription">When an episode ends, the next one starts.</div>
         </div>
 
-        <div class="selectContainer fldAutoPlayNextDelay" style="margin-bottom: 1.5em; max-width: 320px;">
-            <select is="khylo-select" class="selectAutoPlayNextDelay" label="Next Episode Countdown Delay">
-                <option value="0">Instant (0 seconds)</option>
+        <div class="selectContainer fldAutoPlayNextDelay">
+            <select is="khylo-select" class="selectAutoPlayNextDelay" label="Wait before the next episode">
+                <option value="0">Straight away</option>
                 <option value="5">5 seconds</option>
                 <option value="10">10 seconds</option>
-                <option value="15">15 seconds (Default)</option>
+                <option value="15">15 seconds (usual)</option>
                 <option value="30">30 seconds</option>
             </select>
-            <div class="fieldDescription">Countdown timer before launching the next episode. Default is 15 seconds.</div>
+            <div class="fieldDescription">How long “Next episode” counts down.</div>
         </div>
 
         <!-- Sleep Protection -->
-        <div class="selectContainer fldSleepProtection" style="max-width: 320px;">
-            <select is="khylo-select" class="selectSleepProtection" label="Sleep Protection (Auto-Pause Timer)">
-                <option value="off">Off (Continuous Playback)</option>
+        <div class="selectContainer fldSleepProtection">
+            <select is="khylo-select" class="selectSleepProtection" label="Ask if you’re still watching">
+                <option value="off">Never</option>
                 <option value="1">1 Hour</option>
-                <option value="2">2 Hours (Default)</option>
+                <option value="2">2 hours (usual)</option>
                 <option value="3">3 Hours</option>
                 <option value="4">4 Hours</option>
             </select>
-            <div class="fieldDescription">Stops continuous auto-play and prompts 'Are you still watching?' so you never sleep through an entire season.</div>
+            <div class="fieldDescription">Pauses after this long without a click, so you don’t sleep through a whole season.</div>
         </div>
     </div>
 

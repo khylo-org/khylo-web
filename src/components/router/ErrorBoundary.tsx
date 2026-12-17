@@ -1,19 +1,18 @@
-import Alert from '@mui/material/Alert/Alert';
-import AlertTitle from '@mui/material/AlertTitle/AlertTitle';
-import Box from '@mui/material/Box/Box';
-import Paper from '@mui/material/Paper/Paper';
-import Typography from '@mui/material/Typography/Typography';
 import classNames from 'classnames';
-import React, { type FC, useEffect } from 'react';
+import React, { useCallback, useEffect, type FC } from 'react';
 import { useRouteError } from 'react-router-dom';
 
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import loading from 'components/loading/loading';
 import Page from 'components/Page';
+
+import './FallbackRoute.scss';
 
 interface ErrorBoundaryParams {
     pageClasses?: string[]
 }
 
+/** What shows when a page breaks: a way on, with the technical details folded away under it. */
 const ErrorBoundary: FC<ErrorBoundaryParams> = ({
     pageClasses = [ 'libraryPage' ]
 }) => {
@@ -23,43 +22,29 @@ const ErrorBoundary: FC<ErrorBoundaryParams> = ({
         loading.hide();
     }, []);
 
+    const reload = useCallback(() => window.location.reload(), []);
+    const goHome = useCallback(() => {
+        window.location.hash = '#/home';
+        window.location.reload();
+    }, []);
+
     return (
         <Page
             id='errorBoundary'
             className={classNames('mainAnimatedPage', pageClasses)}
         >
-            <Box className='content-primary'>
-                <Alert severity='error'>
-                    <AlertTitle>
-                        {error.name}
-                    </AlertTitle>
-
-                    <Typography>
-                        {error.message}
-                    </Typography>
-
-                    {error.stack && (
-                        <Paper
-                            variant='outlined'
-                            sx={{
-                                marginTop: 1,
-                                backgroundColor: 'transparent'
-                            }}
-                        >
-                            <Box
-                                component='pre'
-                                sx={{
-                                    overflow: 'auto',
-                                    margin: 2,
-                                    maxHeight: '25rem' // 20 lines
-                                }}
-                            >
-                                {error.stack}
-                            </Box>
-                        </Paper>
-                    )}
-                </Alert>
-            </Box>
+            <div className='khylo-notfound'>
+                <h1>This page ran into a problem</h1>
+                <p>Load it again, or go Home and carry on from there.</p>
+                <div className='khylo-notfound__actions'>
+                    <KhyloButton variant='primary' onClick={reload}>Try again</KhyloButton>
+                    <KhyloButton onClick={goHome}>Home</KhyloButton>
+                </div>
+                <details>
+                    <summary>Technical details</summary>
+                    <pre>{error?.stack || `${error?.name}: ${error?.message}`}</pre>
+                </details>
+            </div>
         </Page>
     );
 };

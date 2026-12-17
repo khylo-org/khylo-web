@@ -127,15 +127,15 @@ class SkipSegment extends PlaybackSubscriber {
     getSkipLabel(segment: MediaSegmentDto): string {
         switch (segment.Type) {
             case MediaSegmentType.Intro:
-                return 'Skip Intro';
+                return 'Skip intro';
             case MediaSegmentType.Recap:
-                return 'Skip Recap';
+                return 'Skip recap';
             case MediaSegmentType.Preview:
-                return 'Skip Preview';
+                return 'Skip preview';
             case MediaSegmentType.Outro: {
                 const item = this.playbackManager.currentItem(this.player || this.playbackManager.getCurrentPlayer());
                 const isEpisode = item?.Type === 'Episode' || Boolean(item?.SeriesId);
-                return isEpisode && segmentRunsToEnd(segment, item?.RunTimeTicks) ? 'Next Episode' : 'Skip Credits';
+                return isEpisode && segmentRunsToEnd(segment, item?.RunTimeTicks) ? 'Next episode' : 'Skip credits';
             }
             default:
                 return globalize.translate('MediaSegmentSkipPrompt', globalize.translate(`MediaSegmentType.${segment.Type}`));
@@ -167,9 +167,10 @@ class SkipSegment extends PlaybackSubscriber {
     setButtonText(countdownSeconds?: number) {
         if (this.skipElement && this.currentSegment) {
             let label = this.getSkipLabel(this.currentSegment);
+            this.skipElement.classList.toggle('skip-button--next', label === 'Next episode');
 
             if (countdownSeconds !== undefined && countdownSeconds > 0) {
-                label += ` (${countdownSeconds}s)`;
+                label += ` in ${countdownSeconds}`;
             }
 
             this.skipElement.innerHTML = `<span>${label}</span> <span class="material-icons skip_next" aria-hidden="true"></span>`;

@@ -6,3 +6,4 @@ export * from './KhyloProgressBar';
 export * from './KhyloSkeleton';
 export * from './AmbientBackdrop';
 import './typography.scss';
+export * from './KhyloSegment';

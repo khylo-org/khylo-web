@@ -1,5 +1,7 @@
 import { ServerConnections } from 'lib/khylo-apiclient';
 
+import { describeProblem, withTimeLimit } from './setupStep';
+
 /**
  * First-run setup signs in as the admin it just created, so the Khylo steps after the basics (profiles,
  * importing history, Live TV, signing in devices) can set things up for real. When the admin only manages
@@ -7,6 +9,20 @@ import { ServerConnections } from 'lib/khylo-apiclient';
  * only, for this setup session.
  */
 export const serverBase = () => (ServerConnections.currentApiClient()?.serverAddress() ?? '').replace(/\/$/, '');
+
+const QUICK_LIMIT = 30000;
+/** Looking for hardware or tuners, a big channel list and opening folders on another computer all take a while. */
+const SLOW_LIMIT = 180000;
+const SLOW_PATHS = /^\/(LiveTv|Khylo\/Import|Khylo\/Setup\/Hardware|Library\/VirtualFolders)/;
+
+/** A request that always ends: with an answer, or with a sentence that says what went wrong. */
+const ask = async (path: string, init: RequestInit): Promise<Response> => {
+    try {
+        return await withTimeLimit(fetch(`${serverBase()}${path}`, init), SLOW_PATHS.test(path) ? SLOW_LIMIT : QUICK_LIMIT);
+    } catch (e) {
+        throw new Error(await describeProblem(e));
+    }
+};
 
 function setupSignIn(deviceId: string) {
     let credentials: { username: string; password: string } | null = null;
@@ -19,7 +35,7 @@ function setupSignIn(deviceId: string) {
         if (token) return token;
         if (!credentials) throw new Error('Sign in first.');
 
-        const response = await fetch(`${serverBase()}/Users/AuthenticateByName`, {
+        const response = await ask('/Users/AuthenticateByName', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: client },
             body: JSON.stringify({ Username: credentials.username, Pw: credentials.password })
@@ -42,7 +58,7 @@ function setupSignIn(deviceId: string) {
         authorization,
         /** Calls the server as this account; resolves to the parsed JSON (or null for empty answers). */
         async request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-            const response = await fetch(`${serverBase()}${path}`, {
+            const response = await ask(path, {
                 method,
                 headers: {
                     Authorization: await authorization(),
@@ -124,7 +140,7 @@ export const watcherRequest = <T = unknown>(method: string, path: string, body?:
 export async function setupUpload<T = unknown>(path: string, file: File): Promise<T> {
     const body = new FormData();
     body.append('file', file);
-    const response = await fetch(`${serverBase()}${path}`, {
+    const response = await ask(path, {
         method: 'POST',
         headers: { Authorization: await admin.authorization() },
         body

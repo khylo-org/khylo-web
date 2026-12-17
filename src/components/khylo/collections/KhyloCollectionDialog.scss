@@ -1,10 +1,5 @@
 // Add to / create / rename collection dialog
-$text: #f4f1ec;
-$text-secondary: #b4aea7;
-$text-muted: #858079;
-$accent: #d97732;
-$surface: #151617;
-$border: rgba(255, 255, 255, 0.08);
+@use '../ui/tokens' as *;
 
 .khylo-collection-dialog {
     width: min(440px, calc(100vw - 32px));
@@ -12,9 +7,9 @@ $border: rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     margin: 16px !important;
-    border-radius: 16px !important;
-    border: 1px solid $border;
-    background: $surface !important;
+    border-radius: $radius-sheet !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #1b1b1f !important;
     background-image: none !important;
     color: $text !important;
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55) !important;
@@ -29,15 +24,15 @@ $border: rgba(255, 255, 255, 0.08);
 
     &__title {
         margin: 0;
-        font-size: 1.15rem;
-        font-weight: 800;
-        letter-spacing: -0.01em;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
     }
 
     &__subtitle {
         margin: 4px 0 0;
-        font-size: 0.85rem;
-        color: $text-muted;
+        font-size: 13px;
+        color: $dim;
     }
 
     &__close {
@@ -47,7 +42,7 @@ $border: rgba(255, 255, 255, 0.08);
         border: none;
         border-radius: 8px;
         background: transparent;
-        color: $text-muted;
+        color: $dim;
         cursor: pointer;
 
         &:hover {
@@ -68,8 +63,8 @@ $border: rgba(255, 255, 255, 0.08);
 
     &__empty {
         margin: 8px 8px 16px;
-        font-size: 0.88rem;
-        color: $text-muted;
+        font-size: 14px;
+        color: $dim;
     }
 
     &__row {
@@ -79,7 +74,7 @@ $border: rgba(255, 255, 255, 0.08);
         gap: 12px;
         padding: 10px 8px;
         border: none;
-        border-radius: 10px;
+        border-radius: $radius;
         background: transparent;
         color: $text;
         font-family: inherit;
@@ -108,14 +103,14 @@ $border: rgba(255, 255, 255, 0.08);
         transition: background-color 150ms ease, border-color 150ms ease;
 
         svg {
-            font-size: 1rem;
+            font-size: 16px;
         }
     }
 
     &__row--in &__check {
-        border-color: $accent;
-        background: $accent;
-        color: #fff;
+        border-color: $orange;
+        background: $orange;
+        color: #1a1a1a;
     }
 
     &__row-text {
@@ -126,28 +121,26 @@ $border: rgba(255, 255, 255, 0.08);
     }
 
     &__row-name {
-        overflow: hidden;
-        font-size: 0.92rem;
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
     }
 
     &__row-meta {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 0.76rem;
-        color: $text-muted;
+        font-size: 12px;
+        color: $dim;
 
         svg {
-            font-size: 0.85rem;
+            font-size: 13px;
         }
     }
 
     &__footer {
         padding: 12px 20px 20px;
-        border-top: 1px solid $border;
+        border-top: 1px solid $line;
     }
 
     &__list + &__footer {
@@ -165,26 +158,26 @@ $border: rgba(255, 255, 255, 0.08);
         box-sizing: border-box;
         padding: 10px 12px;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.04);
+        border-radius: $radius;
+        background: rgba(255, 255, 255, 0.06);
         color: $text;
         font-family: inherit;
-        font-size: 0.95rem;
+        font-size: 15px;
         outline: none;
 
         &:focus {
-            border-color: $accent;
+            border-color: $orange;
         }
 
         &::placeholder {
-            color: $text-muted;
+            color: $dim;
         }
     }
 
     &__hint {
         margin: 0;
-        font-size: 0.78rem;
-        color: $text-muted;
+        font-size: 13px;
+        color: $dim;
     }
 
     &__form-actions {
@@ -195,7 +188,7 @@ $border: rgba(255, 255, 255, 0.08);
 
     &__error {
         margin: 0 20px 16px;
-        font-size: 0.85rem;
-        color: #e5a00d;
+        font-size: 13px;
+        color: $danger;
     }
 }

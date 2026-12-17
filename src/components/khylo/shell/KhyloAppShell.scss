@@ -1,27 +1,32 @@
+@use '../ui/tokens' as *;
+
 .khylo-shell {
+    // How much room the sidebar takes, for things that float beside it (the music bar)
+    --khylo-rail-w: #{$rail};
     display: flex;
     min-height: 100vh;
     width: 100%;
-    background-color: #090A0B;
-    color: #F4F1EC;
+    background-color: $page;
+    color: $text;
     position: relative;
     box-sizing: border-box;
 
     &__main {
-        margin-left: 76px;
+        margin-left: var(--khylo-rail-w);
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
         min-height: 100vh;
-        background-color: #090A0B;
-        transition: margin-left 220ms ease;
+        // Drawn after the colour wash, which shows through
+        position: relative;
+        transition: margin-left $normal $arrive;
     }
 
-    // The top bar floats over the page; ordinary pages start below it, full-bleed pages
-    // (Home, title pages) run their artwork underneath it
+    // The top strip floats over the page; ordinary pages start below it, full-bleed pages
+    // (Home, title pages, music) run their artwork underneath it
     &__content {
-        padding-top: 68px;
+        padding-top: $topbar;
 
         &--bleed,
         &--fullscreen {
@@ -29,13 +34,29 @@
         }
     }
 
-    &--pinned {
-        .khylo-shell__main {
-            margin-left: 215px;
-        }
+    &--slim {
+        --khylo-rail-w: #{$rail-slim};
+    }
+
+    // The pages still drawn the older way take up room like every other page, so the space kept clear for the music bar
+    // comes after their last row
+    &:not(&--fullscreen):not(&--video) .mainAnimatedPage {
+        position: relative;
+        contain: none !important;
+    }
+
+    &:not(&--fullscreen):not(&--video) .mainAnimatedPage.libraryPage {
+        padding-top: 12px !important;
+    }
+
+    // While the music bar floats at the bottom, every page keeps its last row clear of it
+    &--player .khylo-shell__main {
+        padding-bottom: $player-space;
     }
 
     &--fullscreen {
+        --khylo-rail-w: 0px;
+
         .khylo-shell__main {
             margin-left: 0 !important;
         }
@@ -93,48 +114,24 @@ body.transparentDocument,
 }
 
 @media (max-width: 768px) {
-    // The sidebar is hidden on phones, so no room is kept for it (even when it's pinned)
-    .khylo-shell .khylo-shell__main,
-    .khylo-shell--pinned .khylo-shell__main {
-        margin-left: 0;
-        padding-bottom: 60px;
+    // The sidebar is a drawer on phones, so no room is kept for it
+    .khylo-shell {
+        --khylo-rail-w: 0px;
     }
 
-    .khylo-nav-rail {
-        display: none;
-    }
-}
-
-// Music view: its own sidebar replaces the app rail, so the content starts where the rail was
-@media (min-width: 900px) {
-    .khylo-shell--music .khylo-nav-rail {
-        display: none;
+    .khylo-shell .khylo-shell__main {
+        padding-bottom: 24px;
     }
 
-    .khylo-shell--music .khylo-shell__main,
-    .khylo-shell--music.khylo-shell--pinned .khylo-shell__main {
-        margin-left: 304px;
+    // The compact music bar on phones is 64 high, 8 from the bottom
+    .khylo-shell--player .khylo-shell__main {
+        padding-bottom: 84px;
     }
 }
 
-// Khylo Windows app: no side rail (the top bar carries the navigation)
-.khylo-shell--desktop {
+@media (prefers-reduced-motion: reduce) {
     .khylo-shell__main {
-        margin-left: 0;
-    }
-
-    .khylo-shell__content {
-        padding-top: 64px;
-
-        &--bleed,
-        &--fullscreen {
-            padding-top: 0;
-        }
-    }
-
-    // Music keeps its own sidebar; the page starts beside it
-    &.khylo-shell--music .khylo-shell__main {
-        margin-left: 304px;
+        transition: none;
     }
 }
 

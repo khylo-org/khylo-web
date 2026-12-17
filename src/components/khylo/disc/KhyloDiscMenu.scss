@@ -1,9 +1,11 @@
+@use '../ui/tokens' as *;
+
 // A disc's menu: the disc's own picture, dimmed and softened, with Khylo's calm controls over it.
 .khylo-disc {
     position: fixed;
     inset: 0;
     z-index: 100000;
-    color: #f4f1ec;
+    color: #E8E9EB;
     background: #08090b;
     font-family: inherit;
     animation: khyloDiscIn 260ms ease;
@@ -45,7 +47,6 @@
         &:hover,
         &:focus-visible {
             background: rgba(255, 255, 255, 0.24);
-            outline: none;
         }
     }
 
@@ -67,17 +68,16 @@
     }
 
     &__kicker {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        color: #d97732;
+        font-size: 14px;
+        color: $dim;
     }
 
     &__title {
         margin: 8px 0 36px;
-        font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-        font-weight: 800;
-        letter-spacing: -0.02em;
+        font-size: clamp(26px, 2.6vw, 38px);
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
         line-height: 1.12;
     }
 
@@ -90,11 +90,11 @@
     &__nav-item {
         padding: 14px 18px;
         border: none;
-        border-radius: 12px;
+        border-radius: 8px;
         background: transparent;
-        color: rgba(244, 241, 236, 0.62);
+        color: rgba(232, 233, 235, 0.62);
         font: inherit;
-        font-size: 1.15rem;
+        font-size: 16px;
         font-weight: 600;
         text-align: left;
         cursor: pointer;
@@ -102,13 +102,12 @@
 
         &:hover,
         &:focus-visible {
-            color: #f4f1ec;
+            color: #E8E9EB;
             background: rgba(255, 255, 255, 0.07);
-            outline: none;
         }
 
         &--on {
-            color: #f4f1ec;
+            color: #E8E9EB;
             background: rgba(255, 255, 255, 0.12);
         }
     }
@@ -131,7 +130,7 @@
         flex-wrap: wrap;
         gap: 6px 22px;
         font-size: 1rem;
-        color: rgba(244, 241, 236, 0.7);
+        color: rgba(232, 233, 235, 0.7);
     }
 
     &__actions {
@@ -145,30 +144,33 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        padding: 16px 30px;
+        min-height: 46px;
+        padding: 0 26px;
         border: none;
-        border-radius: 14px;
+        border-radius: $radius;
         font: inherit;
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: 15px;
+        font-weight: 600;
         cursor: pointer;
-        transition: transform 160ms ease, background-color 160ms ease;
-
-        &:hover,
-        &:focus-visible {
-            transform: scale(1.03);
-            outline: none;
-        }
+        transition: background-color $fast ease;
     }
 
     &__primary {
-        background: #fff;
-        color: #0b0b0c;
+        background: $action;
+        color: $ink;
+
+        &:hover {
+            background: $action-hover;
+        }
     }
 
     &__secondary {
-        background: rgba(255, 255, 255, 0.14);
-        color: #f4f1ec;
+        background: $glass;
+        color: #fff;
+
+        &:hover {
+            background: $glass-hover;
+        }
     }
 
     &__scenes {
@@ -204,9 +206,6 @@
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
         }
 
-        &:focus-visible {
-            outline: none;
-        }
     }
 
     &__scene-name {
@@ -217,7 +216,7 @@
 
     &__scene-time {
         font-size: 0.82rem;
-        color: rgba(244, 241, 236, 0.55);
+        color: rgba(232, 233, 235, 0.55);
     }
 
     &__tracks {
@@ -229,11 +228,9 @@
 
     &__group-title {
         margin-bottom: 10px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: rgba(244, 241, 236, 0.5);
+        font-size: 17px;
+        font-weight: 600;
+        color: $text-shelf;
     }
 
     &__choice {
@@ -243,7 +240,7 @@
         border: none;
         border-radius: 10px;
         background: transparent;
-        color: rgba(244, 241, 236, 0.8);
+        color: rgba(232, 233, 235, 0.8);
         font: inherit;
         font-size: 1rem;
         text-align: left;
@@ -252,7 +249,6 @@
         &:hover,
         &:focus-visible {
             background: rgba(255, 255, 255, 0.08);
-            outline: none;
         }
 
         &--on {
@@ -262,14 +258,23 @@
         }
     }
 
+    &__close,
+    &__nav-item,
+    &__primary,
+    &__secondary,
+    &__scene,
+    &__choice {
+        @include focus-ring;
+    }
+
     &__message {
         max-width: 520px;
         padding-top: 12px;
-        color: rgba(244, 241, 236, 0.75);
+        color: rgba(232, 233, 235, 0.75);
 
         h3 {
             margin: 0 0 8px;
-            color: #f4f1ec;
+            color: #E8E9EB;
         }
     }
 }

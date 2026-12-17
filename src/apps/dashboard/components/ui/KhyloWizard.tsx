@@ -107,8 +107,9 @@ const KhyloWizard: FC<KhyloWizardProps> = ({ steps, onComplete, onCancel, comple
                     sx={{
                         textTransform: 'none',
                         fontWeight: 600,
-                        backgroundColor: '#D97732',
-                        '&:hover': { backgroundColor: '#c4692a' }
+                        backgroundColor: '#F3F3F5',
+                        color: '#0B0C0E',
+                        '&:hover': { backgroundColor: '#FFFFFF' }
                     }}
                 >
                     {isLastStep ? completeLabel : 'Continue'}

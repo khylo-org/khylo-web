@@ -11,6 +11,7 @@ const khyloNamesLoader = require('./scripts/khylo-names-loader');
 
 const Assets = [
     'native-promise-only/npo.js',
+    'hls.js/dist/hls.worker.js',
     'libarchive.js/dist/worker-bundle.js',
     'libarchive.js/dist/libarchive.wasm',
     '@khylo/libass-wasm/dist/js/default.woff2',
@@ -230,6 +231,7 @@ const config = {
                     path.resolve(__dirname, 'node_modules/compare-versions'),
                     path.resolve(__dirname, 'node_modules/date-fns'),
                     path.resolve(__dirname, 'node_modules/dom7'),
+                    path.resolve(__dirname, 'node_modules/dompurify'),
                     path.resolve(__dirname, 'node_modules/epubjs'),
                     path.resolve(__dirname, 'node_modules/flv.js'),
                     path.resolve(__dirname, 'node_modules/highlight-words'),

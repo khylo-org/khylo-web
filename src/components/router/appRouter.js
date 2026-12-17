@@ -540,6 +540,10 @@ class AppRouter {
             const player = playbackManager.getCurrentPlayer();
             const item = player ? playbackManager.currentItem(player) : null;
             const isAudiobook = item && (item.Type === 'AudioBook' || item.MediaType === 'AudioBook');
+            // Music opens Now Playing over the whole window, with the music still underneath
+            if (!isAudiobook && item && item.MediaType === 'Audio') {
+                return import('components/khylo/music/musicUi').then(({ openNowPlaying }) => openNowPlaying());
+            }
             return this.show(isAudiobook ? 'audiobook' : 'queue');
         });
     }

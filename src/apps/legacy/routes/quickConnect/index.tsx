@@ -1,14 +1,15 @@
 import { getAuthenticationApi } from '@khylo/sdk/lib/utils/api/authentication-api';
 import React, { type FC, type FormEvent, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import Loading from 'components/loading/LoadingComponent';
-import Page from 'components/Page';
+import { SettingsPage } from 'components/khylo/settings/KhyloSettings';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import { useApi } from 'hooks/useApi';
 import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import { useUsers } from 'hooks/useUsers';
 
-import './quickConnect.scss';
+import 'components/khylo/signin/auth.scss';
 
 const CODE_LENGTH = 6;
 
@@ -21,6 +22,7 @@ const QuickConnectPage: FC = () => {
     // Kids profiles don't sign devices in or approve codes (Docs/SIGN_IN.md); the server checks too
     const { canAddDevices } = useHeadOfHousehold();
     const { data: users, isPending } = useUsers();
+    const navigate = useNavigate();
     const [ searchParams ] = useSearchParams();
     const isAdmin = Boolean(user?.Policy?.IsAdministrator);
     // Scanning the device's QR code opens this page with its code filled in
@@ -62,97 +64,85 @@ const QuickConnectPage: FC = () => {
 
     if (!canAddDevices) {
         return (
-            <Page id='quickConnectPreferencesPage' title='Add a device' className='userPreferencesPage noSecondaryNavPage'>
-                <div className='khylo-adddevice'>
-                    <Link to='/mypreferencesmenu' className='khylo-settings-back-link'>← Settings</Link>
-                    <div className='khylo-adddevice__card'>
-                        <h1 className='khylo-adddevice__title'>Add a device</h1>
-                        <p className='khylo-adddevice__lead'>Kids profiles can&apos;t add devices or approve codes. Ask a grown-up to do it from their profile.</p>
-                    </div>
-                </div>
-            </Page>
+            <SettingsPage
+                id='quickConnectPreferencesPage'
+                title='Add a device'
+                lead='Kids profiles can’t add devices or approve codes. Ask a grown-up to do it from their profile.'
+            />
         );
     }
 
     const signInAs = users?.find(u => u.Id === userId)?.Name ?? user?.Name;
 
-    return (
-        <Page id='quickConnectPreferencesPage' title='Add a device' className='userPreferencesPage noSecondaryNavPage' shouldAutoFocus>
-            <div className='khylo-adddevice'>
-                <Link to='/mypreferencesmenu' className='khylo-settings-back-link'>← Settings</Link>
-
-                <div className='khylo-adddevice__card'>
-                    <h1 className='khylo-adddevice__title'>Add a device</h1>
-
-                    {status === 'approved' ? (
-                        <div className='khylo-adddevice__done'>
-                            <div className='khylo-adddevice__check' aria-hidden='true'>✓</div>
-                            <p className='khylo-adddevice__done-title'>{resetFor ? 'Password reset approved' : 'Device added'}</p>
-                            <p className='khylo-adddevice__lead'>
-                                {resetFor ?
-                                    `The sign-in page can now choose a new password for ${resetFor}.` :
-                                    `It will sign in as ${signInAs ?? 'you'} in a few seconds.`}
-                            </p>
-                            <div className='khylo-adddevice__actions'>
-                                <button type='button' className='khylo-adddevice__secondary' onClick={reset}>Add another device</button>
-                                <Link to='/home' className='khylo-adddevice__primary'>Done</Link>
-                            </div>
-                        </div>
-                    ) : (
-                        <form onSubmit={approve}>
-                            <ol className='khylo-adddevice__steps'>
-                                <li>On your TV or other device, choose <strong>Sign in with a code</strong>.</li>
-                                <li>Type the 6-character code it shows, or scan its QR code with your phone camera.</li>
-                            </ol>
-                            <p className='khylo-adddevice__help'>
-                                This also approves a password reset: type the code shown on a sign-in page after <strong>Forgot password</strong>.
-                            </p>
-
-                            <label className='khylo-adddevice__label' htmlFor='khyloDeviceCode'>Code</label>
-                            <input
-                                id='khyloDeviceCode'
-                                className='khylo-adddevice__code'
-                                value={code}
-                                onChange={e => {
-                                    setCode(cleanCode(e.target.value));
-                                    if (status === 'failed') setStatus('idle');
-                                }}
-                                placeholder='ABC123'
-                                autoComplete='one-time-code'
-                                autoCapitalize='characters'
-                                spellCheck={false}
-                                maxLength={CODE_LENGTH + 2}
-                                aria-describedby='khyloDeviceCodeHelp'
-                            />
-                            <p id='khyloDeviceCodeHelp' className='khylo-adddevice__help'>
-                                {status === 'failed' ?
-                                    'That code didn\'t work. Codes expire after 10 minutes, so check the device for its current code.' :
-                                    'Only approve devices you own. The device will be signed in to this account.'}
-                            </p>
-
-                            {isAdmin && (users?.length ?? 0) > 1 && (
-                                <>
-                                    <label className='khylo-adddevice__label' htmlFor='khyloDeviceUser'>Sign the device in as</label>
-                                    <select id='khyloDeviceUser' className='khylo-adddevice__select' value={userId} onChange={e => setUserId(e.target.value)}>
-                                        {users?.filter(u => !u.Policy?.IsDisabled).map(u => (
-                                            <option key={u.Id} value={u.Id ?? ''}>{u.Name}</option>
-                                        ))}
-                                    </select>
-                                </>
-                            )}
-
-                            <button
-                                type='submit'
-                                className='khylo-adddevice__primary khylo-adddevice__submit'
-                                disabled={code.length !== CODE_LENGTH || status === 'approving'}
-                            >
-                                {status === 'approving' ? 'Adding…' : 'Add device'}
-                            </button>
-                        </form>
-                    )}
+    if (status === 'approved') {
+        return (
+            <SettingsPage
+                id='quickConnectPreferencesPage'
+                title={resetFor ? 'Password reset approved' : 'Device added'}
+                lead={resetFor ?
+                    `The sign-in page can now choose a new password for ${resetFor}.` :
+                    `It will sign in as ${signInAs ?? 'you'} in a few seconds.`}
+            >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    <KhyloButton variant='primary' onClick={() => navigate('/home')}>Done</KhyloButton>
+                    <KhyloButton onClick={reset}>Add another device</KhyloButton>
                 </div>
+            </SettingsPage>
+        );
+    }
+
+    return (
+        <SettingsPage
+            id='quickConnectPreferencesPage'
+            title='Add a device'
+            lead='On the TV or other device, choose “Sign in with a code”. Type the code it shows here, or scan its picture with your phone’s camera.'
+            shouldAutoFocus
+        >
+            <div className='khylo-set khylo-set--tall'>
+                <form className='khylo-settings-page__form' onSubmit={approve}>
+                    <label className='khylo-field khylo-field--code'>
+                        <span>The device’s code</span>
+                        <input
+                            value={code}
+                            onChange={e => {
+                                setCode(cleanCode(e.target.value));
+                                if (status === 'failed') setStatus('idle');
+                            }}
+                            placeholder='ABC123'
+                            autoComplete='one-time-code'
+                            autoCapitalize='characters'
+                            spellCheck={false}
+                            maxLength={CODE_LENGTH + 2}
+                            aria-invalid={status === 'failed'}
+                            aria-describedby='khyloDeviceCodeHelp'
+                        />
+                        <small id='khyloDeviceCodeHelp' role={status === 'failed' ? 'alert' : undefined}>
+                            {status === 'failed' ?
+                                'That code didn’t work. Codes run out after 10 minutes, so check the device for its current one.' :
+                                'Only approve devices you own: the device signs in to this account.'}
+                        </small>
+                    </label>
+
+                    {isAdmin && (users?.length ?? 0) > 1 && (
+                        <label className='khylo-field'>
+                            <span>Sign the device in as</span>
+                            <select value={userId} onChange={e => setUserId(e.target.value)}>
+                                {users?.filter(u => !u.Policy?.IsDisabled).map(u => (
+                                    <option key={u.Id} value={u.Id ?? ''}>{u.Name}</option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+
+                    <KhyloButton type='submit' variant='primary' size='lg' disabled={code.length !== CODE_LENGTH || status === 'approving'}>
+                        {status === 'approving' ? 'Adding…' : 'Add device'}
+                    </KhyloButton>
+                </form>
             </div>
-        </Page>
+            <p className='khylo-settings-page__lead' style={{ marginTop: 18 }}>
+                This also approves a new password: type the code a sign-in page shows after “Forgot password”.
+            </p>
+        </SettingsPage>
     );
 };
 

@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImageType } from '@khylo/sdk/lib/generated-client/models/image-type';
 import { ItemFields } from '@khylo/sdk/lib/generated-client/models/item-fields';
 import { getLiveTvApi } from '@khylo/sdk/lib/utils/api/live-tv-api';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import RepeatIcon from '@mui/icons-material/Repeat';
 
 import { useApi } from 'hooks/useApi';
@@ -64,9 +63,8 @@ export const KhyloRecordings: FC<{ canManage: boolean }> = ({ canManage }) => {
         <div className='khylo-livetv-recordings'>
             {nothing && (
                 <div className='khylo-livetv-recordings__empty'>
-                    <FiberManualRecordIcon />
                     <h2>No recordings yet</h2>
-                    <p>Open any program in the guide and press Record. Recordings show up here when they finish.</p>
+                    <p>{canManage ? 'Choose any programme in the guide, then Record this. Recordings show up here when they finish.' : 'Recordings show up here when they finish.'}</p>
                 </div>
             )}
 
@@ -127,7 +125,7 @@ export const KhyloRecordings: FC<{ canManage: boolean }> = ({ canManage }) => {
                     <h2 className='khylo-livetv-recordings__title'>Recorded</h2>
                     <div className='khylo-livetv-recordings__grid'>
                         {recordings!.map(item => (
-                            <KhyloMediaCard key={item.Id} item={item} variant='continue' />
+                            <KhyloMediaCard key={item.Id} item={item} variant='wide' />
                         ))}
                     </div>
                 </section>

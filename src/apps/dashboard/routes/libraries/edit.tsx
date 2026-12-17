@@ -494,12 +494,12 @@ export const Component: FC = () => {
                                     onClick={handleAddPath}
                                     sx={{
                                         textTransform: 'none',
-                                        bgcolor: KHYLO_COLORS.accent,
-                                        color: '#FFFFFF',
+                                        bgcolor: KHYLO_COLORS.action,
+                                        color: KHYLO_COLORS.actionText,
                                         fontWeight: 600,
                                         fontSize: '0.8rem',
                                         flexShrink: 0,
-                                        '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                        '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                     }}
                                 >
                                     Attach Path

@@ -1,66 +1,51 @@
-<div id="loginPage" data-role="page" class="page standalonePage backdropPage" data-backbutton="false" data-backdroptype="splashscreen">
-    <div class="padded-left padded-right padded-bottom-page margin-auto-y">
-        <div class="khyloLoginBrand">
-            <div class="khyloLoginBadge"></div>
-            <h1 class="khyloTitle">KHYLO</h1>
-            <p class="khyloTagline">Unified Media Platform • Zero Paywalls</p>
-        </div>
+<div id="loginPage" data-role="page" class="page standalonePage" data-backbutton="false">
+    <div class="khylo-auth">
+        <div class="khylo-auth__sheet">
+            <div class="khylo-auth__main">
+                <span class="khylo-auth__mark" role="img" aria-label="Khylo"></span>
+                <h1>Sign in</h1>
+                <p class="khylo-auth__lead khyloLoginServer"></p>
 
-        <form class="manualLoginForm margin-auto-x hide">
-            <div class="padded-left padded-right flex align-items-center justify-content-center">
-                <h1 class="sectionTitle">${HeaderPleaseSignIn}</h1>
+                <div class="visualLoginForm hide">
+                    <div id="divUsers" class="khylo-auth__people"></div>
+                </div>
+
+                <form class="manualLoginForm hide">
+                    <label class="khylo-field">
+                        <span>${LabelUser}</span>
+                        <input type="text" id="txtManualName" required="required" autocomplete="username" autocapitalize="off" spellcheck="false" />
+                    </label>
+                    <div class="khylo-field">
+                        <span><label for="txtManualPassword">${LabelPassword}</label></span>
+                        <span class="khylo-field__box khylo-field__box--secret">
+                            <input id="txtManualPassword" type="password" autocomplete="current-password" />
+                            <button type="button" class="khylo-field__eye btnShowPassword" aria-label="Show password" aria-pressed="false">
+                                <span class="material-icons visibility" aria-hidden="true"></span>
+                            </button>
+                        </span>
+                    </div>
+                    <label class="khylo-auth__remember">
+                        <input type="checkbox" class="chkRememberLogin" checked />
+                        <span>${RememberMe}</span>
+                    </label>
+                    <button type="submit" class="khylo-btn khylo-btn--primary khylo-btn--lg khylo-btn--full-width khylo-auth__submit">
+                        <span>${ButtonSignIn}</span>
+                    </button>
+                </form>
+
+                <p class="khylo-auth__error khyloLoginError" role="alert"></p>
+
+                <div class="khylo-auth__links">
+                    <button type="button" class="khylo-auth__link btnCancel hide">Everyone</button>
+                    <button type="button" class="khylo-auth__link btnManual hide">${ButtonManualLogin}</button>
+                    <button type="button" class="khylo-auth__link btnQuick hide">Sign in with a code</button>
+                    <button type="button" class="khylo-auth__link btnForgotPassword">${ButtonForgotPassword}</button>
+                    <button type="button" class="khylo-auth__link btnSelectServer">${ButtonChangeServer}</button>
+                </div>
+                <div class="khylo-auth__note loginDisclaimer"></div>
             </div>
-            <div class="inputContainer">
-                <input is="khylo-input" type="text" id="txtManualName" required="required" label="${LabelUser}" autocomplete="username" autocapitalize="off" />
-            </div>
-
-            <div class="inputContainer">
-                <input is="khylo-input" id="txtManualPassword" type="password" label="${LabelPassword}" autocomplete="current-password" />
-            </div>
-
-            <label class="checkboxContainer">
-                <input is="khylo-checkbox" type="checkbox" class="chkRememberLogin" checked />
-                <span>${RememberMe}</span>
-            </label>
-
-            <button is="khylo-button" type="submit" class="raised button-submit block">
-                <span>${ButtonSignIn}</span>
-            </button>
-
-            <div style="margin-top:.5em;">
-                <button is="khylo-button" type="button" class="raised cancel block btnCancel">
-                    <span>${ButtonCancel}</span>
-                </button>
-            </div>
-        </form>
-
-        <div class="visualLoginForm" style="text-align: center;">
-            <h1 style="margin-top:1em;">${HeaderPleaseSignIn}</h1>
-            <div id="divUsers" class="itemsContainer vertical-wrap centered"></div>
-        </div>
-
-        <div class="khyloDesktopCodePanel hide"></div>
-
-        <div class="readOnlyContent" style="margin: .5em auto 1em;">
-            <button is="khylo-button" type="button" class="raised cancel block btnManual">
-                <span>${ButtonManualLogin}</span>
-            </button>
-
-            <button is="khylo-button" type="button" class="raised cancel block btnQuick hide">
-                <span>Sign in with a code</span>
-            </button>
-
-            <button is="khylo-button" type="button" class="raised cancel block btnForgotPassword">
-                <span>${ButtonForgotPassword}</span>
-            </button>
-
-            <button is="khylo-button" type="button" class="raised block btnSelectServer">
-                <span>${ButtonChangeServer}</span>
-            </button>
-
-            <div class="loginDisclaimerContainer">
-                <div class="loginDisclaimer"></div>
-            </div>
+            <div class="khylo-auth__side khyloDesktopCodePanel hide"></div>
+            <div class="khylo-auth__welcome" aria-live="polite"></div>
         </div>
     </div>
 </div>

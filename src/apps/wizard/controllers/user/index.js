@@ -1,9 +1,9 @@
-import loading from 'components/loading/loading';
 import toast from 'components/toast/toast';
 import globalize from 'lib/globalize';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import Dashboard from 'utils/dashboard';
 import { rememberAdmin } from '../../setupSession';
+import { leaveStep, runStep } from '../../setupStep';
 
 import 'styles/dashboard.scss';
 import 'elements/khylo-input/khylo-input';
@@ -16,40 +16,31 @@ function nextWizardPage() {
         });
 }
 
-function onUpdateUserComplete(result) {
-    console.debug('[Wizard > User] user update complete:', result);
-    loading.hide();
-    nextWizardPage();
-}
-
-async function onUpdateUserError(result) {
-    const message = await result.text();
-    console.warn('[Wizard > User] user update failed:', message);
-    toast(globalize.translate('ErrorDefault'));
-    loading.hide();
-}
-
 // Set when the admin already has a password (someone came back to this step): it's done, Next just goes on
 let adminReady = false;
 
 function submit(form) {
-    loading.show();
     const name = form.querySelector('#txtUsername').value.trim();
     const password = form.querySelector('#txtManualPassword').value;
     const apiClient = ServerConnections.currentApiClient();
-    apiClient
-        .ajax({
-            type: 'POST',
-            data: JSON.stringify({ Name: name, Password: password }),
-            url: apiClient.getUrl('Startup/User'),
-            contentType: 'application/json'
-        })
-        .then(function (result) {
-            // The Khylo setup steps later on sign in as this admin; only once the server has taken it
-            rememberAdmin(name, password);
-            onUpdateUserComplete(result);
-        })
-        .catch(onUpdateUserError);
+    void runStep(form.closest('.page'), async () => {
+        try {
+            await apiClient.ajax({
+                type: 'POST',
+                data: JSON.stringify({ Name: name, Password: password }),
+                url: apiClient.getUrl('Startup/User'),
+                contentType: 'application/json'
+            });
+        } catch (error) {
+            // The answer to an earlier try can get lost after the server took it; it refuses a second one then
+            const user = await apiClient.getJSON(apiClient.getUrl('Startup/User')).catch(() => null);
+            if (!user?.HasPassword || user.Name?.toLowerCase() !== name.toLowerCase()) throw error;
+        }
+    }, function () {
+        // The Khylo setup steps later on sign in as this admin; only once the server has taken it
+        rememberAdmin(name, password);
+        nextWizardPage();
+    });
 }
 
 function onSubmit(e) {
@@ -70,14 +61,10 @@ function onSubmit(e) {
 }
 
 function onViewShow() {
-    loading.show();
     const page = this;
     const apiClient = ServerConnections.currentApiClient();
-    apiClient.getJSON(apiClient.getUrl('Startup/User')).then(function (user) {
+    void runStep(page, () => apiClient.getJSON(apiClient.getUrl('Startup/User')), function (user) {
         showUser(page, user);
-        loading.hide();
-    }).catch(function () {
-        loading.hide();
     });
 }
 
@@ -108,6 +95,7 @@ export default function (view) {
         document.querySelector('.skinHeader').classList.add('noHomeButtonHeader');
     });
     view.addEventListener('viewhide', function () {
+        leaveStep(view);
         document.querySelector('.skinHeader').classList.remove('noHomeButtonHeader');
     });
     view.addEventListener('viewshow', onViewShow);

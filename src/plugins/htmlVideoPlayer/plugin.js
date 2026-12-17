@@ -43,6 +43,7 @@ import { getIncludeCorsCredentials } from '../../scripts/settings/webSettings';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../components/backdrop/backdrop';
 import Events from '../../utils/events.ts';
 import { includesAny } from '../../utils/container.ts';
+import { hlsWorkerPath } from '../../utils/hlsWorker.ts';
 import { isHls } from '../../utils/mediaSource.ts';
 
 const NATIVE_UNSUPPORTED_SUBTITLE_CODECS = ['ssa', 'ass', 'pgssub', 'dvdsub', 'vobsub'];
@@ -121,6 +122,7 @@ function enableNativeTrackSupport(mediaSource, track) {
 
 function requireHlsPlayer(callback) {
     import('hls.js/dist/hls.js').then(({ default: hls }) => {
+        hls.DefaultConfig.workerPath = hlsWorkerPath(hls.version);
         hls.DefaultConfig.lowLatencyMode = false;
         hls.DefaultConfig.backBufferLength = Infinity;
         hls.DefaultConfig.liveBackBufferLength = 90;

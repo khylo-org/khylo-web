@@ -30,7 +30,7 @@ if (Object.getOwnPropertyDescriptor && Object.defineProperty) {
 
 KhyloInputPrototype.createdCallback = function () {
     if (!this.id) {
-        this.id = 'embyinput' + inputId;
+        this.id = 'khyloinput' + inputId;
         inputId++;
     }
 

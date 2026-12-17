@@ -377,7 +377,7 @@ export const KhyloMusicOverlays: FC = () => {
         } else if (event.type === 'dialog') {
             setPicker(null);
             setDialog(event);
-        } else {
+        } else if (event.type === 'toast') {
             setToast({ id: Date.now(), message: event.message, tone: event.tone ?? 'ok' });
         }
     }), []);

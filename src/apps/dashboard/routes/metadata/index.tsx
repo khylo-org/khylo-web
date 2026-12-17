@@ -267,7 +267,7 @@ export const Component: FC = () => {
                                 textTransform: 'none',
                                 borderColor: KHYLO_COLORS.borderDefault,
                                 color: KHYLO_COLORS.textPrimary,
-                                '&:hover': { borderColor: KHYLO_COLORS.accent, bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                '&:hover': { borderColor: KHYLO_COLORS.borderStrong, bgcolor: 'rgba(255, 255, 255, 0.06)' }
                             }}
                         >
                             {isItemsFetching ? 'Refreshing…' : 'Refresh Index'}
@@ -365,15 +365,16 @@ export const Component: FC = () => {
                                             label='Missing Overview'
                                             size='small'
                                             clickable
-                                            color={filterMissingOverview ? 'primary' : 'default'}
+                                            aria-pressed={filterMissingOverview}
                                             onClick={() => {
                                                 setFilterMissingOverview(v => !v);
                                                 setPageIndex(0);
                                             }}
                                             sx={{
                                                 fontSize: '0.72rem',
-                                                bgcolor: filterMissingOverview ? KHYLO_COLORS.accent : 'transparent',
-                                                borderColor: filterMissingOverview ? KHYLO_COLORS.accent : KHYLO_COLORS.borderDefault,
+                                                bgcolor: filterMissingOverview ? KHYLO_COLORS.action : 'transparent',
+                                                color: filterMissingOverview ? KHYLO_COLORS.actionText : KHYLO_COLORS.textSecondary,
+                                                borderColor: filterMissingOverview ? KHYLO_COLORS.action : KHYLO_COLORS.borderDefault,
                                                 border: '1px solid'
                                             }}
                                         />
@@ -381,15 +382,16 @@ export const Component: FC = () => {
                                             label='Missing Poster'
                                             size='small'
                                             clickable
-                                            color={filterMissingPoster ? 'primary' : 'default'}
+                                            aria-pressed={filterMissingPoster}
                                             onClick={() => {
                                                 setFilterMissingPoster(v => !v);
                                                 setPageIndex(0);
                                             }}
                                             sx={{
                                                 fontSize: '0.72rem',
-                                                bgcolor: filterMissingPoster ? KHYLO_COLORS.accent : 'transparent',
-                                                borderColor: filterMissingPoster ? KHYLO_COLORS.accent : KHYLO_COLORS.borderDefault,
+                                                bgcolor: filterMissingPoster ? KHYLO_COLORS.action : 'transparent',
+                                                color: filterMissingPoster ? KHYLO_COLORS.actionText : KHYLO_COLORS.textSecondary,
+                                                borderColor: filterMissingPoster ? KHYLO_COLORS.action : KHYLO_COLORS.borderDefault,
                                                 border: '1px solid'
                                             }}
                                         />
@@ -620,7 +622,7 @@ export const Component: FC = () => {
                                                     fontSize: '0.82rem',
                                                     borderColor: KHYLO_COLORS.borderDefault,
                                                     color: KHYLO_COLORS.textPrimary,
-                                                    '&:hover': { borderColor: KHYLO_COLORS.accent, bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                                    '&:hover': { borderColor: KHYLO_COLORS.borderStrong, bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                                 }}
                                             >
                                                 {refreshItemMutation.isPending ? 'Scraping…' : 'Scrape / Refresh'}
@@ -633,10 +635,10 @@ export const Component: FC = () => {
                                                 disabled={updateItemMutation.isPending}
                                                 sx={{
                                                     textTransform: 'none',
-                                                    bgcolor: KHYLO_COLORS.accent,
+                                                    bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                                     fontWeight: 700,
                                                     fontSize: '0.82rem',
-                                                    '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                                    '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                                 }}
                                             >
                                                 {updateItemMutation.isPending ? 'Saving…' : 'Save Changes'}

@@ -15,12 +15,12 @@ export const DEFAULT_COLOR_SCHEME: ColorSystemOptions = {
             main: '#D97732'
         },
         background: {
-            default: '#090A0B',
-            paper: '#121314'
+            default: '#0B0C0E',
+            paper: '#17181B'
         },
         text: {
-            primary: '#F4F1EC',
-            secondary: '#B4AEA7'
+            primary: '#E8E9EB',
+            secondary: '#A4A8AE'
         },
         divider: 'rgba(255, 255, 255, 0.07)',
         action: {
@@ -35,7 +35,7 @@ export const DEFAULT_COLOR_SCHEME: ColorSystemOptions = {
             main: '#E5484D'
         },
         AppBar: {
-            defaultBg: '#0E0F10'
+            defaultBg: '#101114'
         }
     }
 };
@@ -43,39 +43,39 @@ export const DEFAULT_COLOR_SCHEME: ColorSystemOptions = {
 /** The default customizations to the default MUI theme. */
 export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
     shape: {
-        borderRadius: 12
+        borderRadius: 6
     },
     typography: {
-        fontFamily: '"Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Noto Sans", Helvetica, Arial, sans-serif',
         button: {
             textTransform: 'none',
             fontWeight: 600,
-            fontSize: '0.95rem'
+            fontSize: '0.875rem'
         },
         h1: {
-            fontSize: '2.5rem',
-            fontWeight: 700,
+            fontSize: '1.875rem',
+            fontWeight: 600,
             letterSpacing: '-0.02em',
-            color: '#F4F1EC'
+            color: '#E8E9EB'
         },
         h2: {
-            fontSize: '1.75rem',
+            fontSize: '1.375rem',
             fontWeight: 600,
             letterSpacing: '-0.01em',
-            color: '#F4F1EC'
+            color: '#E8E9EB'
         },
         h3: {
-            fontSize: '1.25rem',
+            fontSize: '1.125rem',
             fontWeight: 600,
-            color: '#F4F1EC'
+            color: '#E8E9EB'
         },
         body1: {
-            color: '#F4F1EC',
+            color: '#E8E9EB',
             fontSize: '0.95rem',
             lineHeight: 1.5
         },
         body2: {
-            color: '#B4AEA7',
+            color: '#A4A8AE',
             fontSize: '0.875rem'
         }
     },
@@ -90,8 +90,8 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
         MuiAppBar: {
             styleOverrides: {
                 root: {
-                    backgroundColor: '#0E0F10',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
+                    backgroundColor: 'rgba(11, 12, 14, 0.96)',
+                    borderBottom: '1px solid rgba(255, 255, 255, 0.07)'
                 },
                 colorTransparent: ({ theme }) => ({
                     color: theme.vars.palette.text.primary
@@ -104,20 +104,44 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
             },
             styleOverrides: {
                 root: {
-                    borderRadius: 12,
-                    padding: '8px 20px',
-                    minHeight: 44,
+                    borderRadius: 6,
+                    padding: '6px 18px',
+                    minHeight: 38,
                     boxShadow: 'none',
-                    transition: 'all 0.2s ease',
+                    transition: 'background-color 120ms ease, color 120ms ease, transform 120ms ease',
                     '&:hover': {
-                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)'
+                        boxShadow: 'none'
+                    },
+                    '&:active': {
+                        transform: 'scale(0.98)',
+                        boxShadow: 'none'
+                    },
+                    '&.Mui-focusVisible': {
+                        outline: '2px solid #D97732',
+                        outlineOffset: 3,
+                        boxShadow: 'none'
                     }
                 },
+                // White is the main action on every page; orange is kept for state (see components/khylo/ui/_tokens.scss)
                 containedPrimary: {
-                    backgroundColor: '#D97732',
-                    color: '#FFFFFF',
+                    backgroundColor: '#F3F3F5',
+                    color: '#0B0C0E',
                     '&:hover': {
-                        backgroundColor: '#B85F22'
+                        backgroundColor: '#FFFFFF'
+                    }
+                },
+                outlinedPrimary: {
+                    color: '#E8E9EB',
+                    borderColor: 'rgba(255, 255, 255, 0.2)',
+                    '&:hover': {
+                        borderColor: 'rgba(255, 255, 255, 0.4)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.06)'
+                    }
+                },
+                textPrimary: {
+                    color: '#E8E9EB',
+                    '&:hover': {
+                        backgroundColor: 'rgba(255, 255, 255, 0.06)'
                     }
                 }
             },
@@ -129,11 +153,87 @@ export const DEFAULT_THEME_OPTIONS: ThemeOptions = {
                     style: {
                         fontSize: '1rem',
                         fontWeight: 700,
-                        minHeight: 48,
-                        padding: '10px 24px'
+                        minHeight: 46,
+                        padding: '8px 24px'
                     }
                 }
             ]
+        },
+        MuiFab: {
+            styleOverrides: {
+                primary: {
+                    backgroundColor: '#F3F3F5',
+                    color: '#0B0C0E',
+                    '&:hover': {
+                        backgroundColor: '#FFFFFF'
+                    }
+                }
+            }
+        },
+        MuiPaper: {
+            styleOverrides: {
+                root: {
+                    backgroundImage: 'none'
+                },
+                rounded: {
+                    borderRadius: 8
+                }
+            }
+        },
+        MuiCard: {
+            styleOverrides: {
+                root: {
+                    borderRadius: 10
+                }
+            }
+        },
+        MuiDialog: {
+            styleOverrides: {
+                paper: {
+                    borderRadius: 12,
+                    backgroundColor: '#1B1B1F',
+                    border: '1px solid rgba(255, 255, 255, 0.1)'
+                }
+            }
+        },
+        MuiMenu: {
+            styleOverrides: {
+                paper: {
+                    borderRadius: 8,
+                    backgroundColor: '#252529',
+                    border: '1px solid rgba(255, 255, 255, 0.1)'
+                }
+            }
+        },
+        MuiMenuItem: {
+            styleOverrides: {
+                root: {
+                    borderRadius: 4,
+                    margin: '0 6px',
+                    fontSize: '0.875rem'
+                }
+            }
+        },
+        MuiTooltip: {
+            styleOverrides: {
+                tooltip: {
+                    backgroundColor: '#2B2B2E',
+                    color: '#E8E9EB',
+                    fontSize: '0.75rem',
+                    border: '1px solid rgba(255, 255, 255, 0.1)'
+                }
+            }
+        },
+        MuiFilledInput: {
+            styleOverrides: {
+                root: {
+                    borderRadius: 6,
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    '&::before': {
+                        display: 'none'
+                    }
+                }
+            }
         },
         MuiFormControl: {
             defaultProps: {

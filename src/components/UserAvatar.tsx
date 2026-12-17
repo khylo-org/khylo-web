@@ -4,6 +4,7 @@ import Avatar, { type AvatarProps } from '@mui/material/Avatar';
 import type {} from '@mui/material/themeCssVarsAugmentation';
 
 import { useApi } from 'hooks/useApi';
+import { profileColor } from 'components/khylo/profiles/profileColor';
 
 interface UserAvatarProps extends AvatarProps {
     user?: UserDto,
@@ -27,8 +28,10 @@ const UserAvatar: FC<UserAvatarProps> = ({
             sx={(theme) => ({
                 bgcolor: api && user.Id && user.PrimaryImageTag ?
                     theme.vars.palette.background.paper :
-                    theme.vars.palette.primary.dark,
-                color: 'inherit',
+                    profileColor(user.Id ?? ''),
+                color: '#fff',
+                fontWeight: 600,
+                fontSize: size ? Math.round(size * 0.42) : undefined,
                 width: size,
                 height: size
             })}

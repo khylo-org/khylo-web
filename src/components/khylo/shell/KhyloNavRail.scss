@@ -1,216 +1,284 @@
-.khylo-nav-rail {
+@use '../ui/tokens' as *;
+
+.khylo-sidebar {
     position: fixed;
     top: 0;
-    left: 0;
     bottom: 0;
-    width: 76px;
-    background-color: rgba(14, 15, 16, 0.96);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    left: 0;
+    z-index: 1200;
     display: flex;
     flex-direction: column;
-    z-index: 1200;
-    transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease;
-    overflow: hidden;
-    user-select: none;
+    width: $rail;
     box-sizing: border-box;
+    background: rgba(14, 15, 18, 0.97);
+    border-right: 1px solid $line;
+    user-select: none;
+    transition: width $normal $arrive;
 
-    &--expanded {
-        width: 215px; // Desktop target 210-225px per Spec 17
-        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.65);
-    }
-
-    &--pinned {
-        width: 215px !important;
-        box-shadow: none !important;
-    }
-
-    &__header {
-        height: 68px;
+    &__top {
+        flex: none;
         display: flex;
         align-items: center;
-        padding: 0 16px 0 20px;
-        gap: 14px;
-        flex-shrink: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-        outline: none;
+        justify-content: space-between;
+        height: $topbar;
+        padding: 0 12px 0 14px;
     }
 
-    &__pin-btn {
-        margin-left: auto;
-        background: transparent;
-        border: none;
-        color: #858079;
-        cursor: pointer;
-        padding: 6px;
+    &__brand {
+        @include reset-button;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 6px;
         border-radius: 8px;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        color: $text-name;
+
+        img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        @include focus-ring;
+    }
+
+    &__fold {
+        @include reset-button;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 160ms ease;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        color: $faint;
+
+        svg {
+            font-size: 20px;
+        }
 
         &:hover {
-            color: #D97732;
-            background: rgba(255, 255, 255, 0.08);
+            color: $text;
+            background: $hover;
         }
+
+        @include focus-ring;
     }
 
-    &__brand-mark {
-        width: 40px;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-
-    &__logo-img {
-        width: 32px;
-        height: 32px;
-        object-fit: contain;
-    }
-
-    &__brand-name {
-        font-size: 1.15rem;
-        font-weight: 800;
-        letter-spacing: 0.15em;
-        color: #F4F1EC;
-        white-space: nowrap;
-        opacity: 0;
-        animation: khylo-fade-in 180ms forwards;
-    }
-
-    &__scroll-container {
+    &__list {
         flex: 1;
-        overflow-y: auto;
+        min-height: 0;
         overflow-x: hidden;
-        padding: 12px 0 24px;
-        scrollbar-width: none;
+        overflow-y: auto;
+        padding: 4px 10px 16px;
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
 
-        &::-webkit-scrollbar {
-            display: none;
+        &:hover {
+            scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
         }
     }
 
-    &__section {
+    &__section,
+    &__foot {
         display: flex;
         flex-direction: column;
         gap: 2px;
-        padding: 0 10px;
     }
 
-    &__section-title {
-        font-size: 0.6875rem; // 11px per Spec 19
-        font-weight: 700;
+    &__heading {
+        padding: 20px 12px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.6px;
         text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: #858079;
-        padding: 10px 14px 4px;
-        white-space: nowrap;
+        color: $faint;
     }
 
-    &__divider {
+    &__rule {
         height: 1px;
-        background-color: rgba(255, 255, 255, 0.05);
-        margin: 8px 14px;
+        margin: 10px 14px;
+        background: $line;
     }
 
-    &__item {
+    &__row {
+        @include reset-button;
         position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
-        height: 42px;
-        padding: 0 12px;
-        border-radius: 8px;
-        background: transparent;
-        border: none;
-        color: #B4AEA7;
-        font-family: inherit;
-        font-size: 0.9rem; // 14-15px per Spec 20
-        font-weight: 500;
-        cursor: pointer;
-        outline: none;
-        transition: all 140ms ease;
-        text-align: left;
         width: 100%;
+        min-height: 40px;
+        padding: 6px 12px;
         box-sizing: border-box;
+        border-radius: 8px;
+        font-size: 14px;
+        line-height: 1.25;
+        color: #c6c9ce;
+        text-align: left;
+        transition: background-color $fast ease, color $fast ease;
 
         &:hover {
-            background-color: rgba(255, 255, 255, 0.05);
-            color: #F4F1EC;
-
-            .khylo-nav-rail__item-icon {
-                color: #F4F1EC;
-            }
+            background: $hover;
+            color: #fff;
         }
 
-        &:focus-visible {
-            background-color: rgba(255, 255, 255, 0.08);
-            outline: 2px solid #D97732;
-            outline-offset: -2px;
-        }
+        @include focus-ring(-2px);
 
-        // Active State - Spec 21 (Subtle dark surface + orange edge, NOT giant orange pill)
-        &--active {
-            background-color: rgba(255, 255, 255, 0.05) !important;
-            color: #F4F1EC !important;
+        // Where you are: a quiet fill and a short orange bar
+        &--current,
+        &--current:hover {
+            background: $pressed;
             font-weight: 600;
+            color: #fff;
+        }
 
-            .khylo-nav-rail__item-icon {
-                color: #D97732 !important;
-            }
-
-            .khylo-nav-rail__item-indicator {
-                opacity: 1;
-            }
+        &--current::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: calc(50% - 9px);
+            width: 3px;
+            height: 18px;
+            border-radius: 1.5px;
+            background: $orange;
         }
     }
 
-    &__item-indicator {
-        position: absolute;
-        left: 0;
-        top: 9px;
-        bottom: 9px;
-        width: 2.5px;
-        border-radius: 0 2px 2px 0;
-        background-color: #D97732;
-        opacity: 0;
-        transition: opacity 140ms ease;
-    }
-
-    &__item-icon {
+    &__icon {
+        flex: none;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 22px;
-        height: 22px;
-        color: #B4AEA7;
-        flex-shrink: 0;
-        transition: color 140ms ease;
 
         svg {
-            font-size: 1.25rem; // ~20px per Spec 20
+            font-size: 20px;
         }
     }
 
-    &__item-label {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        opacity: 0;
-        animation: khylo-fade-in 180ms forwards;
+    // A long library name runs onto a second line instead of being cut off
+    &__label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__foot {
+        position: relative;
+        flex: none;
+        padding: 8px 10px 10px;
+        border-top: 1px solid $line;
+    }
+
+    &__person {
+        @include reset-button;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        text-align: left;
+
+        > svg {
+            flex: none;
+            margin-left: auto;
+            font-size: 18px;
+            color: $faint;
+        }
+
+        &:hover {
+            background: $hover;
+        }
+
+        @include focus-ring(-2px);
+    }
+
+    &__person-text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+
+        strong {
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.25;
+            color: $text;
+            overflow-wrap: anywhere;
+        }
+
+        small {
+            font-size: 12px;
+            color: $faint;
+        }
+    }
+
+    &__menu {
+        position: absolute;
+        left: 8px;
+        bottom: calc(100% - 4px);
+        z-index: 1;
     }
 }
 
-@keyframes khylo-fade-in {
-    from {
-        opacity: 0;
-        transform: translateX(-4px);
+// Icons only
+.khylo-sidebar--slim {
+    width: $rail-slim;
+
+    .khylo-sidebar__top {
+        justify-content: center;
+        padding: 0;
     }
-    to {
+
+    .khylo-sidebar__row,
+    .khylo-sidebar__person {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+// Phones: it slides in over the page
+.khylo-sidebar--drawer {
+    z-index: 1300;
+    width: min(300px, 84vw);
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform $normal $arrive, visibility 0s linear $normal;
+
+    &.khylo-sidebar--open {
+        transform: none;
+        visibility: visible;
+        transition: transform $normal $arrive;
+    }
+
+    .khylo-sidebar__row {
+        min-height: 46px;
+        font-size: 15px;
+    }
+}
+
+.khylo-sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1299;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity $normal ease;
+
+    &--open {
         opacity: 1;
-        transform: translateX(0);
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-sidebar,
+    .khylo-sidebar--drawer,
+    .khylo-sidebar--drawer.khylo-sidebar--open,
+    .khylo-sidebar-scrim {
+        transition: none;
     }
 }

@@ -238,11 +238,11 @@ export const Component: FC = () => {
                                 onClick={handleExecuteNow}
                                 sx={{
                                     textTransform: 'none',
-                                    bgcolor: KHYLO_COLORS.accent,
-                                    color: '#FFFFFF',
+                                    bgcolor: KHYLO_COLORS.action,
+                                    color: KHYLO_COLORS.actionText,
                                     fontSize: '0.82rem',
                                     fontWeight: 600,
-                                    '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                    '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                 }}
                             >
                                 {isBusy ? 'Starting…' : 'Execute Now'}
@@ -309,10 +309,10 @@ export const Component: FC = () => {
                                     onClick={handleExecuteNow}
                                     sx={{
                                         textTransform: 'none',
-                                        bgcolor: KHYLO_COLORS.accent,
+                                        bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                         fontWeight: 600,
                                         fontSize: '0.78rem',
-                                        '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                        '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                     }}
                                 >
                                     Run Now
@@ -401,7 +401,7 @@ export const Component: FC = () => {
                                     size='small'
                                     startIcon={<AddIcon />}
                                     onClick={() => setIsAddTriggerDialogOpen(true)}
-                                    sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.accent, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                                    sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                                 >
                                     Define First Trigger
                                 </Button>

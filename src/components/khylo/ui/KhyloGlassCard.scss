@@ -1,11 +1,8 @@
 .khylo-glass-card {
     position: relative;
-    background: rgba(18, 19, 20, 0.55);
-    backdrop-filter: blur(24px) saturate(120%);
-    -webkit-backdrop-filter: blur(24px) saturate(120%);
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 12px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+    border-radius: 10px;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                 border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -15,9 +12,9 @@
         cursor: pointer;
 
         &:hover {
-            transform: translateY(-4px);
+            transform: translateY(-2px);
             border-color: rgba(255, 255, 255, 0.14);
-            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45), 0 0 20px rgba(217, 119, 50, 0.1);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
         }
 
         &:focus-visible {
@@ -36,7 +33,7 @@
     }
 
     &--subtle {
-        background: rgba(14, 15, 16, 0.4);
+        background: rgba(14, 15, 18, 0.4);
         border-color: rgba(255, 255, 255, 0.04);
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
     }

@@ -1,17 +1,17 @@
 /**
  * Khylo Server Administration Design System Tokens
- * Strict Calico Palette: Warm Orange accent, Deep Charcoal surfaces, Warm White typography.
- * No AI gimmicks, no neon glow, no random cards.
+ * The same colours as the rest of Khylo (components/khylo/ui/_tokens.scss): near-black surfaces, white for the
+ * main action, orange only for state (where you are, on, progress, focus).
  */
 
 export const KHYLO_COLORS = {
     // Core surfaces
-    bgApp: '#0C0C0E',
-    surfacePrimary: '#141418',
-    surfaceSecondary: '#1C1C22',
-    surfaceElevated: '#24242C',
+    bgApp: '#0B0C0E',
+    surfacePrimary: '#17181B',
+    surfaceSecondary: '#202124',
+    surfaceElevated: '#2B2B2E',
     surfaceHover: 'rgba(255, 255, 255, 0.04)',
-    surfaceActive: 'rgba(217, 119, 50, 0.12)',
+    surfaceActive: 'rgba(255, 255, 255, 0.10)',
 
     // Borders & dividers
     borderSubtle: 'rgba(255, 255, 255, 0.06)',
@@ -19,16 +19,21 @@ export const KHYLO_COLORS = {
     borderStrong: 'rgba(255, 255, 255, 0.18)',
     borderAccent: '#D97732',
 
-    // Calico Brand Accent
+    // The main action: white with dark text
+    action: '#F3F3F5',
+    actionHover: '#FFFFFF',
+    actionText: '#0B0C0E',
+
+    // Orange, for state only
     accent: '#D97732',
-    accentHover: '#E5833D',
+    accentHover: '#E2843F',
     accentMuted: 'rgba(217, 119, 50, 0.16)',
 
     // Text & Content
-    textPrimary: '#FAF8F5',
-    textSecondary: 'rgba(250, 248, 245, 0.65)',
-    textMuted: 'rgba(250, 248, 245, 0.40)',
-    textInverse: '#0C0C0E',
+    textPrimary: '#E8E9EB',
+    textSecondary: '#A4A8AE',
+    textMuted: '#7C8087',
+    textInverse: '#0B0C0E',
 
     // Status Semantics
     status: {
@@ -62,14 +67,14 @@ export const KHYLO_COLORS = {
 
 export const KHYLO_TYPOGRAPHY = {
     fontMono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-    fontSans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+    fontSans: '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif'
 } as const;
 
 export const KHYLO_SPACING = {
-    sidebarWidth: 260,
+    sidebarWidth: 232,
     headerHeight: 56,
     contentPadding: 28,
-    radiusSm: 4,
+    radiusSm: 6,
     radiusMd: 8,
-    radiusLg: 12
+    radiusLg: 10
 } as const;

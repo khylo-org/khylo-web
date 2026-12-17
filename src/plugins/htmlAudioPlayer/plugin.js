@@ -8,6 +8,7 @@ import * as htmlMediaHelper from '../../components/htmlMediaHelper';
 import profileBuilder from '../../scripts/browserDeviceProfile';
 import { getIncludeCorsCredentials } from '../../scripts/settings/webSettings';
 import Events from '../../utils/events.ts';
+import { hlsWorkerPath } from '../../utils/hlsWorker.ts';
 
 function getDefaultProfile() {
     return profileBuilder({});
@@ -52,6 +53,7 @@ function supportsFade() {
 
 function requireHlsPlayer(callback) {
     import('hls.js/dist/hls.js').then(({ default: hls }) => {
+        hls.DefaultConfig.workerPath = hlsWorkerPath(hls.version);
         hls.DefaultConfig.lowLatencyMode = false;
         hls.DefaultConfig.backBufferLength = Infinity;
         hls.DefaultConfig.liveBackBufferLength = 90;

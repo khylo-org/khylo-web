@@ -277,12 +277,12 @@ const LibraryCreator: FC<LibraryCreatorProps> = ({ onCreated, onCancel }) => {
                                 setIsBrowserOpen(true);
                             }}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
-                                color: '#fff',
+                                bgcolor: KHYLO_COLORS.action,
+                                color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 fontSize: '0.82rem',
-                                '&:hover': { bgcolor: '#c4692a' }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Browse & Add Location

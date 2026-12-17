@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, type FC, type ReactNode } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from 'react';
 import classNames from 'classnames';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -8,182 +8,128 @@ import { KhyloMediaCard, type KhyloCardVariant } from './KhyloMediaCard';
 import { KhyloSkeleton } from '../ui/KhyloSkeleton';
 import './KhyloContentRail.scss';
 
-export interface KhyloContentRailProps {
+const SKELETONS = [ 0, 1, 2, 3, 4, 5, 6 ];
+
+export interface KhyloRowProps {
     id?: string;
     title: string;
     subtitle?: string;
-    items?: BaseItemDto[];
-    variant?: KhyloCardVariant;
-    isLoading?: boolean;
+    /** "Show all", to the right of the heading */
+    onShowAll?: () => void;
     headerAction?: ReactNode;
-    emptyMessage?: string;
+    variant?: KhyloCardVariant;
     className?: string;
+    children: ReactNode;
+}
+
+/**
+ * A row you can move along: its heading, then whatever it holds. Point at it and a shaded strip with a chevron shows at
+ * each end that has more; Shift and the wheel, a trackpad or a finger move it too. The plain wheel is left to the page.
+ */
+export const KhyloRow: FC<KhyloRowProps> = ({ id, title, subtitle, onShowAll, headerAction, variant = 'poster', className, children }) => {
+    const trackRef = useRef<HTMLDivElement>(null);
+    const [ more, setMore ] = useState({ left: false, right: false });
+
+    const check = useCallback(() => {
+        const el = trackRef.current;
+        if (!el) return;
+        const left = el.scrollLeft > 6;
+        const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 6;
+        setMore(prev => (prev.left === left && prev.right === right ? prev : { left, right }));
+    }, []);
+
+    useEffect(() => {
+        check();
+        const el = trackRef.current;
+        if (!el) return;
+        const observer = new ResizeObserver(check);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [ check, children ]);
+
+    const page = (direction: 1 | -1) => {
+        const el = trackRef.current;
+        const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el?.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: isCalm ? 'auto' : 'smooth' });
+    };
+
+    return (
+        <section id={id} className={classNames('khylo-row', `khylo-row--${variant}`, className)} aria-label={title}>
+            <div className='khylo-row__head'>
+                <h2 className='khylo-row__title'>{title}</h2>
+                {subtitle && <p className='khylo-row__subtitle'>{subtitle}</p>}
+                <span className='khylo-row__space' />
+                {headerAction}
+                {onShowAll && (
+                    <button type='button' className='khylo-row__all' onClick={onShowAll} aria-label={`Show all: ${title}`}>
+                        Show all
+                    </button>
+                )}
+            </div>
+            <div className='khylo-row__view'>
+                <div ref={trackRef} className='khylo-row__track' onScroll={check}>
+                    {children}
+                </div>
+                {more.left && (
+                    <button type='button' tabIndex={-1} className='khylo-row__edge khylo-row__edge--left' onClick={() => page(-1)} aria-label='Back along this row'>
+                        <ChevronLeftIcon />
+                    </button>
+                )}
+                {more.right && (
+                    <button type='button' tabIndex={-1} className='khylo-row__edge khylo-row__edge--right' onClick={() => page(1)} aria-label='Further along this row'>
+                        <ChevronRightIcon />
+                    </button>
+                )}
+            </div>
+        </section>
+    );
+};
+
+export interface KhyloContentRailProps extends Omit<KhyloRowProps, 'children'> {
+    items?: BaseItemDto[];
+    isLoading?: boolean;
+    emptyMessage?: string;
     onItemClick?: (item: BaseItemDto) => void;
     onRemoveFromContinue?: (item: BaseItemDto, mode: 'episode' | 'series') => void;
     showMediaTypeBadge?: boolean;
 }
 
+/** A row of titles. With nothing in it, the row isn't there at all (unless it has something to say about that). */
 export const KhyloContentRail: FC<KhyloContentRailProps> = ({
-    id,
-    title,
-    subtitle,
     items,
-    variant = 'poster',
     isLoading = false,
-    headerAction,
     emptyMessage,
-    className,
     onItemClick,
     onRemoveFromContinue,
-    showMediaTypeBadge
+    showMediaTypeBadge,
+    variant = 'poster',
+    ...row
 }) => {
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const [ canScrollLeft, setCanScrollLeft ] = useState(false);
-    const [ canScrollRight, setCanScrollRight ] = useState(false);
-    const [ isHovered, setIsHovered ] = useState(false);
+    const hasItems = Boolean(items?.length);
+    if (!isLoading && !hasItems && !emptyMessage) return null;
 
-    const checkScroll = () => {
-        const el = scrollRef.current;
-        if (!el) return;
-        setCanScrollLeft(el.scrollLeft > 10);
-        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
-    };
-
-    useEffect(() => {
-        checkScroll();
-        window.addEventListener('resize', checkScroll);
-        return () => window.removeEventListener('resize', checkScroll);
-    }, [items, isLoading]);
-
-    // Desktop mouse wheel horizontal navigation support
-    useEffect(() => {
-        const el = scrollRef.current;
-        if (!el) return;
-
-        const handleWheel = (e: WheelEvent) => {
-            if (e.deltaY !== 0 && !e.shiftKey) {
-                const canScrollRightNow = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-                const canScrollLeftNow = el.scrollLeft > 0;
-                if ((e.deltaY > 0 && canScrollRightNow) || (e.deltaY < 0 && canScrollLeftNow)) {
-                    el.scrollLeft += e.deltaY;
-                    e.preventDefault();
-                }
-            }
-        };
-
-        el.addEventListener('wheel', handleWheel, { passive: false });
-        return () => el.removeEventListener('wheel', handleWheel);
-    }, []);
-
-    const scroll = (direction: 'left' | 'right') => {
-        const el = scrollRef.current;
-        if (!el) return;
-        const scrollAmount = el.clientWidth * 0.75;
-        el.scrollBy({
-            left: direction === 'left' ? -scrollAmount : scrollAmount,
-            behavior: 'smooth'
-        });
-    };
-
-    // If not loading and no items exist: naturally compress/hide section per Spec 99
-    if (!isLoading && (!items || items.length === 0)) {
-        if (!emptyMessage) return null;
-    }
-
-    // Determine skeleton aspect ratio
-    const skeletonRatio = (variant === 'continue' || variant === 'photo') ? '16:9'
-        : variant === 'square' ? '1:1'
-        : variant === 'collection' ? 'wide'
-        : '2:3';
+    const isWide = variant === 'continue' || variant === 'wide' || variant === 'photo' || variant === 'collection';
+    const ratio = isWide ? '16:9' : variant === 'square' ? '1:1' : '2:3';
 
     return (
-        <section
-            id={id}
-            className={classNames('khylo-rail', `khylo-rail--${variant}`, className)}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-            aria-label={title}
-        >
-            {/* Header */}
-            <div className='khylo-rail__header'>
-                <div className='khylo-rail__title-group'>
-                    <h2 className='khylo-rail__title'>{title}</h2>
-                    {subtitle && <p className='khylo-rail__subtitle'>{subtitle}</p>}
+        <KhyloRow variant={variant} {...row}>
+            {isLoading && !hasItems && SKELETONS.map(n => (
+                <div key={n} className='khylo-row__item'>
+                    <KhyloSkeleton variant='card' aspectRatio={ratio} />
                 </div>
-                {headerAction && <div className='khylo-rail__action'>{headerAction}</div>}
-            </div>
-
-            {/* Rail Container */}
-            <div className='khylo-rail__viewport'>
-                {/* Left Arrow (Spec 97) */}
-                {canScrollLeft && (
-                    <button
-                        type='button'
-                        className={classNames('khylo-rail__arrow khylo-rail__arrow--left', {
-                            'khylo-rail__arrow--visible': isHovered
-                        })}
-                        onClick={() => scroll('left')}
-                        aria-label='Scroll left'
-                    >
-                        <ChevronLeftIcon />
-                    </button>
-                )}
-
-                {/* Right Arrow (Spec 97) */}
-                {canScrollRight && (
-                    <button
-                        type='button'
-                        className={classNames('khylo-rail__arrow khylo-rail__arrow--right', {
-                            'khylo-rail__arrow--visible': isHovered
-                        })}
-                        onClick={() => scroll('right')}
-                        aria-label='Scroll right'
-                    >
-                        <ChevronRightIcon />
-                    </button>
-                )}
-
-                {/* Scrollable Items Container */}
-                <div
-                    ref={scrollRef}
-                    className='khylo-rail__track'
-                    onScroll={checkScroll}
-                >
-                    {isLoading ? (
-                        // Skeletons during loading
-                        Array.from({ length: 6 }).map((_, idx) => (
-                            <div key={idx} className='khylo-rail__item-wrapper'>
-                                <KhyloSkeleton
-                                    variant='card'
-                                    aspectRatio={skeletonRatio}
-                                />
-                                <div style={{ marginTop: 10 }}>
-                                    <KhyloSkeleton variant='text' width='80%' />
-                                    <KhyloSkeleton variant='text' width='50%' />
-                                </div>
-                            </div>
-                        ))
-                    ) : items && items.length > 0 ? (
-                        items.map(item => (
-                            <div key={item.Id} className='khylo-rail__item-wrapper'>
-                                <KhyloMediaCard
-                                    item={item}
-                                    variant={variant}
-                                    onItemClick={onItemClick}
-                                    onRemoveFromContinue={onRemoveFromContinue}
-                                    showMediaTypeBadge={showMediaTypeBadge}
-                                />
-                            </div>
-                        ))
-                    ) : (
-                        emptyMessage && (
-                            <div className='khylo-rail__empty'>
-                                {emptyMessage}
-                            </div>
-                        )
-                    )}
+            ))}
+            {items?.map(item => (
+                <div key={item.Id} className='khylo-row__item'>
+                    <KhyloMediaCard
+                        item={item}
+                        variant={variant}
+                        onItemClick={onItemClick}
+                        onRemoveFromContinue={onRemoveFromContinue}
+                        showMediaTypeBadge={showMediaTypeBadge}
+                    />
                 </div>
-            </div>
-        </section>
+            ))}
+            {!isLoading && !hasItems && <p className='khylo-row__empty'>{emptyMessage}</p>}
+        </KhyloRow>
     );
 };

@@ -37,11 +37,11 @@ function forceRefresh(loading) {
 }
 
 KhyloCheckboxPrototype.attachedCallback = function () {
-    if (this.getAttribute('data-embycheckbox') === 'true') {
+    if (this.getAttribute('data-khylocheckbox') === 'true') {
         return;
     }
 
-    this.setAttribute('data-embycheckbox', 'true');
+    this.setAttribute('data-khylocheckbox', 'true');
 
     this.classList.add('khylo-checkbox');
 

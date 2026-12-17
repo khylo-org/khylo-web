@@ -1,399 +1,193 @@
-/* Khylo Floating Top Bar & Liquid Glass Utility Area (Specs 24–32, 109, 110) */
+@use '../ui/tokens' as *;
 
 .khylo-topbar {
-    height: 68px;
-    // Floats over the page: clear with a soft shade at the top, so artwork runs underneath
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.32) 60%, transparent 100%);
-    border-bottom: 1px solid transparent;
-    margin-bottom: -68px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 32px;
+    --khylo-bar-solid: 1;
     position: sticky;
     top: 0;
     z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: $topbar;
+    margin-bottom: -$topbar;
+    padding: 0 $side 0 20px;
     box-sizing: border-box;
-    transition: background-color 240ms ease, border-color 240ms ease, backdrop-filter 240ms ease;
+    background: rgba(11, 12, 14, calc(0.96 * var(--khylo-bar-solid)));
+    border-bottom: 1px solid rgba(255, 255, 255, calc(0.07 * var(--khylo-bar-solid)));
 
-    // Once the page scrolls, a dark frosted bar keeps it readable over anything
-    &--scrolled {
-        background: rgba(9, 10, 11, 0.82);
-        backdrop-filter: blur(24px) saturate(120%);
-        -webkit-backdrop-filter: blur(24px) saturate(120%);
-        border-bottom-color: rgba(255, 255, 255, 0.05);
+    // Over artwork: a soft shade, so the buttons read on any picture
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -32px;
+        z-index: -1;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%);
+        opacity: calc(1 - var(--khylo-bar-solid));
+        pointer-events: none;
     }
 
-    &__search-container {
-        flex: 1;
-        min-width: 0; // lets the search box shrink on narrow screens
-        max-width: 580px;
-        margin-right: auto;
-    }
-
-    &__search-trigger {
-        width: 100%;
-        height: 44px;
-        background-color: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 999px;
+    &__steps {
         display: flex;
-        align-items: center;
-        padding: 0 18px;
-        gap: 12px;
-        color: rgba(255, 255, 255, 0.72);
-        cursor: pointer;
-        outline: none;
-        transition: all 160ms ease;
-
-        &:hover {
-            border-color: rgba(255, 255, 255, 0.4);
-            background-color: rgba(255, 255, 255, 0.06);
-            color: #F4F1EC;
-        }
-
-        &:focus-visible {
-            border-color: #FFFFFF;
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
-        }
+        gap: 2px;
     }
 
-    &__search-icon {
-        color: rgba(255, 255, 255, 0.72);
-        font-size: 1.25rem !important;
-    }
-
-    &__search-placeholder {
+    &__space {
         flex: 1;
-        text-align: left;
-        font-family: inherit;
-        font-size: 0.9rem;
-        color: rgba(255, 255, 255, 0.62);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
-    &__search-kbd {
-        font-family: inherit;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #858079;
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        padding: 2px 8px;
-        border-radius: 999px;
-    }
-
-    &__actions {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 999px;
-    }
-
-    &__action-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: transparent;
-        border: 1px solid transparent;
-        color: rgba(255, 255, 255, 0.86);
+    &__btn {
+        @include reset-button;
+        position: relative;
+        flex: none;
         display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
-        transition: all 150ms ease;
-        position: relative;
-
-        &:hover {
-            background: #FFFFFF;
-            color: #0B0B0C;
-        }
-
-        &--active {
-            background: rgba(255, 255, 255, 0.16);
-            color: #FFFFFF;
-        }
-
-        &:focus-visible {
-            outline: 2px solid #D97732;
-            outline-offset: 2px;
-        }
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        color: $text;
+        transition: background-color $fast ease;
 
         svg {
-            font-size: 1.25rem;
+            font-size: 20px;
         }
+
+        &:hover,
+        &--open {
+            background: $pressed;
+        }
+
+        &:disabled {
+            color: rgba(255, 255, 255, 0.28);
+            background: none;
+            cursor: default;
+        }
+
+        @include focus-ring;
     }
 
-    &__notif-wrapper {
-        position: relative;
-    }
-
-    &__notif-dot {
+    &__dot {
         position: absolute;
         top: 8px;
         right: 8px;
-        width: 7px;
-        height: 7px;
+        width: 8px;
+        height: 8px;
         border-radius: 50%;
-        background-color: #D97732;
-        border: 1.5px solid #090A0B;
+        background: $orange;
     }
 
-    &__profile-wrapper {
-        position: relative;
-    }
-
-    /* Compact Avatar Button (Spec 29) */
-    &__avatar-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        padding: 0;
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        cursor: pointer;
-        transition: all 150ms ease;
+    &__search {
+        @include reset-button;
+        flex: 0 1 276px;
         display: flex;
         align-items: center;
-        justify-content: center;
-        outline: none;
-
-        &:hover {
-            border-color: rgba(255, 255, 255, 0.25);
-            transform: scale(1.04);
-        }
-
-        &--active {
-            border-color: #D97732;
-            box-shadow: 0 0 0 2px rgba(217, 119, 50, 0.3);
-        }
-
-        &:focus-visible {
-            outline: 2px solid #D97732;
-            outline-offset: 2px;
-        }
-    }
-
-    &__avatar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* Floating Liquid-Glass Profile Dropdown Menu (Specs 29, 32) */
-    &__dropdown {
-        position: absolute;
-        top: calc(100% + 12px);
-        right: 0;
-        width: 260px;
-        background: rgba(18, 19, 20, 0.88);
-        backdrop-filter: blur(28px) saturate(120%);
-        -webkit-backdrop-filter: blur(28px) saturate(120%);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
-        padding: 8px;
-        display: flex;
-        flex-direction: column;
-        z-index: 1100;
-        box-sizing: border-box;
-        animation: khyloNotifFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    &__dropdown-user-info {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 14px;
-    }
-
-    &__dropdown-user-text {
-        flex: 1;
-        min-width: 0;
-    }
-
-    &__dropdown-name {
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: #F4F1EC;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        line-height: 1.2;
-    }
-
-    &__dropdown-sub {
-        font-size: 0.75rem;
-        color: #858079;
-        margin-top: 2px;
-    }
-
-    &__dropdown-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.06);
-        margin: 6px 0;
-    }
-
-    &__dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 14px;
-        border-radius: 8px;
-        background: transparent;
-        border: none;
-        color: #B4AEA7;
-        font-size: 0.85rem;
-        font-weight: 500;
-        cursor: pointer;
-        text-align: left;
-        width: 100%;
-        box-sizing: border-box;
-        transition: all 140ms ease;
-
-        svg {
-            font-size: 1.15rem;
-            color: #858079;
-            transition: color 140ms ease;
-        }
-
-        &:hover {
-            background: rgba(255, 255, 255, 0.06);
-            color: #F4F1EC;
-
-            svg {
-                color: #D97732;
-            }
-        }
-
-        &--logout {
-            &:hover {
-                background: rgba(229, 72, 77, 0.08);
-                color: #E5484D;
-
-                svg {
-                    color: #E5484D;
-                }
-            }
-        }
-    }
-}
-
-// Phones: tighter bar, and the search box gives way to the action buttons
-@media (max-width: 768px) {
-    .khylo-topbar {
-        padding: 0 16px;
-        gap: 12px;
-
-        &__search-kbd {
-            display: none;
-        }
-
-        &__actions {
-            flex-shrink: 0;
-            gap: 4px;
-        }
-    }
-}
-
-// Khylo Windows app (direction B): a slim title bar with the logo, text tabs, a search field, the account buttons and
-// the window buttons, over the window colour
-.khylo-topbar--desktop {
-    height: 64px;
-    margin-bottom: -64px;
-    padding: 0 150px 0 28px;
-    gap: 28px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 100%);
-    user-select: none;
-
-    .khylo-topbar__brand {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        flex: 0 0 auto;
-        padding: 4px 6px 4px 2px;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: #fff;
-        cursor: pointer;
-
-        &:focus-visible {
-            outline: 2px solid #fff;
-        }
-    }
-
-    .khylo-topbar__brand-icon {
-        width: 24px;
-        height: 24px;
-        object-fit: contain;
-    }
-
-    .khylo-topbar__brand-name {
-        font-weight: 800;
-        font-size: 1rem;
-        letter-spacing: 0.03em;
-    }
-
-    .khylo-topbar__spacer {
-        flex: 1;
-    }
-
-    .khylo-topbar__search-field {
-        flex: 0 1 300px;
-        min-width: 160px;
+        gap: 10px;
+        min-width: 38px;
         height: 36px;
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.08);
-        color: #9ea3ab;
-        font: inherit;
-        font-size: 0.82rem;
-        cursor: text;
-        transition: background-color 160ms ease, border-color 160ms ease;
+        margin-right: 6px;
+        padding: 0 8px 0 14px;
+        box-sizing: border-box;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(20, 21, 24, 0.55);
+        font-size: 13px;
+        color: #c6c9ce;
+        text-align: left;
+        transition: background-color $fast ease, border-color $fast ease;
 
         svg {
-            font-size: 1.05rem;
+            flex: none;
+            font-size: 18px;
         }
 
         span {
             flex: 1;
-            text-align: left;
+            min-width: 0;
             white-space: nowrap;
             overflow: hidden;
-            text-overflow: ellipsis;
         }
 
         kbd {
-            font: inherit;
-            font-size: 0.7rem;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 4px;
-            padding: 0 5px;
+            flex: none;
+            padding: 2px 7px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            font-family: inherit;
+            font-size: 11px;
+            color: $dim;
         }
 
         &:hover {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(44, 45, 50, 0.7);
+        }
+
+        @include focus-ring;
+    }
+
+    &__pop {
+        position: relative;
+        flex: none;
+    }
+
+    &__person {
+        @include reset-button;
+        display: flex;
+        padding: 3px;
+        border-radius: 50%;
+
+        @include focus-ring;
+    }
+
+    &__menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+    }
+
+    // The old wrapped Windows app draws its own window buttons in the corner
+    &--windowed {
+        padding-right: 150px;
+    }
+}
+
+@media (max-width: 1100px) {
+    .khylo-topbar {
+        padding: 0 $side-narrow 0 16px;
+
+        // Icon only when there's no room for the words
+        &__search {
+            flex: none;
+            width: 38px;
+            height: 38px;
+            margin-right: 0;
+            padding: 0;
+            justify-content: center;
+            border-color: transparent;
+            background: none;
+            color: $text;
+
+            svg {
+                font-size: 20px;
+            }
+
+            span,
+            kbd {
+                display: none;
+            }
         }
     }
+}
 
-    .khylo-topbar__actions {
-        flex: 0 0 auto;
-        padding: 0;
-        border: 0;
-        background: transparent;
-    }
+@media (max-width: 768px) {
+    .khylo-topbar {
+        gap: 4px;
+        padding: 0 10px 0 8px;
 
-    &.khylo-topbar--scrolled {
-        background: rgba(9, 10, 11, 0.72);
+        &__btn,
+        &__search {
+            width: 44px;
+            height: 44px;
+        }
     }
 }

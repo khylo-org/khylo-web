@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
@@ -10,6 +8,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import qrcode from 'qrcode-generator';
 
 import { ServerConnections } from 'lib/khylo-apiclient';
+import { KhyloButton } from '../ui/KhyloButton';
+import '../ui/spinner.scss';
 
 interface SignInCode {
     Code: string;
@@ -127,27 +127,26 @@ export const KhyloSignInAnotherDevice: FC<{ open: boolean; onClose: () => void }
             onClose={handleClose}
             maxWidth='xs'
             fullWidth
-            slotProps={{ paper: { sx: { bgcolor: '#141418', color: '#FAF8F5', borderRadius: '18px', border: '1px solid rgba(255,255,255,0.08)', backgroundImage: 'none' } } }}
         >
             <Box sx={{ position: 'relative', px: { xs: 3, sm: 4 }, pt: 4, pb: 3.5, textAlign: 'center' }}>
-                <IconButton aria-label='Close' onClick={handleClose} sx={{ position: 'absolute', top: 10, right: 10, color: 'rgba(250,248,245,0.5)' }}>
+                <IconButton aria-label='Close' onClick={handleClose} sx={{ position: 'absolute', top: 10, right: 10, color: '#a4a8ae' }}>
                     <CloseIcon fontSize='small' />
                 </IconButton>
-                <Typography variant='h6' sx={{ fontWeight: 600, mb: 0.5 }}>Sign in another device</Typography>
+                <Typography component='h2' sx={{ fontSize: 22, fontWeight: 600, mb: 0.5 }}>Sign in another device</Typography>
 
                 {stage.kind === 'loading' && (
-                    <Box sx={{ py: 10 }}><CircularProgress size={28} /></Box>
+                    <Box sx={{ py: 10 }}><span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' /></Box>
                 )}
 
                 {stage.kind === 'showing' && (
                     <>
-                        <Typography sx={{ color: 'rgba(250,248,245,0.65)', fontSize: '0.92rem', mb: 2.5 }}>
+                        <Typography sx={{ color: '#a4a8ae', fontSize: 14, mb: 2.5 }}>
                             Scan with the Khylo app on your phone: tap Scan to Sign In.
                         </Typography>
-                        <Box sx={{ mx: 'auto', width: 260, maxWidth: '100%', bgcolor: '#fff', borderRadius: '14px', p: 1.5 }}>
+                        <Box sx={{ mx: 'auto', width: 260, maxWidth: '100%', bgcolor: '#fff', borderRadius: '10px', p: 1.5 }}>
                             <QrCode value={stage.code.QrUrl} />
                         </Box>
-                        <Typography sx={{ mt: 2, color: 'rgba(250,248,245,0.45)', fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums' }}>
+                        <Typography sx={{ mt: 2, color: '#7c8087', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
                             {`Works for ${formatRemaining(remaining)}`}
                         </Typography>
                     </>
@@ -155,21 +154,21 @@ export const KhyloSignInAnotherDevice: FC<{ open: boolean; onClose: () => void }
 
                 {stage.kind === 'used' && (
                     <Box sx={{ py: 6 }}>
-                        <CheckCircleRounded sx={{ fontSize: 56, color: '#34D399', mb: 1.5 }} />
-                        <Typography sx={{ fontSize: '1.05rem', fontWeight: 600 }}>{`Signed in on ${stage.deviceName}`}</Typography>
-                        <Button onClick={handleClose} variant='text' sx={{ mt: 3, textTransform: 'none', color: 'rgba(250,248,245,0.7)' }}>Done</Button>
+                        <CheckCircleRounded sx={{ fontSize: 56, color: '#8fd19e', mb: 1.5 }} />
+                        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{`Signed in on ${stage.deviceName}`}</Typography>
+                        <KhyloButton onClick={handleClose} style={{ marginTop: 24 }}>Done</KhyloButton>
                     </Box>
                 )}
 
                 {(stage.kind === 'expired' || stage.kind === 'error') && (
                     <Box sx={{ py: 6 }}>
-                        <Typography sx={{ fontSize: '1rem', fontWeight: 600, mb: 0.5 }}>
+                        <Typography sx={{ fontSize: 16, fontWeight: 600, mb: 0.5 }}>
                             {stage.kind === 'expired' ? 'This code ran out' : 'Couldn’t make a code'}
                         </Typography>
-                        <Typography sx={{ color: 'rgba(250,248,245,0.6)', fontSize: '0.9rem', mb: 3 }}>
+                        <Typography sx={{ color: '#a4a8ae', fontSize: 14, mb: 3 }}>
                             {stage.kind === 'expired' ? 'Codes work for 5 minutes, once.' : 'Check your connection and try again.'}
                         </Typography>
-                        <Button onClick={newCode} variant='contained' sx={{ textTransform: 'none', fontWeight: 600 }}>New code</Button>
+                        <KhyloButton variant='primary' onClick={newCode}>New code</KhyloButton>
                     </Box>
                 )}
             </Box>

@@ -5,15 +5,15 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: linear-gradient(145deg, #1d1e20 0%, #141516 100%);
-    color: #d97732;
+    background: #202124;
+    color: #d3d6db;
 
     &--sm {
         width: 56px;
         height: 36px;
-        border-radius: 8px;
+        border-radius: 6px;
 
         svg {
             font-size: 1.2rem;
@@ -23,7 +23,7 @@
     &--lg {
         width: 132px;
         height: 76px;
-        border-radius: 14px;
+        border-radius: 8px;
 
         svg {
             font-size: 2.3rem;
@@ -33,7 +33,7 @@
     // Official logos keep their real colors on a light tile (they're designed for light backgrounds,
     // and logos like ABC's lose their lettering when recolored)
     &--logo {
-        background: #f4f1ec;
+        background: #E8E9EB;
         border-color: rgba(255, 255, 255, 0.5);
 
         img {
@@ -45,7 +45,7 @@
 
     // White and light logos are made for a dark screen and disappear on the light tile, so they get a dark one
     &--logo-dark {
-        background: linear-gradient(145deg, #2c2e33 0%, #1a1b1d 100%);
+        background: #242528;
         border-color: rgba(255, 255, 255, 0.14);
     }
 
@@ -57,7 +57,7 @@
 
     &__wordmark {
         padding: 0 6px;
-        color: #f4f1ec;
+        color: #E8E9EB;
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.02em;
@@ -70,7 +70,7 @@
     }
 
     &__era {
-        color: #f4f1ec;
+        color: #E8E9EB;
         font-size: 1rem;
         font-weight: 800;
         letter-spacing: -0.02em;

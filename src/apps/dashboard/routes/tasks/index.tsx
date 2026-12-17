@@ -149,12 +149,12 @@ const TaskItem: FC<TaskItemProps> = ({ task, onStart, onStop, isBusy }) => {
                             startIcon={<PlayArrowIcon />}
                             onClick={() => onStart(task.Id, task.Name)}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
-                                color: '#FFFFFF',
+                                bgcolor: KHYLO_COLORS.action,
+                                color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 fontSize: '0.8rem',
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             {isBusy ? 'Starting…' : 'Execute Now'}

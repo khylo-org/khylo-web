@@ -8,7 +8,6 @@ import { SortOrder } from '@khylo/sdk/lib/generated-client/models/sort-order';
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
 import { getLibraryApi } from '@khylo/sdk/lib/utils/api/library-api';
 import Box from '@mui/material/Box';
-import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
@@ -18,6 +17,7 @@ import PauseRounded from '@mui/icons-material/PauseRounded';
 import SlideshowRounded from '@mui/icons-material/SlideshowRounded';
 
 import Page from 'components/Page';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import { useApi } from 'hooks/useApi';
 
 const SLIDE_SECONDS = 5;
@@ -183,36 +183,25 @@ export const KhyloPhotoLibrary: FC = () => {
 
     return (
         <Page id='khyloPhotoLibrary' className='mainAnimatedPage libraryPage' title={title}>
-            <Box sx={{ position: 'relative', zIndex: 1, px: { xs: 2, sm: 4 }, pt: { xs: 9, sm: 11 }, pb: 6 }}>
+            <Box sx={{ position: 'relative', px: { xs: '16px', md: '28px', lg: '48px' }, pt: '6px', pb: 6 }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, mb: 2.5, flexWrap: 'wrap' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography component='h1' sx={{ fontSize: { xs: '1.35rem', sm: '1.6rem' }, fontWeight: 700, color: '#FAF8F5', letterSpacing: '-0.01em' }}>{title}</Typography>
+                        <Typography component='h1' sx={{ fontSize: { xs: 26, md: 30 }, fontWeight: 600, lineHeight: 1.2, color: '#f4f5f7', letterSpacing: '-0.6px' }}>{title}</Typography>
                         {!isPending && (
-                            <Typography sx={{ fontSize: '0.85rem', color: 'rgba(250,248,245,0.55)' }}>
+                            <Typography sx={{ mt: '4px', fontSize: 14, color: '#a4a8ae' }}>
                                 {list.length === 1 ? '1 photo' : `${list.length.toLocaleString()} photos`}
                             </Typography>
                         )}
                     </Box>
                     {list.length > 1 && (
-                        <Box
-                            component='button'
-                            type='button'
-                            onClick={() => open(0, true)}
-                            sx={{
-                                display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '999px', cursor: 'pointer',
-                                border: '1px solid rgba(255,255,255,0.12)', bgcolor: 'rgba(255,255,255,0.06)', color: '#FAF8F5', font: 'inherit', fontSize: '0.88rem', fontWeight: 600,
-                                transition: 'background-color 150ms ease', '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' }
-                            }}
-                        >
-                            <SlideshowRounded sx={{ fontSize: 18 }} /> Slideshow
-                        </Box>
+                        <KhyloButton variant='primary' icon={<SlideshowRounded />} onClick={() => open(0, true)}>Slideshow</KhyloButton>
                     )}
                 </Box>
 
-                {isPending && <Box sx={{ py: 10, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Box>}
+                {isPending && <Box sx={{ py: 10, display: 'flex', justifyContent: 'center' }}><span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' /></Box>}
 
                 {!isPending && list.length === 0 && (
-                    <Typography sx={{ py: 10, textAlign: 'center', color: 'rgba(250,248,245,0.55)' }}>
+                    <Typography sx={{ py: 10, textAlign: 'center', color: '#a4a8ae' }}>
                         No photos here yet. Add pictures to this library&apos;s folder and they&apos;ll show up after the next scan.
                     </Typography>
                 )}
@@ -227,7 +216,7 @@ export const KhyloPhotoLibrary: FC = () => {
                             onClick={() => open(index)}
                             sx={{
                                 p: 0, border: 'none', cursor: 'pointer', aspectRatio: '1 / 1', overflow: 'hidden', borderRadius: { xs: '2px', sm: '6px' },
-                                bgcolor: '#1C1C22', display: 'block',
+                                bgcolor: '#17181b', display: 'block',
                                 '& img': { transition: 'transform 220ms ease' },
                                 '&:hover img, &:focus-visible img': { transform: 'scale(1.04)' },
                                 '&:focus-visible': { outline: '2px solid #D97732', outlineOffset: 2 }

@@ -234,7 +234,7 @@ export const KhyloNetworkShareDialog: FC<Props> = ({ open, access, canConnect, w
                             variant='contained'
                             disabled={busy}
                             startIcon={busy ? <CircularProgress size={14} color='inherit' /> : undefined}
-                            sx={{ bgcolor: KHYLO_COLORS.accent, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                            sx={{ bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                         >
                             {busy ? 'Connecting…' : 'Connect'}
                         </Button>

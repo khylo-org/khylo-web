@@ -160,7 +160,7 @@ export const KhyloHandoff: FC = () => {
         <div className='khylo-handoff' ref={wrapperRef}>
             <button
                 type='button'
-                className='khylo-topbar__action-btn'
+                className='khylo-topbar__btn'
                 title='Handoff to another device'
                 aria-label='Handoff to another device'
                 aria-expanded={isOpen}

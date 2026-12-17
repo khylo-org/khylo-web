@@ -4,6 +4,7 @@ import qrcode from 'qrcode-generator';
 import type { ApiClient } from 'khylo-apiclient';
 import type { AuthenticationResult } from '@khylo/sdk/lib/generated-client/models/authentication-result';
 
+import '../ui/spinner.scss';
 import './KhyloCodeSignIn.scss';
 
 interface CodeRequest {
@@ -112,7 +113,7 @@ export const KhyloCodeSignIn: FC<KhyloCodeSignInProps> = ({ apiClient, onSignedI
         >
             <div className='khylo-codesignin__card'>
                 {!inline && <button type='button' className='khylo-codesignin__close' onClick={onClose} aria-label='Close'>✕</button>}
-                <h2 id='khylo-codesignin-title' className='khylo-codesignin__title'>{inline ? 'Or sign in with your phone' : 'Sign in with a code'}</h2>
+                <h2 id='khylo-codesignin-title' className='khylo-codesignin__title'>{inline ? 'Or use a code' : 'Sign in with a code'}</h2>
                 <p className='khylo-codesignin__lead'>
                     On a phone or computer that&apos;s already signed in, open <strong>Add a device</strong> from your profile menu and enter this code.
                 </p>
@@ -128,14 +129,14 @@ export const KhyloCodeSignIn: FC<KhyloCodeSignInProps> = ({ apiClient, onSignedI
                             ))}
                         </div>
 
-                        <div className='khylo-codesignin__divider'><span>or scan with your phone</span></div>
+                        <p className='khylo-codesignin__divider'>Or scan this with your phone:</p>
 
                         <div className='khylo-codesignin__qr-wrap'>
                             {pending ? <QrCode value={getApproveUrl(apiClient, pending.code)} /> : <div className='khylo-codesignin__qr khylo-codesignin__qr--empty' />}
                         </div>
 
                         <p className='khylo-codesignin__hint'>
-                            <span className='khylo-codesignin__pulse' aria-hidden='true' />
+                            <span className='khylo-spinner' aria-hidden='true' />
                             Waiting for approval. This screen signs in by itself.
                         </p>
                     </>

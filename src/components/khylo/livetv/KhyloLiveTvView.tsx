@@ -1,26 +1,26 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
-import LiveTvOutlinedIcon from '@mui/icons-material/LiveTvOutlined';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import SearchIcon from '@mui/icons-material/Search';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import GridViewIcon from '@mui/icons-material/GridView';
 
 import { useApi } from 'hooks/useApi';
 import { playMediaItem } from '../media/mediaUtils';
 import { KhyloButton } from '../ui/KhyloButton';
-import { KhyloLiveTvHero } from './KhyloLiveTvHero';
+import { KhyloSegment } from '../ui/KhyloSegment';
+import { GuidePager, KhyloGuideGrid, guideEnd, guideStart, type GuideRow } from '../live/KhyloGuideGrid';
+import { KhyloGuideHero } from './KhyloGuideHero';
 import { GUIDE_PAGE_SIZE, loadGuideSession, saveGuideSession } from './guideSession';
 import { logoToneFor, type LogoTone } from './logoTone';
 import { KhyloMultiView } from './KhyloMultiView';
-import { KhyloProgramDrawer } from './KhyloProgramDrawer';
+import { KhyloProgramSheet } from './KhyloProgramSheet';
 import { KhyloRecordings, RECORDINGS_QUERY_KEY } from './KhyloRecordings';
 import {
     LIVE_TV_CATEGORIES,
-    formatClock,
     getChannelLogoUrl,
     getChannels,
     getProgramSubtitle,
@@ -33,15 +33,7 @@ import '../live/KhyloLiveGuide.scss';
 import '../live/KhyloChannelEmblem.scss';
 import './KhyloLiveTvView.scss';
 
-const GUIDE_HOURS = 6;
-const SLOT_MINUTES = 30;
-const PX_PER_MINUTE = 6;
-const MINUTE_MS = 60_000;
-
-const floorToSlot = (time: number) => {
-    const slotMs = SLOT_MINUTES * MINUTE_MS;
-    return Math.floor(time / slotMs) * slotMs;
-};
+const REFRESH_MS = 5 * 60_000;
 
 /** A channel's logo on the same tile as Live Channels' network logos, or its initials. */
 const ChannelLogo: FC<{ channel: BaseItemDto }> = ({ channel }) => {
@@ -65,62 +57,25 @@ const ChannelLogo: FC<{ channel: BaseItemDto }> = ({ channel }) => {
     );
 };
 
-interface GuideProgramProps {
-    program: BaseItemDto;
-    now: number;
-    windowStartMs: number;
-    windowEndMs: number;
-    isFocused: boolean;
-    onClick: () => void;
-    onFocus: () => void;
-}
-
-/** One program in the guide grid, placed on the timeline. */
-const GuideProgram: FC<GuideProgramProps> = ({ program, now, windowStartMs, windowEndMs, isFocused, onClick, onFocus }) => {
-    const startMs = Date.parse(program.StartDate ?? '');
-    const endMs = Date.parse(program.EndDate ?? '');
-    const start = Math.max(startMs, windowStartMs);
-    const end = Math.min(endMs, windowEndMs);
-    if (end <= start || Number.isNaN(end - start)) return null;
-
-    const onNow = isAiring(program, now);
-    const subtitle = getProgramSubtitle(program);
-    const startLabel = formatClock(program.StartDate);
-    const heading = subtitle ? `${program.Name ?? ''} — ${subtitle}` : program.Name ?? '';
-    const isRecording = Boolean(program.TimerId || program.SeriesTimerId);
-
-    return (
-        <button
-            type='button'
-            className={classNames('khylo-live__program', { 'khylo-live__program--now': onNow, 'khylo-live__program--focused': isFocused })}
-            style={{ left: ((start - windowStartMs) / MINUTE_MS) * PX_PER_MINUTE, width: ((end - start) / MINUTE_MS) * PX_PER_MINUTE }}
-            onClick={onClick}
-            onFocus={onFocus}
-            title={`${heading}\n${startLabel} – ${formatClock(program.EndDate)}`}
-        >
-            <span className='khylo-live__program-title'>
-                {onNow && <PlayArrowIcon className='khylo-live__program-play' />}
-                {isRecording && <FiberManualRecordIcon className='khylo-livetv__program-rec' />}
-                {program.Name}
-            </span>
-            <span className='khylo-live__program-sub'>{subtitle ? `${startLabel} · ${subtitle}` : startLabel}</span>
-            {onNow && <span className='khylo-live__program-progress' style={{ width: `${((now - startMs) / (endMs - startMs)) * 100}%` }} />}
-        </button>
-    );
-};
+const VIEWS: { id: 'guide' | 'recordings'; label: string }[] = [
+    { id: 'guide', label: 'Guide' },
+    { id: 'recordings', label: 'Recordings' }
+];
 
 const ADMIN_SETUP_TEXT = 'Add your IPTV playlist or an HDHomeRun tuner in the admin dashboard to start watching live TV.';
-const VIEWER_SETUP_TEXT = 'Ask the server\'s administrator to add an IPTV service or tuner.';
+const VIEWER_SETUP_TEXT = 'Ask the server’s administrator to add an IPTV service or tuner.';
 
 /** Shown when the server has no channels at all. */
-const LiveTvNotSetUp: FC<{ isAdmin: boolean }> = ({ isAdmin }) => (
-    <div className='khylo-live khylo-live--empty'>
-        <LiveTvOutlinedIcon className='khylo-live__empty-icon' />
-        <h1 className='khylo-live__empty-title'>Live TV isn&apos;t set up yet</h1>
-        <p className='khylo-live__empty-text'>{isAdmin ? ADMIN_SETUP_TEXT : VIEWER_SETUP_TEXT}</p>
-        {isAdmin && <Link to='/dashboard/livetv' className='khylo-livetv__setup-link'>Set up Live TV</Link>}
-    </div>
-);
+const LiveTvNotSetUp: FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
+    const navigate = useNavigate();
+    return (
+        <div className='khylo-tv khylo-tv--empty'>
+            <h1>Live TV isn’t set up yet</h1>
+            <p>{isAdmin ? ADMIN_SETUP_TEXT : VIEWER_SETUP_TEXT}</p>
+            {isAdmin && <KhyloButton variant='primary' onClick={() => navigate('/dashboard/livetv')}>Set up Live TV</KhyloButton>}
+        </div>
+    );
+};
 
 export const KhyloLiveTvView: FC = () => {
     const { api, user } = useApi();
@@ -137,8 +92,10 @@ export const KhyloLiveTvView: FC = () => {
     const gridRef = useRef<HTMLDivElement>(null);
     const pendingScroll = useRef(restored.current?.scrollTop ?? 0);
     const lastFilter = useRef(`${restored.current?.category ?? 'all'}|${restored.current?.search ?? ''}`);
-    const [ focusedProgram, setFocusedProgram ] = useState<BaseItemDto | null>(null);
-    const [ drawerProgram, setDrawerProgram ] = useState<BaseItemDto | null>(null);
+    const [ pointedProgramId, setPointedProgramId ] = useState<string | undefined>();
+    const [ sheetProgram, setSheetProgram ] = useState<BaseItemDto | null>(null);
+    const [ offset, setOffset ] = useState(0);
+    const [ menu, setMenu ] = useState<{ channel: BaseItemDto; x: number; y: number } | null>(null);
     const [ isMultiViewOpen, setIsMultiViewOpen ] = useState(false);
     const [ multiViewChannels, setMultiViewChannels ] = useState<BaseItemDto[]>([]);
     const canRecord = Boolean(user?.Policy?.EnableLiveTvManagement);
@@ -162,8 +119,8 @@ export const KhyloLiveTvView: FC = () => {
         saveGuideSession(user?.Id, { view, category, search, visibleCount, selectedId });
     }, [ user?.Id, view, category, search, visibleCount, selectedId ]);
 
-    const windowStartMs = floorToSlot(now);
-    const windowEndMs = windowStartMs + GUIDE_HOURS * 60 * MINUTE_MS;
+    const windowStartMs = guideStart(now, offset);
+    const windowEndMs = guideEnd(windowStartMs);
 
     // Typing pauses briefly before searching, so each keystroke doesn't hit the server
     const [ searchTerm, setSearchTerm ] = useState('');
@@ -172,7 +129,7 @@ export const KhyloLiveTvView: FC = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data: channelPage, isLoading: isChannelsLoading } = useQuery({
+    const { data: channelPage, isLoading: isChannelsLoading, isError, refetch } = useQuery({
         queryKey: [ 'KhyloLiveTvChannels', user?.Id, category, searchTerm, visibleCount ],
         queryFn: () => getChannels(api!, user!.Id!, category, visibleCount, searchTerm),
         enabled: Boolean(api && user?.Id),
@@ -199,7 +156,8 @@ export const KhyloLiveTvView: FC = () => {
         queryFn: () => getPrograms(api!, user!.Id!, pageIds, new Date(windowStartMs), new Date(windowEndMs)),
         enabled: Boolean(api && user?.Id && pageIds.length),
         staleTime: 60_000,
-        refetchInterval: 5 * 60_000
+        refetchInterval: REFRESH_MS,
+        placeholderData: keepPreviousData
     });
 
     const programsByChannel = useMemo(() => {
@@ -217,32 +175,52 @@ export const KhyloLiveTvView: FC = () => {
         [ pageChannels, selectedId ]
     );
     const selectedPrograms = programsByChannel.get(selected?.Id ?? '') ?? [];
-    const selectedCurrent = selectedPrograms.find(p => isAiring(p, now));
-    const isFocusedUpcoming = Boolean(focusedProgram && focusedProgram.ChannelId === selected?.Id && Date.parse(focusedProgram.StartDate ?? '') > now);
-    const heroProgram = isFocusedUpcoming ? focusedProgram! : selectedCurrent;
-    const heroNext = selectedCurrent ? selectedPrograms[selectedPrograms.indexOf(selectedCurrent) + 1] : undefined;
+    const heroProgram = selectedPrograms.find(p => p.Id === pointedProgramId) ?? selectedPrograms.find(p => isAiring(p, now));
 
-    const watch = useCallback((channel: BaseItemDto) => playMediaItem(channel), []);
+    const rows = useMemo<GuideRow[]>(() => pageChannels.map(channel => ({
+        id: channel.Id!,
+        number: channel.ChannelNumber ?? channel.Number ?? '',
+        name: channel.Name ?? '',
+        logo: <ChannelLogo channel={channel} />,
+        isFavorite: Boolean(channel.UserData?.IsFavorite),
+        programs: (programsByChannel.get(channel.Id!) ?? []).map(p => ({
+            key: p.Id!,
+            startMs: Date.parse(p.StartDate ?? ''),
+            endMs: Date.parse(p.EndDate ?? ''),
+            title: p.Name ?? '',
+            detail: getProgramSubtitle(p),
+            isRecording: Boolean(p.TimerId || p.SeriesTimerId),
+            isNew: Boolean(p.IsPremiere)
+        }))
+    })), [ pageChannels, programsByChannel ]);
 
-    const selectChannel = (channelId: string) => {
-        if (channelId !== selected?.Id) setFocusedProgram(null);
-        setSelectedId(channelId);
+    const watch = useCallback((channel?: BaseItemDto) => {
+        if (channel) playMediaItem(channel);
+    }, []);
+    const channelById = (id: string) => pageChannels.find(c => c.Id === id);
+
+    const pointTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const point = (channelId: string, programId?: string) => {
+        clearTimeout(pointTimer.current);
+        pointTimer.current = setTimeout(() => {
+            setSelectedId(channelId);
+            setPointedProgramId(programId);
+        }, 120);
     };
+    useEffect(() => () => clearTimeout(pointTimer.current), []);
 
-    const onProgramClick = (channel: BaseItemDto, program: BaseItemDto) => {
-        if (isAiring(program, now)) {
-            watch(channel);
-            return;
-        }
-        setSelectedId(channel.Id ?? null);
-        setFocusedProgram(program);
-        setDrawerProgram(program);
+    // A show's options: watch it, record it. With nothing to choose between, it just starts.
+    const openProgram = (channelId: string, programId: string) => {
+        const program = programsByChannel.get(channelId)?.find(p => p.Id === programId);
+        if (!program) return;
+        if (isAiring(program, now) && !canRecord) watch(channelById(channelId));
+        else setSheetProgram(program);
     };
 
     const refreshAfterRecording = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['KhyloLiveTvPrograms'] });
         void queryClient.invalidateQueries({ queryKey: [RECORDINGS_QUERY_KEY] });
-        setDrawerProgram(null);
+        setSheetProgram(null);
     }, [queryClient]);
 
     // Multi View starts with the highlighted channel; closing it stops every stream
@@ -261,177 +239,137 @@ export const KhyloLiveTvView: FC = () => {
         await queryClient.invalidateQueries({ queryKey: ['KhyloLiveTvChannels'] });
     };
 
-    const slots = useMemo(
-        () => Array.from({ length: (GUIDE_HOURS * 60) / SLOT_MINUTES }, (_, i) => windowStartMs + i * SLOT_MINUTES * MINUTE_MS),
-        [windowStartMs]
-    );
-    const nowOffsetPx = ((now - windowStartMs) / MINUTE_MS) * PX_PER_MINUTE;
-    const timelineWidth = GUIDE_HOURS * 60 * PX_PER_MINUTE;
-    const drawerChannel = channels?.find(c => c.Id === drawerProgram?.ChannelId);
+    const sheetChannel = channels?.find(c => c.Id === sheetProgram?.ChannelId);
+    const remaining = totalChannels - pageChannels.length;
 
+    if (isError && !channelPage) {
+        return (
+            <div className='khylo-tv khylo-tv--empty'>
+                <h1>Live TV isn’t available</h1>
+                <p>It couldn’t be loaded. Check that this device can reach your server.</p>
+                <KhyloButton variant='primary' onClick={() => void refetch()}>Try again</KhyloButton>
+            </div>
+        );
+    }
     if (!isChannelsLoading && category === 'all' && !searchTerm && totalChannels === 0) {
         return <LiveTvNotSetUp isAdmin={Boolean(user?.Policy?.IsAdministrator)} />;
     }
 
     return (
-        <div className='khylo-live khylo-livetv'>
-            {view === 'guide' && selected && (
-                <KhyloLiveTvHero
-                    channel={selected}
-                    program={heroProgram}
-                    next={heroNext}
-                    isUpcoming={isFocusedUpcoming}
-                    now={now}
-                    canRecord={canRecord}
-                    isFavorite={Boolean(selected.UserData?.IsFavorite)}
-                    onWatch={() => watch(selected)}
-                    onDetails={() => heroProgram && setDrawerProgram(heroProgram)}
-                    onToggleFavorite={() => { toggleFavorite(selected).catch(() => undefined); }}
-                />
+        <div className='khylo-tv khylo-livetv'>
+            <header className='khylo-tv__header'>
+                <h1>Live TV</h1>
+                <span>Your channels, live</span>
+                <div className='khylo-livetv__places'>
+                    <KhyloSegment options={VIEWS} value={view} onChange={setView} label='Live TV' />
+                    <KhyloButton variant='primary' icon={<GridViewIcon />} onClick={openMultiView} title='Watch up to four channels at once'>Multi View</KhyloButton>
+                </div>
+            </header>
+
+            {view === 'recordings' ? <KhyloRecordings canManage={canRecord} /> : (
+                <>
+                    {selected && (
+                        <KhyloGuideHero
+                            channel={selected}
+                            program={heroProgram}
+                            now={now}
+                            isFavorite={Boolean(selected.UserData?.IsFavorite)}
+                            onWatch={() => watch(selected)}
+                            onToggleFavorite={() => { toggleFavorite(selected).catch(() => undefined); }}
+                        />
+                    )}
+
+                    <div className='khylo-livetv__tools'>
+                        <h2>Guide</h2>
+                        {channels && <span>{`${totalChannels.toLocaleString()} ${totalChannels === 1 ? 'channel' : 'channels'}`}</span>}
+                        <KhyloSegment options={LIVE_TV_CATEGORIES} value={category} onChange={setCategory} label='Channels' />
+                        <label className='khylo-livetv__search'>
+                            <SearchIcon />
+                            <input
+                                type='search'
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                                placeholder='Find a channel'
+                                aria-label='Find a channel by name or number'
+                            />
+                        </label>
+                        <GuidePager offset={offset} onChange={setOffset} max={84} />
+                    </div>
+
+                    {isChannelsLoading && <div className='khylo-tv__loading'><span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' /></div>}
+                    {pageChannels.length === 0 && !isChannelsLoading && (
+                        <p className='khylo-livetv__none'>
+                            {category === 'favorites' && !searchTerm ?
+                                'No favorite channels yet. Point at a channel in the guide and choose the star to add it.' :
+                                'No channels match.'}
+                        </p>
+                    )}
+                    {pageChannels.length > 0 && (
+                        <KhyloGuideGrid
+                            rows={rows}
+                            startMs={windowStartMs}
+                            now={now}
+                            pointedId={selected?.Id}
+                            channelAction='Watch'
+                            gridRef={gridRef}
+                            onScroll={scrollTop => saveGuideSession(user?.Id, { scrollTop })}
+                            onPoint={point}
+                            onChannel={id => watch(channelById(id))}
+                            onProgram={openProgram}
+                            onChannelMenu={(id, e) => {
+                                const channel = channelById(id);
+                                if (channel) setMenu({ channel, x: e.clientX, y: e.clientY });
+                            }}
+                        />
+                    )}
+
+                    {remaining > 0 && (
+                        <div className='khylo-livetv__more'>
+                            <KhyloButton variant='secondary' onClick={() => setVisibleCount(count => count + GUIDE_PAGE_SIZE)}>
+                                {`Show more channels (${remaining.toLocaleString()} more)`}
+                            </KhyloButton>
+                        </div>
+                    )}
+                </>
             )}
 
-            <div className='khylo-live__body'>
-                <div className='khylo-live__toolbar'>
-                    <div className='khylo-live__heading'>
-                        <h1 className='khylo-live__title'>Live TV</h1>
-                        {channels && view === 'guide' && <span className='khylo-live__count'>{`${totalChannels.toLocaleString()} channels`}</span>}
-                    </div>
-                    <div className='khylo-live__tabs' role='tablist' aria-label='Live TV'>
-                        <button type='button' role='tab' aria-selected={view === 'guide'} className={classNames('khylo-live__tab', { 'khylo-live__tab--active': view === 'guide' })} onClick={() => setView('guide')}>
-                            Guide
-                        </button>
-                        <button type='button' role='tab' aria-selected={view === 'recordings'} className={classNames('khylo-live__tab', { 'khylo-live__tab--active': view === 'recordings' })} onClick={() => setView('recordings')}>
-                            <FiberManualRecordIcon className='khylo-livetv__rec-icon' /> Recordings
-                        </button>
-                    </div>
-                    <button type='button' className='khylo-livetv__multiview-btn' onClick={openMultiView}>
-                        <GridViewIcon /> Multi View
-                    </button>
-                </div>
-
-                {view === 'recordings' ? <KhyloRecordings canManage={canRecord} /> : (
-                    <>
-                        <div className='khylo-livetv__filters'>
-                            <div className='khylo-live__tabs' role='tablist' aria-label='Channel categories'>
-                                {LIVE_TV_CATEGORIES.map(c => (
-                                    <button
-                                        key={c.id}
-                                        type='button'
-                                        role='tab'
-                                        aria-selected={category === c.id}
-                                        className={classNames('khylo-live__tab', { 'khylo-live__tab--active': category === c.id })}
-                                        onClick={() => setCategory(c.id)}
-                                    >
-                                        {c.label}
-                                    </button>
-                                ))}
-                            </div>
-                            <label className='khylo-livetv__search'>
-                                <SearchIcon />
-                                <input
-                                    type='search'
-                                    value={search}
-                                    onChange={e => setSearch(e.target.value)}
-                                    placeholder='Find a channel'
-                                    aria-label='Find a channel by name or number'
-                                />
-                            </label>
-                        </div>
-
-                        {pageChannels.length === 0 && !isChannelsLoading ? (
-                            <p className='khylo-livetv__none'>
-                                {category === 'favorites' ? 'No favorite channels yet. Pick a channel and press the star to add it.' : 'No channels match.'}
-                            </p>
-                        ) : (
-                            <section className='khylo-live__guide' aria-label='TV guide'>
-                                <div
-                                    className='khylo-live__grid'
-                                    ref={gridRef}
-                                    onScroll={event => {
-                                        // Not while the saved place is still being put back
-                                        if (pendingScroll.current <= 0) saveGuideSession(user?.Id, { scrollTop: event.currentTarget.scrollTop });
-                                    }}
-                                >
-                                    <div className='khylo-live__grid-inner' style={{ width: `calc(var(--khylo-live-channel-col) + ${timelineWidth}px)` }}>
-                                        <div className='khylo-live__time-row'>
-                                            <div className='khylo-live__corner'>
-                                                <span className='khylo-live__corner-label'>Now</span>
-                                                {formatClock(new Date(now).toISOString())}
-                                            </div>
-                                            <div className='khylo-live__times' style={{ width: timelineWidth }}>
-                                                {slots.map(slot => (
-                                                    <span key={slot} className='khylo-live__time' style={{ width: SLOT_MINUTES * PX_PER_MINUTE }}>
-                                                        {formatClock(new Date(slot).toISOString())}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {pageChannels.map(channel => (
-                                            <div
-                                                key={channel.Id}
-                                                className={classNames('khylo-live__row', { 'khylo-live__row--selected': channel.Id === selected?.Id })}
-                                                onMouseEnter={() => selectChannel(channel.Id!)}
-                                            >
-                                                <button
-                                                    type='button'
-                                                    className='khylo-live__channel'
-                                                    onClick={() => watch(channel)}
-                                                    onFocus={() => selectChannel(channel.Id!)}
-                                                    aria-label={`Watch channel ${channel.ChannelNumber ?? ''} ${channel.Name ?? ''}`}
-                                                >
-                                                    <span className='khylo-live__channel-number'>{channel.ChannelNumber}</span>
-                                                    <ChannelLogo channel={channel} />
-                                                    <span className='khylo-live__channel-name' title={channel.Name ?? ''}>{channel.Name}</span>
-                                                </button>
-
-                                                <div className='khylo-live__programs' style={{ width: timelineWidth }}>
-                                                    {(programsByChannel.get(channel.Id!) ?? []).map(program => (
-                                                        <GuideProgram
-                                                            key={program.Id}
-                                                            program={program}
-                                                            now={now}
-                                                            windowStartMs={windowStartMs}
-                                                            windowEndMs={windowEndMs}
-                                                            isFocused={program.Id === focusedProgram?.Id}
-                                                            onClick={() => onProgramClick(channel, program)}
-                                                            onFocus={() => selectChannel(channel.Id!)}
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
-
-                                        <div className='khylo-live__now-line' style={{ left: `calc(var(--khylo-live-channel-col) + ${nowOffsetPx}px)` }} aria-hidden='true' />
-                                    </div>
-                                </div>
-                            </section>
-                        )}
-
-                        {totalChannels > pageChannels.length && (
-                            <div className='khylo-livetv__more'>
-                                <KhyloButton variant='secondary' onClick={() => setVisibleCount(count => count + GUIDE_PAGE_SIZE)}>
-                                    {`Show more channels (${(totalChannels - pageChannels.length).toLocaleString()} more)`}
-                                </KhyloButton>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
+            <Menu
+                open={Boolean(menu)}
+                onClose={() => setMenu(null)}
+                anchorReference='anchorPosition'
+                anchorPosition={menu ? { left: menu.x, top: menu.y } : undefined}
+            >
+                <MenuItem
+                    onClick={() => {
+                        watch(menu?.channel);
+                        setMenu(null);
+                    }}
+                >
+                    {`Watch ${menu?.channel.Name ?? ''}`}
+                </MenuItem>
+                <MenuItem
+                    onClick={() => {
+                        if (menu) toggleFavorite(menu.channel).catch(() => undefined);
+                        setMenu(null);
+                    }}
+                >
+                    {menu?.channel.UserData?.IsFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                </MenuItem>
+            </Menu>
 
             {isMultiViewOpen && (
                 <KhyloMultiView channels={multiViewChannels} onChannelsChange={setMultiViewChannels} onClose={closeMultiView} />
             )}
 
-            {drawerProgram && (
-                <KhyloProgramDrawer
-                    program={drawerProgram}
-                    channel={drawerChannel}
+            {sheetProgram && (
+                <KhyloProgramSheet
+                    program={sheetProgram}
+                    channel={sheetChannel}
                     now={now}
                     canRecord={canRecord}
-                    onWatch={() => drawerChannel && watch(drawerChannel)}
+                    onWatch={() => watch(sheetChannel)}
                     onChanged={refreshAfterRecording}
-                    onClose={() => setDrawerProgram(null)}
+                    onClose={() => setSheetProgram(null)}
                 />
             )}
         </div>

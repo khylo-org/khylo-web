@@ -26,20 +26,19 @@ const Widget = ({ title, href, children }: WidgetProps) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                     <Box
                         sx={{
-                            width: '4px',
+                            width: '3px',
                             height: '18px',
                             borderRadius: '2px',
-                            background: 'linear-gradient(180deg, #D97732 0%, #E68A45 100%)',
-                            boxShadow: '0 0 8px rgba(217, 119, 50, 0.4)'
+                            backgroundColor: '#D97732'
                         }}
                     />
                     <Typography
                         variant='subtitle1'
                         component='h2'
                         sx={{
-                            fontWeight: 700,
+                            fontWeight: 600,
                             letterSpacing: '0.01em',
-                            color: '#FAF8F5',
+                            color: '#E8E9EB',
                             fontSize: '1.05rem'
                         }}
                     >

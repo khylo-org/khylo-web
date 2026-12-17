@@ -131,9 +131,11 @@ const Libraries: FC = () => {
         setError(null);
         try {
             const collectionType = kind === 'dvds' ? 'movies' : kind;
-            const query = new URLSearchParams({ name: name.trim(), collectionType, paths: paths.join(','), refreshLibrary: 'true' });
+            const query = new URLSearchParams({ name: name.trim(), collectionType, refreshLibrary: 'true' });
             await setupRequest('POST', `/Library/VirtualFolders?${query.toString()}`, {
                 LibraryOptions: {
+                    // Not in the address: there a comma in a folder's name would split it in two
+                    PathInfos: paths.map(Path => ({ Path })),
                     EnableRealtimeMonitor: monitor,
                     EnableChapterImageExtraction: chapters,
                     EnableTrickplayImageExtraction: trickplay
@@ -271,7 +273,7 @@ export const Component: FC = () => {
     const [ signedIn, setSignedIn ] = useState(hasAdmin());
 
     return (
-        <div className='page standalonePage wizardPage' style={{ position: 'relative', zIndex: 1 }}>
+        <div className='page standalonePage wizardPage'>
             <div className='padded-left padded-right padded-top'>
                 <div className='ui-corner-all ui-shadow wizardContent'>
                     {signedIn ? <Libraries /> : <SignIn onSignedIn={() => setSignedIn(true)} />}

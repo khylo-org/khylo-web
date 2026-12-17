@@ -1,189 +1,240 @@
-// First-time setup: one calm column, flat surfaces, one accent colour. No glow, gradients or shadows.
-$wizard-accent: #d97732;
-$wizard-text: #f4f1ec;
-$wizard-muted: rgba(244, 241, 236, 0.66);
-$wizard-line: rgba(255, 255, 255, 0.1);
-$wizard-field: #16171a;
+// First-time setup: the same sheet and backdrop as signing in. Short steps sit in the middle; a long one scrolls.
+@use '../../components/khylo/ui/tokens' as *;
+@use '../../components/khylo/signin/stage' as *;
 
-.page.wizardPage {
-    padding-top: 3.5rem !important;
+@keyframes khylo-setup-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+.page.wizardPage:not(.hide) {
+    @include stage;
+    position: fixed !important;
+    inset: 0;
+    z-index: 1250;
+    display: flex;
+    padding: 24px !important;
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    // The frame around the sheet
+    > div {
+        width: 100%;
+        max-width: 680px;
+        margin: auto;
+        padding: 0 !important;
+    }
 }
 
 .wizardPage .wizardContent {
-    max-width: 38rem;
-    margin: 0 auto;
-    padding: 0 0 3rem;
-    background: none;
-    border: 0;
-    border-radius: 0;
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding: 44px 48px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: $radius-sheet;
+    background: rgba(255, 255, 255, 0.045);
     box-shadow: none;
-    color: $wizard-text;
+    color: $text;
+    animation: khylo-setup-arrive 460ms $arrive;
+
+    // A hairline of light along the top edge
+    &::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        right: 18px;
+        left: 18px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    }
 
     h1 {
-        margin: 0 0 0.6rem;
-        font-size: 1.8rem;
+        margin: 0 0 8px;
+        font-size: 28px;
         font-weight: 600;
-        letter-spacing: -0.01em;
-        color: $wizard-text;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+        color: $text;
     }
 
     h2 {
-        margin: 1.75rem 0 0.6rem;
-        font-size: 1rem;
+        margin: 26px 0 8px;
+        font-size: 17px;
         font-weight: 600;
-        color: $wizard-text;
+        color: $text-shelf;
     }
 
     p,
     li {
-        line-height: 1.65;
-        color: $wizard-muted;
+        font-size: 14px;
+        line-height: 1.6;
+        color: $dim;
     }
 
     b,
     strong {
         font-weight: 600;
-        color: $wizard-text;
+        color: $text;
     }
 
     a:not(.raised) {
-        color: $wizard-accent;
+        color: $text;
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .inputContainer,
     .selectContainer {
-        margin: 0 0 1.4rem;
+        margin: 0 0 18px;
     }
 
     .inputLabel,
-    .selectLabel,
-    label {
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: $wizard-muted;
+    .selectLabel {
+        margin-bottom: 7px;
+        font-size: 13px;
+        font-weight: 400;
+        color: $dim;
     }
 
     .khylo-input,
     .khylo-select {
         box-sizing: border-box;
         width: 100%;
-        padding: 0.75rem 0.9rem;
-        font-size: 1rem;
-        color: $wizard-text;
-        background: $wizard-field;
-        border: 1px solid $wizard-line;
-        border-radius: 8px;
-        transition: border-color 0.15s ease;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: $radius;
+        background-color: rgba(255, 255, 255, 0.06);
+        font-size: 16px;
+        color: $text;
+        transition: border-color $fast ease, background-color $fast ease;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.09);
+        }
 
         &:focus {
-            border-color: $wizard-accent;
-            outline: none;
+            border-color: $orange !important;
+            box-shadow: 0 0 0 3px rgba(217, 119, 50, 0.2);
+        }
+
+        option {
+            background: $flyout;
+            color: $text;
         }
     }
 
     .fieldDescription {
-        margin-top: 0.4rem;
-        font-size: 0.82rem;
+        margin-top: 7px;
+        font-size: 13px;
         line-height: 1.5;
-        color: $wizard-muted;
+        color: $dim;
     }
 
     .wizardNavigation {
         display: flex;
         justify-content: flex-end;
-        gap: 0.75rem;
-        margin-top: 2.25rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid $wizard-line;
-        text-align: right;
+        gap: 10px;
+        margin-top: 30px;
     }
 
     .raised {
-        min-height: 2.75rem;
+        min-height: 44px;
         margin: 0;
-        padding: 0 1.4rem;
-        font-size: 0.95rem;
-        font-weight: 600;
-        text-transform: none;
-        letter-spacing: 0;
+        padding: 0 22px;
         border: 0;
-        border-radius: 8px;
+        border-radius: $radius;
         box-shadow: none;
+        font-size: 14px;
+        font-weight: 600;
     }
 
+    // White is the way on
     .button-submit {
-        color: #fff;
-        background: $wizard-accent;
+        background: $action;
+        color: $ink;
 
         &:hover {
-            background: lighten($wizard-accent, 4%);
+            background: $action-hover;
         }
     }
 
     .button-cancel {
-        color: $wizard-muted;
-        background: transparent;
-        border: 1px solid $wizard-line;
+        margin-right: auto;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
 
         &:hover {
-            color: $wizard-text;
-            border-color: rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.14);
         }
     }
 }
 
-// The welcome page's header: logo, title and a quiet link to the guide
+// The welcome step's header: mark, title and a quiet link to the guide
 .wizardHeader {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid $wizard-line;
+    gap: 16px;
+    margin-bottom: 22px;
 }
 
 .wizardHeaderText {
     flex: 1;
     min-width: 0;
+}
 
-    h1 {
-        margin: 0;
-    }
+.wizardPage .wizardHeaderText h1 {
+    margin: 0;
 }
 
 .wizardEyebrow {
     display: block;
-    margin-bottom: 0.15rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: $wizard-muted;
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: $dim;
 }
 
 .wizardPage .wizardContent a.wizardGuideLink {
     flex-shrink: 0;
     min-height: 0;
-    padding: 0.4rem 0.2rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: $wizard-muted;
+    padding: 8px 0;
     background: none;
-    border-radius: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: $dim;
 
     &:hover {
-        color: $wizard-text;
-        text-decoration: underline;
+        color: $text;
     }
 }
 
 .wizardKhyloIcon {
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background-image: url('../../assets/img/khylo-icon.png');
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: contain;
+    width: 34px;
+    height: 34px;
+    background: url('../../assets/img/khylo-icon.png') center / contain no-repeat;
+}
+
+@media (max-width: 640px) {
+    .page.wizardPage:not(.hide) {
+        padding: 12px !important;
+    }
+
+    .wizardPage .wizardContent {
+        padding: 28px 20px;
+    }
+
+    .wizardHeader {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wizardPage .wizardContent {
+        animation: none;
+    }
 }

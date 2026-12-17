@@ -108,10 +108,10 @@ export const KhyloPageHeader: FC<KhyloPageHeaderProps> = ({
                             variant='h5'
                             component='h1'
                             sx={{
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 color: KHYLO_COLORS.textPrimary,
-                                letterSpacing: '-0.01em',
-                                fontSize: '1.35rem',
+                                letterSpacing: '-0.02em',
+                                fontSize: '26px',
                                 lineHeight: 1.2
                             }}
                         >

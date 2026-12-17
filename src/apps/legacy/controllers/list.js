@@ -12,6 +12,7 @@ import { ServerConnections } from 'lib/khylo-apiclient';
 import 'elements/khylo-itemscontainer/khylo-itemscontainer';
 import 'elements/khylo-scroller/khylo-scroller';
 import LibraryMenu from 'scripts/libraryMenu';
+import './list.scss';
 import { CollectionType } from '@khylo/sdk/lib/generated-client/models/collection-type';
 import { ItemSortBy } from '@khylo/sdk/lib/generated-client/models/item-sort-by';
 import { stopMultiSelect } from 'components/multiSelect/multiSelect';
@@ -655,6 +656,7 @@ class ItemsView {
 
         function setTitle(item) {
             LibraryMenu.setTitle(getTitle(item) || '');
+            view.querySelector('.listTitle').textContent = getTitle(item) || '';
 
             if (item && item.CollectionType === CollectionType.Playlists) {
                 hideOrShowAll(view.querySelectorAll('.btnNewItem'), false);

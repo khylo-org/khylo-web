@@ -1,11 +1,8 @@
 import DOMPurify from 'dompurify';
-import React, { useCallback, useState, useEffect, useMemo, type FC } from 'react';
-import { openPlaylistEditor } from '../music/musicItems';
+import React, { useCallback, useState, useEffect, useMemo, type FC, type ReactElement } from 'react';
+import { isMusicItem, openPlaylistEditor } from '../music/musicItems';
 import { takeDiscReturn } from '../disc/discReturn';
 import { KhyloDiscMenu } from '../disc/KhyloDiscMenu';
-import { useSetKhyloMusicMode } from '../shell/KhyloMusicModeContext';
-import { KhyloMusicLayout } from '../music/KhyloMusicLayout';
-import { isMusicItem, scrollMusicPanelToTop } from '../music/musicItems';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -15,22 +12,20 @@ import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import TvOutlinedIcon from '@mui/icons-material/TvOutlined';
 import { openMetadataEditor } from '../metadata/metadataApi';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import MovieCreationOutlinedIcon from '@mui/icons-material/MovieCreationOutlined';
-import StarIcon from '@mui/icons-material/Star';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
-import AlbumIcon from '@mui/icons-material/Album';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import HeadsetIcon from '@mui/icons-material/Headset';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LibraryAddOutlinedIcon from '@mui/icons-material/LibraryAddOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
+import TuneIcon from '@mui/icons-material/Tune';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import classNames from 'classnames';
 
@@ -48,14 +43,15 @@ import ConfirmDialog from 'components/ConfirmDialog';
 import { KhyloCollectionDialog, type KhyloCollectionDialogMode } from '../collections/KhyloCollectionDialog';
 import { COLLECTION_QUERY_KEYS, deleteCollection, removeFromCollection } from '../collections/collectionsApi';
 import { KhyloButton } from '../ui/KhyloButton';
-import { AmbientBackdrop } from '../ui/AmbientBackdrop';
-import { isKhyloDesktop } from 'utils/khyloDesktop';
 import { setPageArt } from '../desktop/pointer';
 import { KhyloContentRail } from '../media/KhyloContentRail';
 import { KhyloMediaCard } from '../media/KhyloMediaCard';
+import { EpisodeRow, PeopleRow, SeasonPicker, TitleFacts, describeResolution } from './TitleSections';
+import { ServerConnections } from 'lib/khylo-apiclient';
 import {
+    getCardLine,
+    getHeroImageUrl,
     getItemImageUrl,
-    getItemSubtitle,
     getPlaybackPercentage,
     formatTicksToDuration,
     formatTicksToTrackTime,
@@ -68,9 +64,6 @@ import {
     getAudiobookTitle
 } from '../media/mediaUtils';
 import './KhyloDetailsView.scss';
-
-// Above this many seasons the season pills are replaced by a dropdown
-const MAX_SEASON_TABS = 8;
 
 // What can go in a collection from its own page
 const COLLECTABLE_TYPES: string[] = [ BaseItemKind.Movie, BaseItemKind.Series, BaseItemKind.Video, BaseItemKind.MusicVideo ];
@@ -85,8 +78,6 @@ const overviewHtml = (text: string) => DOMPurify.sanitize(text.includes('<') ? t
 
 const isComicPath = (path?: string | null) => /\.(cbz|cbr|cbt|cb7)$/i.test(path ?? '');
 
-type DesktopTab = 'episodes' | 'similar' | 'details';
-
 export const KhyloDetailsView: FC = () => {
     const [ searchParams ] = useSearchParams();
     const itemId = searchParams.get('id') || searchParams.get('itemId') || '';
@@ -95,8 +86,7 @@ export const KhyloDetailsView: FC = () => {
     const userId = user?.Id;
 
     const [ selectedSeasonId, setSelectedSeasonId ] = useState<string>('');
-    // Khylo Windows app: shows and movies split their page into tabs
-    const [ desktopTab, setDesktopTab ] = useState<DesktopTab | ''>('');
+    const [ isOverviewOpen, setIsOverviewOpen ] = useState(false);
     const [ isFav, setIsFav ] = useState<boolean | null>(null);
     const [ isPlayed, setIsPlayed ] = useState<boolean | null>(null);
     const [ logoFailed, setLogoFailed ] = useState(false);
@@ -112,6 +102,7 @@ export const KhyloDetailsView: FC = () => {
 
     useEffect(() => {
         setLogoFailed(false);
+        setIsOverviewOpen(false);
         setIsFav(null);
         setIsPlayed(null);
         setIsRemovedFromContinue(false);
@@ -119,8 +110,7 @@ export const KhyloDetailsView: FC = () => {
         setRemovedEpisodeIds(new Set());
         setTrackFavorites({});
         setSelectedSeasonId('');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        scrollMusicPanelToTop();
+        window.scrollTo({ top: 0 });
     }, [itemId]);
 
     // 1. Fetch Item Details
@@ -144,12 +134,8 @@ export const KhyloDetailsView: FC = () => {
     // A podcast show: its page lists the episodes, newest first
     const isPodcast = String(item?.Type) === 'Podcast';
 
-    // Music items keep the music section's sidebar around them
+    // Songs and other music items get the quieter music styling
     const isMusicSection = isMusicItem(item);
-    const setMusicMode = useSetKhyloMusicMode();
-    useEffect(() => {
-        if (item) setMusicMode(isMusicSection);
-    }, [item, isMusicSection, setMusicMode]);
     const isAudio = item?.Type === BaseItemKind.Audio;
     const isArtist = item?.Type === BaseItemKind.MusicArtist;
     const isBook = isEbookMediaItem(item);
@@ -174,9 +160,10 @@ export const KhyloDetailsView: FC = () => {
     }, []);
 
     const isCollectable = Boolean(item?.Type && COLLECTABLE_TYPES.includes(item.Type));
-    let peopleHeading = 'Cast & Crew';
+    const trackHeading = isPodcast ? 'Episodes' : isAudioBook ? 'Chapters' : 'Songs';
+    let peopleHeading = 'Cast & crew';
     if (String(item?.Type) === 'Comic' || isComicPath(item?.Path)) peopleHeading = 'Creators';
-    else if (isAudioBook) peopleHeading = 'Authors & Narrators';
+    else if (isAudioBook) peopleHeading = 'Authors & narrators';
     else if (isLiterature) peopleHeading = 'Authors';
     // For collections the server sets CanDelete for whoever may change it: the owner of a personal
     // collection, or a collection manager for a shared one
@@ -467,80 +454,93 @@ export const KhyloDetailsView: FC = () => {
         enabled: Boolean(api && userId && itemId)
     });
 
-    // Khylo Windows app: the window takes its colour from this title's artwork
-    const pageArtUrl = item ? (getItemImageUrl(api, item, 'backdrop', 640) || getItemImageUrl(api, item, 'primary', 480)) : null;
+    // 6. Trailers and extras kept beside the title
+    const { data: extras } = useQuery({
+        queryKey: ['KhyloItemExtras', itemId, userId],
+        queryFn: async () => {
+            const client = ServerConnections.currentApiClient();
+            if (!client || !userId) return [];
+            const found = await Promise.all([
+                client.getLocalTrailers(userId, itemId).catch(() => []),
+                client.getSpecialFeatures(userId, itemId).catch(() => [])
+            ]);
+            return found.flat();
+        },
+        enabled: Boolean(userId && itemId && item && !isMusicSection && !isLiterature && !isBoxSet && !isPlaylist && !isPodcast)
+    });
+
+    // The page takes its colour from this title's artwork
+    const pageArtUrl = item ? (getHeroImageUrl(api, item, 320) || getItemImageUrl(api, item, 'primary', 320)) : null;
     useEffect(() => {
-        if (!isKhyloDesktop()) return;
         setPageArt(pageArtUrl);
         return () => setPageArt(null);
     }, [pageArtUrl]);
 
     if (isItemLoading) {
-        return (
-            <div className='khylo-details-loading'>
-                <div className='khylo-details-loading__spinner' />
-            </div>
-        );
+        return <div className='khylo-details-message'><span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' /></div>;
     }
 
     if (isItemError || !item) {
         return (
-            <div className='khylo-details-loading' style={{ flexDirection: 'column', gap: 16 }}>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 600 }}>Title Not Found</h2>
-                <p style={{ color: '#858079', maxWidth: 400, textAlign: 'center' }}>
-                    The requested title could not be loaded. It may have been removed or is temporarily unavailable.
-                </p>
-                <KhyloButton variant='secondary' onClick={() => navigate('/home')}>
-                    Return to Home
-                </KhyloButton>
+            <div className='khylo-details-message'>
+                <h1>This title isn’t here any more</h1>
+                <p>It may have been removed from the library, or the server can’t be reached right now.</p>
+                <KhyloButton variant='primary' onClick={() => navigate('/home')}>Go to Home</KhyloButton>
             </div>
         );
     }
 
-    const logoUrl = !logoFailed ? getItemImageUrl(api, item, 'logo', 600) : null;
-    const backdropUrl = getItemImageUrl(api, item, 'backdrop', 1920)
-        || getItemImageUrl(api, item, 'primary', 800);
-    const posterUrl = getItemImageUrl(api, item, 'primary', 500);
+    const title = isAudioBook ? getAudiobookTitle(item) : item.Name ?? '';
+    const isEpisode = item.Type === BaseItemKind.Episode;
+    const logoUrl = !logoFailed && !isMusicSection && (item.ImageTags?.Logo || isEpisode) ? getItemImageUrl(api, item, 'logo', 900) : null;
+    const heroUrl = getHeroImageUrl(api, item, 1920);
+    const posterUrl = getItemImageUrl(api, item, 'primary', 600);
+    // Music, books, podcasts and anything without a wide picture start with their cover beside the words instead
+    const isCompact = !heroUrl || isMusicSection || isLiterature || isPodcast || String(item.Type) === 'PodcastEpisode' || String(item.Type) === 'Comic';
+    const isSquare = isAlbum || isAudio || isPlaylist || isPodcast || String(item.Type) === 'PodcastEpisode';
 
     const progress = getPlaybackPercentage(item);
     const isResume = progress > 0;
-    const remainingTime = isResume
-        ? formatTimeRemaining(item.RunTimeTicks, item.UserData?.PlaybackPositionTicks)
-        : '';
+    const remainingTime = isResume ? formatTimeRemaining(item.RunTimeTicks, item.UserData?.PlaybackPositionTicks) : '';
 
-    // Technical metadata extraction
-    const videoStream = item.MediaStreams?.find(s => s.Type === 'Video');
-    const audioStream = item.MediaStreams?.find(s => s.Type === 'Audio');
-    const subtitleStreams = item.MediaStreams?.filter(s => s.Type === 'Subtitle') || [];
+    // The episode Play starts on a show
+    const playEpisode = isSeries ? seriesNextUp ?? episodes?.[0] : undefined;
+    const isEpisodeStarted = Boolean(playEpisode) && getPlaybackPercentage(playEpisode!) > 0;
 
-    const is4K = Boolean((item.Width && item.Width >= 3840) || (videoStream?.Width && videoStream.Width >= 3840));
-    const isHD = Boolean(item.IsHD || (item.Width && item.Width >= 1280) || (videoStream?.Width && videoStream.Width >= 1280));
-    const isHDR = Boolean(videoStream?.VideoRange && videoStream.VideoRange.includes('HDR'));
+    // What the file offers; on a show, the next episode's
+    const badgeStreams = item.MediaStreams ?? item.MediaSources?.[0]?.MediaStreams ?? [];
+    const videoStream = badgeStreams.find(s => s.Type === 'Video');
+    const audioStream = badgeStreams.find(s => s.Type === 'Audio');
+    const resolution = describeResolution(videoStream?.Width ?? item.Width, videoStream?.Height ?? item.Height);
+    const range = String(videoStream?.VideoRangeType ?? videoStream?.VideoRange ?? '');
+    const badges = isMusicSection || isLiterature ? [] : [
+        resolution === '1080p' || resolution === '720p' ? 'HD' : resolution,
+        /dovi|vision/i.test(range) ? 'Dolby Vision' : /hdr|hlg/i.test(range) ? 'HDR' : '',
+        audioStream?.Channels === 8 ? '7.1' : audioStream?.Channels === 6 ? '5.1' : ''
+    ].filter(Boolean);
+    const left = (item.RunTimeTicks ?? 0) - (item.UserData?.PlaybackPositionTicks ?? 0);
+    const endsAt = (item.Type === BaseItemKind.Movie || isEpisode) && left > 0 ?
+        `Ends at ${new Date(Date.now() + left / 10_000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
 
-    const audioChannels = audioStream?.Channels;
-    const audioFormat = audioChannels === 8 ? '7.1 Surround' : audioChannels === 6 ? '5.1 Surround' : audioChannels === 2 ? 'Stereo' : null;
-
-    const directors = item.People?.filter(p => p.Type === 'Director').map(p => p.Name).filter(Boolean) || [];
-    const writers = item.People?.filter(p => p.Type === 'Writer').map(p => p.Name).filter(Boolean) || [];
-    const studios = item.Studios?.map(s => s.Name).filter(Boolean) || [];
-
-    // Khylo Windows app: Episodes, More like this and Details as tabs on show and film pages
-    const hasSpecs = directors.length > 0 || writers.length > 0 || studios.length > 0 || Boolean(audioFormat) || subtitleStreams.length > 0;
-    const desktopTabs: { id: DesktopTab; label: string }[] = [];
-    if (isSeries && seasons && seasons.length > 0) desktopTabs.push({ id: 'episodes', label: 'Episodes' });
-    if (similarItems && similarItems.length > 0) desktopTabs.push({ id: 'similar', label: 'More like this' });
-    if (hasSpecs || (item.People && item.People.length > 0)) desktopTabs.push({ id: 'details', label: 'Details' });
-    const useDesktopTabs = isKhyloDesktop() && (isSeries || item.Type === BaseItemKind.Movie) && desktopTabs.length > 1;
-    const activeDesktopTab = desktopTabs.find(t => t.id === desktopTab)?.id ?? desktopTabs[0]?.id;
-    const showSection = (tab: DesktopTab) => !useDesktopTabs || activeDesktopTab === tab;
+    const seasonCount = seasons?.filter(s => s.IndexNumber !== 0).length ?? 0;
+    const facts = [
+        item.ProductionYear && `${item.ProductionYear}${isSeries && item.Status === 'Continuing' ? ' –' : ''}`,
+        isSeries ? seasonCount > 0 && `${seasonCount} ${seasonCount === 1 ? 'season' : 'seasons'}` : item.RunTimeTicks && formatTicksToDuration(item.RunTimeTicks),
+        item.CommunityRating ? `★ ${item.CommunityRating.toFixed(1)}` : '',
+        item.CriticRating != null ? `Critics ${Math.round(item.CriticRating)}%` : ''
+    ].filter(Boolean);
+    const cast = item.People?.filter(p => p.Type === 'Actor').slice(0, 3).map(p => p.Name).join(', ');
+    const directors = isSeries ? '' : item.People?.filter(p => p.Type === 'Director').map(p => p.Name).join(', ');
+    const credits = isCompact ? '' : [ cast && `Starring ${cast}`, directors && `Directed by ${directors}` ].filter(Boolean).join('  ·  ');
+    const isLongOverview = (item.Overview?.length ?? 0) > 230;
 
     const trailerUrl = item.RemoteTrailers?.[0]?.Url;
-    const hasLocalTrailer = Boolean(item.LocalTrailerCount && item.LocalTrailerCount > 0);
-    const hasTrailer = Boolean(trailerUrl || hasLocalTrailer);
+    const localTrailer = extras?.find(e => String(e.Type) === 'Trailer');
+    const hasTrailer = Boolean(trailerUrl || localTrailer);
 
     const handlePlay = () => {
-        if (isSeries && seriesNextUp) {
-            handlePlayEpisode(seriesNextUp);
+        if (playEpisode) {
+            handlePlayEpisode(playEpisode);
             return;
         }
         if (isAudioBook) {
@@ -654,11 +654,10 @@ export const KhyloDetailsView: FC = () => {
     };
 
     const handlePlayTrailer = () => {
-        if (trailerUrl) {
+        if (localTrailer) {
+            playMediaItem(localTrailer, { startPositionTicks: 0 });
+        } else if (trailerUrl) {
             window.open(trailerUrl, '_blank', 'noopener,noreferrer');
-        } else if (hasLocalTrailer && item.Id) {
-            // Khylo local trailer playback
-            playMediaItem(item);
         }
     };
 
@@ -693,8 +692,7 @@ export const KhyloDetailsView: FC = () => {
         void queryClient.invalidateQueries({ queryKey: ['KhyloSeasonEpisodes'] });
     };
 
-    const handleRemoveEpisodeItem = async (e: React.MouseEvent, ep: BaseItemDto) => {
-        e.stopPropagation();
+    const handleRemoveEpisodeItem = async (ep: BaseItemDto) => {
         if (!ep.Id) return;
         setRemovedEpisodeIds(prev => new Set(prev).add(ep.Id!));
         await removeFromContinueWatching(api, userId, ep, 'episode');
@@ -703,965 +701,269 @@ export const KhyloDetailsView: FC = () => {
         queryClient.invalidateQueries({ queryKey: ['KhyloLibraryContinue'] });
     };
 
-    const detailsPage = (
-        <div className={classNames('khylo-details', {
-            'khylo-details--music': isMusicSection,
-            // Reading and listening pages get the same compact header as music, not a full-screen hero
-            'khylo-details--compact': !isMusicSection && (isLiterature || isPodcast || String(item.Type) === 'PodcastEpisode' || String(item.Type) === 'Comic')
-        })}>
-            {/* Ambient Lighting Field (Spec 8 & 59) */}
-            <AmbientBackdrop imageUrl={backdropUrl} opacity={0.09} />
+    let playLabel = isResume ? 'Resume' : 'Play';
+    if (isAudioBook) playLabel = isResume ? 'Resume listening' : 'Listen';
+    else if (isBook) playLabel = isResume ? 'Resume reading' : 'Read';
+    else if (playEpisode?.IndexNumber != null) {
+        playLabel = `${isEpisodeStarted ? 'Resume' : 'Play'} S${playEpisode.ParentIndexNumber ?? 1} · E${playEpisode.IndexNumber}`;
+    }
+    const PlayIcon = isAudioBook ? HeadsetIcon : isBook ? MenuBookIcon : PlayArrowIcon;
 
-            {/* Back Button (Floating glass pill, clean positioning) */}
-            <button
-                type='button'
-                className='khylo-details__back-btn'
-                onClick={() => navigate(-1)}
-                aria-label='Go back'
-            >
-                <ArrowBackIcon />
-                <span>Back</span>
-            </button>
+    const usesHeart = isMusic || isAudioBook;
+    const listName = usesHeart ? 'favorites' : isLiterature ? 'reading list' : 'watchlist';
+    const listLabel = currentFavorite ? `In your ${listName}. Click to remove` : `Add to your ${listName}`;
+    const ListIcon = usesHeart ? (currentFavorite ? FavoriteIcon : FavoriteBorderIcon) : (currentFavorite ? BookmarkIcon : BookmarkBorderIcon);
+    const doneWord = isAudioBook ? 'finished' : isBook ? 'read' : 'watched';
+    const playedLabel = currentPlayed ? `Marked as ${doneWord}. Click to undo` : `Mark as ${doneWord}`;
+    const canRemoveFromContinue = isSeries ? isEpisodeStarted || isRemovedFromContinue : !isMusic && (isResume || isRemovedFromContinue);
+    const removeLabel = isRemovedFromContinue ? 'Removed from Continue watching' : 'Remove from Continue watching';
 
-            {/* Edit details and artwork in place (admins only) */}
-            {user?.Policy?.IsAdministrator && item?.Id && (
-                <button
-                    type='button'
-                    className='khylo-details__back-btn khylo-details__edit-btn'
-                    onClick={() => openMetadataEditor(item.Id!)}
-                    aria-label='Edit details and artwork'
-                    title='Edit details and artwork'
-                >
-                    <EditOutlinedIcon />
-                    <span>Edit</span>
-                </button>
+    const author = item.Artists?.[0] || item.SeriesName;
+    const artist = item.AlbumArtist || item.Artists?.[0];
+
+    /** One of the round buttons; each names itself when you point at it */
+    const tool = (label: string, icon: ReactElement, onClick: () => void, active = false) => (
+        <KhyloButton key={label} variant='icon' size='lg' icon={icon} active={active} title={label} aria-label={label} onClick={onClick} />
+    );
+
+    return (
+        <div className={classNames('khylo-details', { 'khylo-details--compact': isCompact })}>
+            {!isCompact && (
+                <div className='khylo-details__art' aria-hidden='true'>
+                    <img src={heroUrl!} alt='' />
+                </div>
             )}
 
-            {/* Backdrop environment (Spec 51 & 59) */}
-            <div className='khylo-details__backdrop-container'>
-                {backdropUrl && (
-                    <img
-                        src={backdropUrl}
-                        alt={item.Name ?? ''}
-                        className='khylo-details__backdrop-img'
-                    />
+            <header className='khylo-details__top'>
+                {isCompact && (
+                    <div className={classNames('khylo-details__cover', { 'khylo-details__cover--square': isSquare })}>
+                        {posterUrl ? <img src={posterUrl} alt='' /> : <span>{title}</span>}
+                    </div>
                 )}
-                <div className='khylo-details__backdrop-gradient-left' />
-                <div className='khylo-details__backdrop-gradient-bottom' />
-                <div className='khylo-details__backdrop-gradient-top' />
-            </div>
 
-            {/* Main Header Presentation: Poster + Info (Spec 51) */}
-            <div className='khylo-details__hero-section'>
-                {/* Poster Box */}
-                <div
-                    className={classNames('khylo-details__poster-box', {
-                        'khylo-details__poster-box--square': isAlbum || isAudio,
-                        'khylo-details__poster-box--book': isAudioBook || isBook,
-                        'khylo-details__poster-box--artist': isArtist
-                    })}
-                >
-                    {posterUrl ? (
-                        <img src={posterUrl} alt={item.Name ?? ''} className='khylo-details__poster-img' />
-                    ) : isAlbum || isAudio ? (
-                        <div className='khylo-details__vinyl-fallback'>
-                            <div className='khylo-details__vinyl-groove khylo-details__vinyl-groove--3' />
-                            <div className='khylo-details__vinyl-groove khylo-details__vinyl-groove--2' />
-                            <div className='khylo-details__vinyl-groove khylo-details__vinyl-groove--1' />
-                            <div className='khylo-details__vinyl-center'>
-                                <AlbumIcon className='khylo-details__vinyl-icon' />
-                            </div>
-                        </div>
-                    ) : isAudioBook || isBook ? (
-                        <div className='khylo-details__book-fallback'>
-                            {isAudioBook ? <HeadsetIcon className='khylo-details__book-icon' /> : <MenuBookIcon className='khylo-details__book-icon' />}
-                            <span className='khylo-details__book-fallback-title'>{isAudioBook ? getAudiobookTitle(item) : item.Name}</span>
-                        </div>
+                <div className='khylo-details__words'>
+                    {isEpisode && item.SeriesName && (
+                        <button type='button' className='khylo-details__parent' onClick={() => item.SeriesId && navigate(`/details?id=${item.SeriesId}`)}>
+                            {item.SeriesName}
+                        </button>
+                    )}
+                    {(isAlbum || isAudio) && !isAudioBook && artist && (
+                        <button
+                            type='button'
+                            className='khylo-details__parent'
+                            onClick={() => navigate(item.AlbumArtists?.[0]?.Id ? `/music?artistId=${item.AlbumArtists[0].Id}` : '/music')}
+                        >
+                            {artist}
+                        </button>
+                    )}
+
+                    {logoUrl && !isEpisode ? (
+                        <h1 className='khylo-details__logo'><img src={logoUrl} alt={title} onError={() => setLogoFailed(true)} /></h1>
                     ) : (
-                        <div className='khylo-details__poster-placeholder'>{item.Name}</div>
+                        <h1 className='khylo-details__title'>{title}</h1>
                     )}
-                </div>
+                    {isEpisode && item.IndexNumber != null && (
+                        <p className='khylo-details__next'>{`Season ${item.ParentIndexNumber ?? 1}, episode ${item.IndexNumber}`}</p>
+                    )}
+                    {isLiterature && author && <p className='khylo-details__next'>{`By ${author}`}</p>}
 
-                {/* Info Column */}
-                <div className='khylo-details__info-column'>
-                    <div className='khylo-details__kind-tag'>
-                        {isAlbum
-                            ? 'ALBUM'
-                            : isAudio
-                                ? 'TRACK'
-                                : isArtist
-                                    ? 'ARTIST'
-                                    : isAudioBook
-                                        ? 'AUDIOBOOK'
-                                        : isBook
-                                            ? 'BOOK & E-BOOK'
-                                            : item.Type === BaseItemKind.Episode
-                                                ? 'TV EPISODE'
-                                                : (item.Type?.toUpperCase() || 'MEDIA')}
-                    </div>
-
-                    {(isAlbum || isAudio) && (item.AlbumArtist || item.Artists?.[0]) && (
-                        <div className='khylo-details__artist-breadcrumb'>
-                            <span className='khylo-details__artist-by'>By </span>
-                            <button
-                                type='button'
-                                className='khylo-details__artist-link-btn'
-                                onClick={() => {
-                                    if (item.AlbumArtists?.[0]?.Id) {
-                                        navigate(`/music?artistId=${item.AlbumArtists[0].Id}`);
-                                    } else {
-                                        navigate('/music');
-                                    }
-                                }}
-                            >
-                                {item.AlbumArtist || item.Artists?.[0]}
-                            </button>
+                    {(facts.length > 0 || item.OfficialRating) && (
+                        <div className='khylo-details__line'>
+                            {item.OfficialRating && <span className='khylo-details__rating'>{item.OfficialRating}</span>}
+                            {facts.map(fact => <span key={String(fact)} className='khylo-details__dotted'>{fact}</span>)}
                         </div>
                     )}
-
-                    {(isAudioBook || isBook) && (item.Artists?.[0] || item.SeriesName) && (
-                        <div className='khylo-details__artist-breadcrumb'>
-                            <span className='khylo-details__artist-by'>By </span>
-                            <span className='khylo-details__author-text'>{item.Artists?.[0] || item.SeriesName}</span>
+                    {(badges.length > 0 || endsAt) && (
+                        <div className='khylo-details__line khylo-details__line--small'>
+                            {badges.map(badge => <span key={badge} className='khylo-details__badge'>{badge}</span>)}
+                            {endsAt && <span>{endsAt}</span>}
                         </div>
                     )}
-
-                    {item.Type === BaseItemKind.Episode && item.SeriesName && (
-                        <div className='khylo-details__series-breadcrumb'>
-                            <button
-                                type='button'
-                                className='khylo-details__series-link'
-                                onClick={() => item.SeriesId && navigate(`/details?id=${item.SeriesId}`)}
-                            >
-                                <span>{item.SeriesName}</span>
-                                {item.ParentIndexNumber != null && (
-                                    <>
-                                        <span className='khylo-details__series-sep'>/</span>
-                                        <span>Season {item.ParentIndexNumber}</span>
-                                    </>
-                                )}
-                            </button>
-                        </div>
+                    {item.Genres && item.Genres.length > 0 && (
+                        <div className='khylo-details__genres'>{item.Genres.slice(0, 4).join('  •  ')}</div>
                     )}
-
-                    {/* Logo Image or Bold Typographic Title */}
-                    {logoUrl && !isMusicSection ? (
-                        <div className='khylo-details__logo-wrap'>
-                            <img
-                                src={logoUrl}
-                                alt={item.Name ?? ''}
-                                className='khylo-details__logo-img'
-                                onError={() => setLogoFailed(true)}
-                            />
-                        </div>
-                    ) : (
-                        <h1 className='khylo-details__title'>{isAudioBook ? getAudiobookTitle(item) : item.Name}</h1>
-                    )}
-
-                    {item.Taglines && item.Taglines.length > 0 && (
-                        <div className='khylo-details__tagline'>&ldquo;{item.Taglines[0]}&rdquo;</div>
-                    )}
-
-                    {/* Rich Metadata Badges Row */}
-                    <div className='khylo-details__badges-row'>
-                        {item.CommunityRating != null && item.CommunityRating > 0 && (
-                            <span className='khylo-badge khylo-badge--rating'>
-                                <StarIcon />
-                                <span>{item.CommunityRating.toFixed(1)}</span>
-                            </span>
-                        )}
-
-                        {item.ProductionYear && (
-                            <span className='khylo-badge khylo-badge--meta'>{item.ProductionYear}</span>
-                        )}
-
-                        {item.OfficialRating && (
-                            <span className='khylo-badge khylo-badge--pill'>{item.OfficialRating}</span>
-                        )}
-
-                        {item.RunTimeTicks && (
-                            <span className='khylo-badge khylo-badge--meta'>
-                                {formatTicksToDuration(item.RunTimeTicks)}
-                            </span>
-                        )}
-
-                        {is4K && (
-                            <span className='khylo-badge khylo-badge--quality'>4K UHD</span>
-                        )}
-                        {isHDR && (
-                            <span className='khylo-badge khylo-badge--quality'>HDR</span>
-                        )}
-                        {!is4K && isHD && (
-                            <span className='khylo-badge khylo-badge--quality'>HD</span>
-                        )}
-
-                        {audioFormat && (
-                            <span className='khylo-badge khylo-badge--audio'>{audioFormat}</span>
-                        )}
-
-                        {item.Genres && item.Genres.length > 0 && (
-                            <span className='khylo-badge khylo-badge--genres'>
-                                {item.Genres.slice(0, 3).join(' · ')}
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Primary Action Buttons */}
-                    <div className='khylo-details__actions'>
-                        {isPlaylist && item?.Id && (
-                            <KhyloButton
-                                variant='secondary'
-                                size='lg'
-                                onClick={() => openPlaylistEditor({ items: [], id: item.Id, serverId: item.ServerId })}
-                            >
-                                EDIT SONGS
-                            </KhyloButton>
-                        )}
-                        {isAlbum ? (
-                            <>
-                                <KhyloButton
-                                    variant='primary'
-                                    size='lg'
-                                    icon={<PlayArrowIcon />}
-                                    onClick={handlePlay}
-                                    className='khylo-details__play-btn'
-                                >
-                                    PLAY ALBUM
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={<ShuffleIcon />}
-                                    onClick={() => {
-                                        if (albumTracks && albumTracks.length > 0) {
-                                            playMediaItem(albumTracks[0], { items: albumTracks, shuffle: true });
-                                        } else {
-                                            playMediaItem(item, { shuffle: true });
-                                        }
-                                    }}
-                                >
-                                    SHUFFLE
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={currentFavorite ? <FavoriteIcon style={{ color: '#D97732' }} /> : <FavoriteBorderIcon />}
-                                    onClick={handleToggleFavorite}
-                                >
-                                    {currentFavorite ? 'FAVORITED' : 'FAVORITE'}
-                                </KhyloButton>
-                            </>
-                        ) : isAudio ? (
-                            <>
-                                <KhyloButton
-                                    variant='primary'
-                                    size='lg'
-                                    icon={<PlayArrowIcon />}
-                                    onClick={handlePlay}
-                                    className='khylo-details__play-btn'
-                                >
-                                    PLAY SONG
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={currentFavorite ? <FavoriteIcon style={{ color: '#D97732' }} /> : <FavoriteBorderIcon />}
-                                    onClick={handleToggleFavorite}
-                                >
-                                    {currentFavorite ? 'FAVORITED' : 'FAVORITE'}
-                                </KhyloButton>
-                                {item.AlbumId && (
-                                    <KhyloButton
-                                        variant='secondary'
-                                        size='lg'
-                                        onClick={() => navigate(`/details?id=${item.AlbumId}`)}
-                                    >
-                                        VIEW ALBUM
-                                    </KhyloButton>
-                                )}
-                            </>
-                        ) : isAudioBook ? (
-                            <>
-                                <KhyloButton
-                                    variant='primary'
-                                    size='lg'
-                                    icon={<HeadsetIcon />}
-                                    onClick={handlePlay}
-                                    className='khylo-details__play-btn'
-                                >
-                                    {isResume ? 'RESUME LISTENING' : 'START LISTENING'}
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={currentFavorite ? <FavoriteIcon style={{ color: '#D97732' }} /> : <FavoriteBorderIcon />}
-                                    onClick={handleToggleFavorite}
-                                >
-                                    {currentFavorite ? 'FAVORITED' : 'FAVORITE'}
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={currentPlayed ? <CheckCircleIcon style={{ color: '#38EF7D' }} /> : <CheckCircleOutlineIcon />}
-                                    onClick={handleTogglePlayed}
-                                >
-                                    {currentPlayed ? 'COMPLETED' : 'MARK FINISHED'}
-                                </KhyloButton>
-                            </>
-                        ) : isBook ? (
-                            <>
-                                <KhyloButton
-                                    variant='primary'
-                                    size='lg'
-                                    icon={<MenuBookIcon />}
-                                    onClick={handlePlay}
-                                    className='khylo-details__play-btn'
-                                >
-                                    {isResume ? 'RESUME READING' : 'READ'}
-                                </KhyloButton>
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='lg'
-                                    icon={currentFavorite ? <FavoriteIcon style={{ color: '#D97732' }} /> : <FavoriteBorderIcon />}
-                                    onClick={handleToggleFavorite}
-                                >
-                                    {currentFavorite ? 'FAVORITED' : 'FAVORITE'}
-                                </KhyloButton>
-                            </>
-                        ) : (
-                            <>
-                                <KhyloButton
-                                    variant='primary'
-                                    size='lg'
-                                    icon={<PlayArrowIcon />}
-                                    onClick={handlePlay}
-                                    className='khylo-details__play-btn'
-                                >
-                                    {isResume ? 'RESUME' : 'PLAY'}
-                                </KhyloButton>
-
-                                {isDisc && (
-                                    <KhyloButton
-                                        variant='secondary'
-                                        size='lg'
-                                        icon={<AlbumOutlinedIcon />}
-                                        onClick={() => setDiscMenuOpen(true)}
-                                    >
-                                        DISC MENU
-                                    </KhyloButton>
-                                )}
-
-                                {/* Everything else as round icon buttons; each names itself on hover */}
-                                {(() => {
-                                    const listLabel = (isMusic || isAudioBook)
-                                        ? (currentFavorite ? 'Favorited' : 'Favorite')
-                                        : isLiterature
-                                            ? (currentFavorite ? 'In reading list' : 'Add to reading list')
-                                            : (currentFavorite ? 'In watchlist' : 'Add to watchlist');
-                                    const playedLabel = (isMusic || isAudioBook)
-                                        ? (currentPlayed ? 'Played' : 'Mark played')
-                                        : isBook
-                                            ? (currentPlayed ? 'Read' : 'Mark read')
-                                            : (currentPlayed ? 'Watched' : 'Mark watched');
-                                    const removeLabel = isRemovedFromContinue ? 'Removed from Continue Watching' : 'Remove from Continue Watching';
-                                    return (
-                                        <>
-                                            <KhyloButton
-                                                variant='secondary'
-                                                size='lg'
-                                                className='khylo-details__icon-action'
-                                                data-label={listLabel}
-                                                aria-label={listLabel}
-                                                icon={
-                                                    (isMusic || isAudioBook)
-                                                        ? (currentFavorite ? <FavoriteIcon style={{ color: '#D97732' }} /> : <FavoriteBorderIcon />)
-                                                        : (currentFavorite ? <BookmarkIcon style={{ color: '#D97732' }} /> : <BookmarkBorderIcon />)
-                                                }
-                                                onClick={handleToggleFavorite}
-                                            />
-
-                                            <KhyloButton
-                                                variant='secondary'
-                                                size='lg'
-                                                className='khylo-details__icon-action'
-                                                data-label={playedLabel}
-                                                aria-label={playedLabel}
-                                                icon={currentPlayed ? <CheckCircleIcon /> : <CheckCircleOutlineIcon />}
-                                                onClick={handleTogglePlayed}
-                                            />
-
-                                            {hasTrailer && (
-                                                <KhyloButton
-                                                    variant='secondary'
-                                                    size='lg'
-                                                    className='khylo-details__icon-action'
-                                                    data-label='Trailer'
-                                                    aria-label='Play trailer'
-                                                    icon={<MovieCreationOutlinedIcon />}
-                                                    onClick={handlePlayTrailer}
-                                                />
-                                            )}
-
-                                            {isCollectable && (
-                                                <KhyloButton
-                                                    variant='secondary'
-                                                    size='lg'
-                                                    className='khylo-details__icon-action'
-                                                    data-label='Add to collection'
-                                                    aria-label='Add to collection'
-                                                    icon={<LibraryAddOutlinedIcon />}
-                                                    onClick={() => setCollectionDialog('add')}
-                                                />
-                                            )}
-
-                                            {canEditCollection && (
-                                                <>
-                                                    <KhyloButton
-                                                        variant='secondary'
-                                                        size='lg'
-                                                        className='khylo-details__icon-action'
-                                                        data-label='Rename collection'
-                                                        aria-label='Rename collection'
-                                                        icon={<EditOutlinedIcon />}
-                                                        onClick={() => setCollectionDialog('rename')}
-                                                    />
-                                                    <KhyloButton
-                                                        variant='secondary'
-                                                        size='lg'
-                                                        className='khylo-details__icon-action'
-                                                        data-label='Delete collection'
-                                                        aria-label='Delete collection'
-                                                        icon={<DeleteOutlineIcon />}
-                                                        onClick={() => setIsDeleteCollectionOpen(true)}
-                                                    />
-                                                </>
-                                            )}
-
-                                            {item.Type === BaseItemKind.Episode && item.SeriesId && (
-                                                <KhyloButton
-                                                    variant='secondary'
-                                                    size='lg'
-                                                    className='khylo-details__icon-action'
-                                                    data-label='Go to show'
-                                                    aria-label='Go to show'
-                                                    icon={<TvOutlinedIcon />}
-                                                    onClick={() => navigate(`/details?id=${item.SeriesId}`)}
-                                                />
-                                            )}
-
-                                            {/* Only for a movie/episode the user has actually started. Series use the Next Up banner below. */}
-                                            {!isSeries && (isResume || isRemovedFromContinue) && (
-                                                <KhyloButton
-                                                    variant='secondary'
-                                                    size='lg'
-                                                    className={classNames('khylo-details__icon-action', { 'khylo-details__remove-btn--done': isRemovedFromContinue })}
-                                                    data-label={removeLabel}
-                                                    aria-label={removeLabel}
-                                                    icon={isRemovedFromContinue ? <CheckIcon /> : <CloseIcon />}
-                                                    onClick={handleRemoveFromContinue}
-                                                />
-                                            )}
-                                        </>
-                                    );
-                                })()}
-                            </>
-                        )}
-                    </div>
-
-                    {/* Playback Progress Indicator */}
-                    {isResume && (
-                        <div className='khylo-details__progress-container'>
-                            <div className='khylo-details__progress-track'>
-                                <div
-                                    className='khylo-details__progress-bar'
-                                    style={{ width: `${Math.min(100, Math.max(3, progress))}%` }}
-                                />
-                            </div>
-                            <span className='khylo-details__progress-label'>
-                                {remainingTime || `${Math.round(progress)}% watched`}
-                            </span>
-                        </div>
-                    )}
-
-                    {/* Overview */}
+                    {playEpisode && <p className='khylo-details__next'>{getCardLine(playEpisode)}</p>}
+                    {item.Taglines?.[0] && <p className='khylo-details__tagline'>{item.Taglines[0]}</p>}
                     {item.Overview && (
-                        <div className='khylo-details__overview-section'>
-                            <h3 className='khylo-details__section-heading'>Synopsis</h3>
-                            <div className='khylo-details__overview-text' dangerouslySetInnerHTML={{ __html: overviewHtml(item.Overview) }} />
-                        </div>
-                    )}
-
-                    {/* Next Up Spotlight for TV Shows */}
-                    {isSeries && seriesNextUp && (
-                        <div className='khylo-details__nextup-banner'>
-                            <div className='khylo-details__nextup-text'>
-                                <span className='khylo-details__nextup-kicker'>NEXT EPISODE TO WATCH</span>
-                                <div className='khylo-details__nextup-title'>
-                                    {seriesNextUp.ParentIndexNumber != null && `S${seriesNextUp.ParentIndexNumber}:`}
-                                    {seriesNextUp.IndexNumber != null && `E${seriesNextUp.IndexNumber} · `}
-                                    {seriesNextUp.Name}
-                                </div>
-                                {seriesNextUp.Overview && (
-                                    <p className='khylo-details__nextup-desc'>{seriesNextUp.Overview}</p>
-                                )}
-                            </div>
-                            <KhyloButton
-                                variant='primary'
-                                size='md'
-                                icon={<PlayArrowIcon />}
-                                onClick={() => handlePlayEpisode(seriesNextUp)}
-                                className='khylo-details__nextup-btn'
-                            >
-                                {getPlaybackPercentage(seriesNextUp) > 0 ? 'RESUME EPISODE' : 'PLAY EPISODE'}
-                            </KhyloButton>
-                            {(getPlaybackPercentage(seriesNextUp) > 0 || isRemovedFromContinue) && (
-                                <KhyloButton
-                                    variant='secondary'
-                                    size='md'
-                                    icon={isRemovedFromContinue ? <CheckIcon style={{ color: '#38EF7D' }} /> : <CloseIcon />}
-                                    onClick={handleRemoveSeriesFromContinue}
-                                    disabled={isRemovedFromContinue}
-                                    className={isRemovedFromContinue ? 'khylo-details__remove-btn--done' : ''}
-                                >
-                                    {isRemovedFromContinue ? 'REMOVED FROM CONTINUE' : 'REMOVE FROM CONTINUE'}
-                                </KhyloButton>
+                        <div className='khylo-details__story'>
+                            <div
+                                className={classNames('khylo-details__overview', { 'khylo-details__overview--open': isOverviewOpen || !isLongOverview })}
+                                dangerouslySetInnerHTML={{ __html: overviewHtml(item.Overview) }}
+                            />
+                            {isLongOverview && (
+                                <button type='button' onClick={() => setIsOverviewOpen(open => !open)} aria-expanded={isOverviewOpen}>
+                                    {isOverviewOpen ? 'Less' : 'More'}
+                                </button>
                             )}
                         </div>
                     )}
+                    {credits && <p className='khylo-details__credits'>{credits}</p>}
+
+                    <div className='khylo-details__buttons'>
+                        {!(isBoxSet && collectionChildren?.length === 0) && (
+                            <KhyloButton variant='primary' size='lg' icon={<PlayIcon />} onClick={handlePlay}>{playLabel}</KhyloButton>
+                        )}
+                        {isResume && !isSeries && !isMusic && !isLiterature && (
+                            <KhyloButton variant='secondary' size='lg' onClick={() => playMediaItem(item, { startPositionTicks: 0 })}>Start over</KhyloButton>
+                        )}
+                        {isAlbum && (
+                            <KhyloButton
+                                variant='secondary'
+                                size='lg'
+                                icon={<ShuffleIcon />}
+                                onClick={() => playMediaItem(albumTracks?.[0] ?? item, { items: albumTracks?.length ? albumTracks : undefined, shuffle: true })}
+                            >
+                                Shuffle
+                            </KhyloButton>
+                        )}
+                        {isAudio && !isAudioBook && item.AlbumId && (
+                            <KhyloButton variant='secondary' size='lg' icon={<AlbumOutlinedIcon />} onClick={() => navigate(`/details?id=${item.AlbumId}`)}>Go to album</KhyloButton>
+                        )}
+                        {isPlaylist && item.Id && (
+                            <KhyloButton variant='secondary' size='lg' onClick={() => openPlaylistEditor({ items: [], id: item.Id, serverId: item.ServerId })}>Edit songs</KhyloButton>
+                        )}
+                        {isDisc && (
+                            <KhyloButton variant='secondary' size='lg' icon={<AlbumOutlinedIcon />} onClick={() => setDiscMenuOpen(true)}>Disc menu</KhyloButton>
+                        )}
+                        {hasTrailer && (
+                            <KhyloButton variant='secondary' size='lg' icon={<MovieCreationOutlinedIcon />} onClick={handlePlayTrailer}>Trailer</KhyloButton>
+                        )}
+
+                        {!isMusic && !isBoxSet && !isPlaylist && tool(playedLabel, <CheckIcon />, () => void handleTogglePlayed(), currentPlayed)}
+                        {tool(listLabel, <ListIcon />, () => void handleToggleFavorite(), currentFavorite)}
+                        {isCollectable && tool('Add to a collection', <LibraryAddOutlinedIcon />, () => setCollectionDialog('add'))}
+                        {canEditCollection && tool('Rename this collection', <EditOutlinedIcon />, () => setCollectionDialog('rename'))}
+                        {canEditCollection && tool('Delete this collection', <DeleteOutlineIcon />, () => setIsDeleteCollectionOpen(true))}
+                        {canRemoveFromContinue && tool(
+                            removeLabel,
+                            isRemovedFromContinue ? <PlaylistAddCheckIcon /> : <CloseIcon />,
+                            () => void (isSeries ? handleRemoveSeriesFromContinue() : handleRemoveFromContinue())
+                        )}
+                        {user?.Policy?.IsAdministrator && item.Id && tool('Edit details and artwork', <TuneIcon />, () => openMetadataEditor(item.Id!))}
+                    </div>
+
+                    {isResume && !isSeries && (
+                        <div className='khylo-details__progress'>
+                            <span><span style={{ width: `${progress}%` }} /></span>
+                            {remainingTime || `${Math.round(progress)}%`}
+                        </div>
+                    )}
                 </div>
+            </header>
+
+            <div className='khylo-details__sections'>
+                {isSeries && seasons && seasons.length > 0 && (
+                    <section className='khylo-details__section' aria-label='Episodes'>
+                        <h2>Episodes</h2>
+                        <SeasonPicker seasons={seasons} current={activeSeasonId} onPick={setSelectedSeasonId} />
+                        {episodes?.length === 0 && <p className='khylo-details__empty'>Nothing in this season yet.</p>}
+                        <div className='khylo-details__episodes'>
+                            {episodes?.map(episode => (
+                                <EpisodeRow
+                                    key={episode.Id}
+                                    episode={episode}
+                                    isInProgress={getPlaybackPercentage(episode) > 0 && !removedEpisodeIds.has(episode.Id!)}
+                                    onPlay={handlePlayEpisode}
+                                    onRemoveFromContinue={ep => void handleRemoveEpisodeItem(ep)}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {(isBoxSet || isPlaylist) && collectionChildren && (
+                    <section className='khylo-details__section' aria-label={isBoxSet ? 'In this collection' : 'In this playlist'}>
+                        <h2>
+                            {isBoxSet ? 'In this collection' : 'In this playlist'}
+                            {collectionChildren.length > 0 && <small>{`${collectionChildren.length} ${collectionChildren.length === 1 ? 'title' : 'titles'}`}</small>}
+                        </h2>
+                        {collectionChildren.length === 0 && (
+                            <p className='khylo-details__empty'>
+                                {isBoxSet ? 'Nothing in it yet. Open any movie or show and choose Add to a collection.' : 'Nothing in it yet.'}
+                            </p>
+                        )}
+                        <div className='khylo-details__grid'>
+                            {collectionChildren.map(child => (
+                                <div key={child.Id} className='khylo-details__member'>
+                                    <KhyloMediaCard item={child} variant={child.Type === BaseItemKind.Audio ? 'square' : 'poster'} />
+                                    {canEditCollection && child.Id && (
+                                        <button
+                                            type='button'
+                                            onClick={() => { handleRemoveFromCollection(child.Id!).catch(() => undefined); }}
+                                            aria-label={`Take ${child.Name ?? 'this title'} out of this collection`}
+                                            title='Take out of this collection'
+                                        >
+                                            <CloseIcon />
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {(isAlbum || isAudioBook || isPodcast) && albumTracks && albumTracks.length > 0 && (
+                    <section className='khylo-details__section' aria-label={trackHeading}>
+                        <h2>{trackHeading}<small>{albumTracks.length}</small></h2>
+                        <div className='khylo-tracks'>
+                            {albumTracks.map((track, i) => {
+                                // Episodes show when they came out instead of an artist
+                                const line = isPodcast ?
+                                    (track.PremiereDate ? new Date(track.PremiereDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '') :
+                                    track.Artists?.[0] || track.AlbumArtist;
+                                const isLiked = trackFavorites[track.Id!] ?? Boolean(track.UserData?.IsFavorite);
+                                return (
+                                    <div
+                                        key={track.Id || i}
+                                        className='khylo-tracks__row'
+                                        role='button'
+                                        tabIndex={0}
+                                        aria-label={`Play ${track.Name ?? ''}`}
+                                        onClick={() => handlePlayTrack(track, i)}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Enter' && e.target === e.currentTarget) handlePlayTrack(track, i);
+                                        }}
+                                    >
+                                        <span className='khylo-tracks__number'>
+                                            <span>{isPodcast ? i + 1 : track.IndexNumber ?? i + 1}</span>
+                                            <PlayArrowIcon />
+                                        </span>
+                                        <span className='khylo-tracks__name'>
+                                            <strong>{track.Name}</strong>
+                                            {line && <small>{line}</small>}
+                                        </span>
+                                        <button
+                                            type='button'
+                                            className={classNames('khylo-tracks__like', { 'khylo-tracks__like--on': isLiked })}
+                                            onClick={e => void handleToggleTrackFavorite(e, track)}
+                                            aria-pressed={isLiked}
+                                            aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
+                                        >
+                                            {isLiked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+                                        </button>
+                                        <span className='khylo-tracks__time'>{formatTicksToTrackTime(track.RunTimeTicks)}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
+
+                <PeopleRow item={item} title={peopleHeading} />
+                <KhyloContentRail title='Trailers & extras' items={extras} variant='wide' onItemClick={extra => playMediaItem(extra, { startPositionTicks: 0 })} />
+                <KhyloContentRail title={isMusic ? 'You might also like' : 'More like this'} items={similarItems} variant={isMusic ? 'square' : 'poster'} />
+                <TitleFacts item={item} />
             </div>
 
-            {useDesktopTabs && (
-                <div className='khylo-details__desktop-tabs' role='tablist'>
-                    {desktopTabs.map(tab => (
-                        <button
-                            key={tab.id}
-                            type='button'
-                            role='tab'
-                            aria-selected={activeDesktopTab === tab.id}
-                            className={`khylo-details__desktop-tab${activeDesktopTab === tab.id ? ' khylo-details__desktop-tab--active' : ''}`}
-                            onClick={() => setDesktopTab(tab.id)}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            {/* TV Series Seasons & Episodes Presentation (Spec 49 & 50) */}
-            {showSection('episodes') && isSeries && seasons && seasons.length > 0 && (
-                <div className='khylo-details__episodes-section'>
-                    <div className='khylo-details__seasons-header'>
-                        <h2 className='khylo-details__episodes-title'>Episodes</h2>
-                        {seasons.length > MAX_SEASON_TABS ? (
-                            <div className='khylo-details__season-select-wrap'>
-                                <select
-                                    className='khylo-details__season-select'
-                                    value={activeSeasonId}
-                                    onChange={e => setSelectedSeasonId(e.target.value)}
-                                    aria-label='Season'
-                                >
-                                    {seasons.map(season => (
-                                        <option key={season.Id} value={season.Id!}>
-                                            {season.Name}
-                                            {season.ChildCount != null ? ` (${season.ChildCount})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                                <ExpandMoreIcon className='khylo-details__season-select-icon' />
-                            </div>
-                        ) : (
-                            <div className='khylo-details__season-tabs' role='tablist'>
-                                {seasons.map(season => {
-                                    const isActive = season.Id === activeSeasonId;
-                                    return (
-                                        <button
-                                            key={season.Id}
-                                            type='button'
-                                            role='tab'
-                                            aria-selected={isActive}
-                                            className={`khylo-details__season-tab ${isActive ? 'khylo-details__season-tab--active' : ''}`}
-                                            onClick={() => setSelectedSeasonId(season.Id!)}
-                                        >
-                                            <span>{season.Name}</span>
-                                            {season.ChildCount != null && (
-                                                <span className='khylo-details__season-count'>
-                                                    ({season.ChildCount})
-                                                </span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Episode landscape stills list (Spec 50) */}
-                    <div className='khylo-details__episodes-grid'>
-                        {episodes && episodes.map(episode => {
-                            const epThumb = getItemImageUrl(api, episode, 'primary', 480)
-                                || getItemImageUrl(api, episode, 'thumb', 480)
-                                || backdropUrl;
-                            const epProgress = getPlaybackPercentage(episode);
-
-                            return (
-                                <div
-                                    key={episode.Id}
-                                    className='khylo-episode-card'
-                                    onClick={() => handlePlayEpisode(episode)}
-                                    role='button'
-                                    tabIndex={0}
-                                    onKeyDown={e => {
-                                        if (e.key === 'Enter') handlePlayEpisode(episode);
-                                    }}
-                                >
-                                    <div className='khylo-episode-card__thumb-box'>
-                                        {epThumb && (
-                                            <img
-                                                src={epThumb}
-                                                alt={episode.Name ?? ''}
-                                                className='khylo-episode-card__thumb'
-                                                loading='lazy'
-                                            />
-                                        )}
-                                        <div className='khylo-episode-card__play-overlay'>
-                                            <PlayArrowIcon />
-                                        </div>
-                                        {epProgress > 0 && !removedEpisodeIds.has(episode.Id!) && (
-                                            <div className='khylo-episode-card__progress-track'>
-                                                <div
-                                                    className='khylo-episode-card__progress-bar'
-                                                    style={{ width: `${epProgress}%` }}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className='khylo-episode-card__info'>
-                                        <div className='khylo-episode-card__num-title'>
-                                            <span className='khylo-episode-card__num'>
-                                                {episode.IndexNumber != null ? `Episode ${episode.IndexNumber}` : 'Special'}
-                                            </span>
-                                            {episode.RunTimeTicks && (
-                                                <span className='khylo-episode-card__duration'>
-                                                    {formatTicksToDuration(episode.RunTimeTicks)}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className='khylo-episode-card__title'>{episode.Name}</div>
-                                        {episode.Overview && (
-                                            <p className='khylo-episode-card__desc'>{episode.Overview}</p>
-                                        )}
-                                        <div className='khylo-episode-card__actions-row'>
-                                            <button
-                                                type='button'
-                                                className='khylo-episode-card__action-btn'
-                                                onClick={e => {
-                                                    e.stopPropagation();
-                                                    navigate(`/details?id=${episode.Id}`);
-                                                }}
-                                                title='Episode details'
-                                            >
-                                                Details
-                                            </button>
-                                            {epProgress > 0 && !removedEpisodeIds.has(episode.Id!) && (
-                                                <button
-                                                    type='button'
-                                                    className='khylo-episode-card__action-btn khylo-episode-card__action-btn--remove'
-                                                    onClick={e => handleRemoveEpisodeItem(e, episode)}
-                                                    title='Remove from Continue Playing'
-                                                >
-                                                    <CloseIcon />
-                                                    <span>Remove from Continue</span>
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
-            {/* BoxSet (Collection) or Playlist Child Media */}
-            {(isBoxSet || isPlaylist) && collectionChildren && collectionChildren.length > 0 && (
-                <div className='khylo-details__collection-section'>
-                    <div className='khylo-details__seasons-header'>
-                        <h2 className='khylo-details__episodes-title'>
-                            {isBoxSet ? 'Titles in this Collection' : 'Items in this Playlist'}
-                        </h2>
-                        <span className='khylo-details__collection-count'>
-                            {collectionChildren.length} {collectionChildren.length === 1 ? 'Title' : 'Titles'}
-                        </span>
-                    </div>
-                    <div className='khylo-details__collection-grid'>
-                        {collectionChildren.map(child => (
-                            <div key={child.Id} className='khylo-details__collection-card-wrap'>
-                                <KhyloMediaCard
-                                    item={child}
-                                    variant={child.Type === BaseItemKind.BoxSet ? 'collection' : 'poster'}
-                                />
-                                {canEditCollection && child.Id && (
-                                    <button
-                                        type='button'
-                                        className='khylo-details__collection-remove'
-                                        onClick={() => { handleRemoveFromCollection(child.Id!).catch(() => undefined); }}
-                                        aria-label={`Remove ${child.Name ?? 'title'} from this collection`}
-                                        title='Remove from collection'
-                                    >
-                                        <CloseIcon />
-                                    </button>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {isBoxSet && collectionChildren && collectionChildren.length === 0 && (
-                <div className='khylo-details__collection-section'>
-                    <p className='khylo-details__collection-empty'>
-                        This collection is empty. Open any movie or show and press Add to collection.
-                    </p>
-                </div>
-            )}
-
-            {/* Music Album & Audiobook Tracklist (Spotify / Apple Music Style) */}
-            {(isAlbum || isAudioBook || isPodcast) && albumTracks && albumTracks.length > 0 && (
-                <div className='khylo-details__tracks-section'>
-                    <div className='khylo-details__seasons-header'>
-                        <h2 className='khylo-details__episodes-title'>
-                            {isPodcast ? 'Episodes' : isAudioBook ? 'Chapters' : 'Tracks'}
-                        </h2>
-                        <span className='khylo-details__collection-count'>
-                            {albumTracks.length} {isPodcast
-                                ? (albumTracks.length === 1 ? 'Episode' : 'Episodes')
-                                : (albumTracks.length === 1 ? 'Track' : 'Tracks')}
-                        </span>
-                    </div>
-
-                    <div className='khylo-tracklist'>
-                        <div className='khylo-tracklist__header'>
-                            <div className='khylo-tracklist__col-num'>#</div>
-                            <div className='khylo-tracklist__col-main'>Title</div>
-                            <div className='khylo-tracklist__col-duration'>
-                                <AccessTimeIcon fontSize='small' />
-                            </div>
-                            <div className='khylo-tracklist__col-action' />
-                        </div>
-
-                        {albumTracks.map((track, idx) => {
-                            const trackNum = isPodcast ? idx + 1 : (track.IndexNumber ?? (idx + 1));
-                            const duration = formatTicksToTrackTime(track.RunTimeTicks);
-                            // Episodes show when they came out instead of an artist
-                            const artistName = isPodcast
-                                ? (track.PremiereDate ? new Date(track.PremiereDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : undefined)
-                                : track.Artists?.[0] || track.AlbumArtist || item.Name;
-                            const isTrackFav = trackFavorites[track.Id!] ?? Boolean(track.UserData?.IsFavorite);
-
-                            return (
-                                <div
-                                    key={track.Id || idx}
-                                    className='khylo-tracklist__row'
-                                    onClick={() => handlePlayTrack(track, idx)}
-                                    role='button'
-                                    tabIndex={0}
-                                    onKeyDown={e => {
-                                        if (e.key === 'Enter') handlePlayTrack(track, idx);
-                                    }}
-                                >
-                                    <div className='khylo-tracklist__col-num'>
-                                        <span className='khylo-tracklist__num-text'>{trackNum}</span>
-                                        <button
-                                            type='button'
-                                            className='khylo-tracklist__play-btn'
-                                            aria-label={`Play ${track.Name}`}
-                                            onClick={e => {
-                                                e.stopPropagation();
-                                                handlePlayTrack(track, idx);
-                                            }}
-                                        >
-                                            <PlayArrowIcon />
-                                        </button>
-                                    </div>
-
-                                    <div className='khylo-tracklist__col-main'>
-                                        <div className='khylo-tracklist__title'>{track.Name}</div>
-                                        {artistName && <div className='khylo-tracklist__artist'>{artistName}</div>}
-                                    </div>
-
-                                    <div className='khylo-tracklist__col-duration'>
-                                        {duration}
-                                    </div>
-
-                                    <div className='khylo-tracklist__col-action'>
-                                        <button
-                                            type='button'
-                                            className={classNames('khylo-tracklist__fav-btn', {
-                                                'khylo-tracklist__fav-btn--active': isTrackFav
-                                            })}
-                                            onClick={e => handleToggleTrackFavorite(e, track)}
-                                            aria-label='Favorite track'
-                                        >
-                                            {isTrackFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
-            {/* Music Artist Discography Rail */}
-            {isArtist && artistAlbums && artistAlbums.length > 0 && (
-                <div className='khylo-details__artist-discography'>
-                    <KhyloContentRail
-                        title='Discography'
-                        subtitle='Albums and releases by this artist'
-                        items={artistAlbums}
-                        variant='square'
-                    />
-                </div>
-            )}
-
-            {/* Technical Specs & Credits */}
-            {showSection('details') && hasSpecs && (
-                <div className='khylo-details__specs-section'>
-                    <h2 className='khylo-details__section-heading'>Details &amp; Specifications</h2>
-                    <div className='khylo-details__specs-grid'>
-                        {directors.length > 0 && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Director{directors.length > 1 ? 's' : ''}</span>
-                                <span className='khylo-spec-item__value'>{directors.join(', ')}</span>
-                            </div>
-                        )}
-                        {writers.length > 0 && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Writer{writers.length > 1 ? 's' : ''}</span>
-                                <span className='khylo-spec-item__value'>{writers.join(', ')}</span>
-                            </div>
-                        )}
-                        {studios.length > 0 && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Studio</span>
-                                <span className='khylo-spec-item__value'>{studios.join(', ')}</span>
-                            </div>
-                        )}
-                        {(videoStream?.Codec || is4K || isHD) && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Video Quality</span>
-                                <span className='khylo-spec-item__value'>
-                                    {is4K ? '4K Ultra HD (3840×2160)' : isHD ? '1080p Full HD' : 'Standard Definition'}
-                                    {isHDR ? ' · HDR10' : ''}
-                                    {videoStream?.Codec ? ` (${videoStream.Codec.toUpperCase()})` : ''}
-                                </span>
-                            </div>
-                        )}
-                        {audioFormat && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Audio Format</span>
-                                <span className='khylo-spec-item__value'>
-                                    {audioFormat}
-                                    {audioStream?.Codec ? ` · ${audioStream.Codec.toUpperCase()}` : ''}
-                                </span>
-                            </div>
-                        )}
-                        {subtitleStreams.length > 0 && (
-                            <div className='khylo-spec-item'>
-                                <span className='khylo-spec-item__label'>Subtitles</span>
-                                <span className='khylo-spec-item__value'>
-                                    {subtitleStreams
-                                        .map(s => s.Language || s.DisplayTitle || 'Unknown')
-                                        .filter((v, i, a) => a.indexOf(v) === i)
-                                        .slice(0, 6)
-                                        .join(', ')}
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* Cast & Crew (Spec 51); books and comics have authors and creators, not a cast */}
-            {showSection('details') && item.People && item.People.length > 0 && (
-                <div className='khylo-details__people-section'>
-                    <h2 className='khylo-details__section-heading'>
-                        {peopleHeading}
-                    </h2>
-                    <div className='khylo-details__people-grid'>
-                        {item.People.slice(0, 14).map((person, idx) => {
-                            const personImg = person.PrimaryImageTag && api
-                                ? `${api.basePath}/Items/${person.Id}/Images/Primary?maxWidth=200&tag=${person.PrimaryImageTag}`
-                                : null;
-
-                            return (
-                                <div key={person.Id || idx} className='khylo-person-card'>
-                                    <div className='khylo-person-card__avatar'>
-                                        {personImg ? (
-                                            <img src={personImg} alt={person.Name ?? ''} loading='lazy' />
-                                        ) : (
-                                            <div className='khylo-person-card__placeholder'>
-                                                {person.Name?.[0] || '?'}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className='khylo-person-card__name'>{person.Name}</div>
-                                    <div className='khylo-person-card__role'>{person.Role || person.Type}</div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
-            {/* Related / Similar Media Rail (Spec 51) */}
-            {showSection('similar') && similarItems && similarItems.length > 0 && (
-                <div className='khylo-details__similar-section'>
-                    <KhyloContentRail
-                        title='More Like This'
-                        subtitle='Recommended titles based on this media'
-                        items={similarItems}
-                        variant={isMusic ? 'square' : 'poster'}
-                    />
-                </div>
-            )}
-
-            {/* Remove from Continue Watching Modal for Episodes */}
-            {showRemovePrompt && (
-                <div className='khylo-details__modal-backdrop' onClick={() => setShowRemovePrompt(false)}>
-                    <div className='khylo-details__modal-card' onClick={e => e.stopPropagation()}>
-                        <h3 className='khylo-details__modal-title'>Remove from Continue Watching</h3>
-                        <p className='khylo-details__modal-desc'>
-                            Do you want to remove just this episode or the entire series from your Continue Watching queue?
-                        </p>
-                        <div className='khylo-details__modal-actions'>
-                            <button
-                                type='button'
-                                className='khylo-details__modal-btn khylo-details__modal-btn--primary'
-                                onClick={() => executeRemove('episode')}
-                            >
-                                Remove Episode
-                            </button>
-                            <button
-                                type='button'
-                                className='khylo-details__modal-btn khylo-details__modal-btn--danger'
-                                onClick={() => executeRemove('series')}
-                            >
-                                Remove Entire Show
-                            </button>
-                            <button
-                                type='button'
-                                className='khylo-details__modal-btn khylo-details__modal-btn--cancel'
-                                onClick={() => setShowRemovePrompt(false)}
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <Dialog open={showRemovePrompt} onClose={() => setShowRemovePrompt(false)} maxWidth='xs' fullWidth>
+                <DialogTitle>Remove from Continue watching</DialogTitle>
+                <DialogContent>Take off just this episode, or the whole show?</DialogContent>
+                <DialogActions>
+                    <KhyloButton variant='ghost' onClick={() => setShowRemovePrompt(false)}>Cancel</KhyloButton>
+                    <KhyloButton variant='secondary' onClick={() => void executeRemove('series')}>The whole show</KhyloButton>
+                    <KhyloButton variant='primary' onClick={() => void executeRemove('episode')}>This episode</KhyloButton>
+                </DialogActions>
+            </Dialog>
 
             {collectionDialog && (
                 <KhyloCollectionDialog
@@ -1687,6 +989,4 @@ export const KhyloDetailsView: FC = () => {
             {discMenuOpen && <KhyloDiscMenu item={item} returning={discReturn} onClose={closeDiscMenu} />}
         </div>
     );
-
-    return isMusicSection ? <KhyloMusicLayout>{detailsPage}</KhyloMusicLayout> : detailsPage;
 };

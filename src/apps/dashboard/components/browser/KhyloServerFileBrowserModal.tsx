@@ -941,11 +941,12 @@ export const KhyloServerFileBrowserModal: FC<KhyloServerFileBrowserModalProps> =
                         startIcon={checking || giving === 'waiting' ? <CircularProgress size={14} sx={{ color: 'inherit' }} /> : <CheckCircleIcon sx={{ fontSize: 16 }} />}
                         onClick={() => { void handleConfirmSelection(); }}
                         sx={{
-                            bgcolor: KHYLO_COLORS.accent,
+                            bgcolor: KHYLO_COLORS.action,
+                            color: KHYLO_COLORS.actionText,
                             fontWeight: 600,
                             textTransform: 'none',
                             fontSize: '0.82rem',
-                            '&:hover': { bgcolor: '#c4692a' }
+                            '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                         }}
                     >
                         {checking || giving === 'waiting' ? 'Checking access…' : 'Select Path'}

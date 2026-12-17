@@ -183,6 +183,39 @@ export function getItemSubtitle(item: BaseItemDto): string {
 }
 
 /**
+ * The wide scene for the top of a page: the film's or show's own, never an episode's still. Null when there isn't one.
+ */
+export function getHeroImageUrl(api: Api | null | undefined, item: BaseItemDto, maxWidth = 1920): string | null {
+    if (!api || !item.Id) return null;
+    if (item.BackdropImageTags?.length) {
+        return `${api.basePath}/Items/${item.Id}/Images/Backdrop/0?maxWidth=${maxWidth}&tag=${item.BackdropImageTags[0]}`;
+    }
+    if (item.ParentBackdropItemId && item.ParentBackdropImageTags?.length) {
+        return `${api.basePath}/Items/${item.ParentBackdropItemId}/Images/Backdrop/0?maxWidth=${maxWidth}&tag=${item.ParentBackdropImageTags[0]}`;
+    }
+    return null;
+}
+
+/**
+ * The one quiet line under a card's name: "S1 · E4: Pilot" for an episode, who made it for music and books, else the year
+ */
+export function getCardLine(item: BaseItemDto): string {
+    if (item.Type === BaseItemKind.Episode) {
+        const code = [
+            item.ParentIndexNumber != null ? `S${item.ParentIndexNumber}` : '',
+            item.IndexNumber != null ? `E${item.IndexNumber}` : ''
+        ].filter(Boolean).join(' · ');
+        return [ code, item.Name ].filter(Boolean).join(': ');
+    }
+    if (item.Type === BaseItemKind.Movie || item.Type === BaseItemKind.Series) {
+        return item.ProductionYear ? String(item.ProductionYear) : '';
+    }
+    if (item.Type === BaseItemKind.Season) return item.SeriesName ?? '';
+    if (item.Type === BaseItemKind.Folder) return 'Folder';
+    return getItemSubtitle(item);
+}
+
+/**
  * Formats ticks into digital track time e.g. "3:42" or "1:04:12"
  */
 export function formatTicksToTrackTime(ticks?: number | null): string {

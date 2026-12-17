@@ -1,0 +1,66 @@
+@use '../ui/tokens' as *;
+
+.khylo-profile-menu {
+    @include flyout;
+    width: 240px;
+    padding: 6px;
+    box-sizing: border-box;
+    animation: khylo-menu-in $fast ease-out;
+
+    &__group + &__group {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid $line;
+    }
+
+    &__item {
+        @include reset-button;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 12px;
+        box-sizing: border-box;
+        border-radius: 5px;
+        font-size: 13px;
+        color: $text;
+        text-align: left;
+
+        svg {
+            font-size: 18px;
+            color: $dim;
+        }
+
+        &:hover {
+            background: $hover;
+        }
+
+        @include focus-ring(-2px);
+
+        &--danger,
+        &--danger svg {
+            color: $danger;
+        }
+    }
+}
+
+@keyframes khylo-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@media (pointer: coarse) {
+    .khylo-profile-menu__item {
+        min-height: 44px;
+        font-size: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-profile-menu {
+        animation: none;
+    }
+}

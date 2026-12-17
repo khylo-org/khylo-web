@@ -7,6 +7,7 @@ import VolumeOffRounded from '@mui/icons-material/VolumeOffRounded';
 import VolumeUpRounded from '@mui/icons-material/VolumeUpRounded';
 
 import { useApi } from 'hooks/useApi';
+import { stopMusic } from '../music/musicPlayer';
 import './KhyloOriginalMenu.scss';
 
 interface MenuButton {
@@ -158,6 +159,11 @@ export const KhyloOriginalMenu: FC<KhyloOriginalMenuProps> = ({ itemId, title, r
             else void send('Start');
         }
     }, [ api, itemId, url ]);
+
+    // Music and video never play together
+    useEffect(() => {
+        stopMusic();
+    }, []);
 
     useEffect(() => {
         void send(resumeState ? 'Next' : 'Start', resumeState);

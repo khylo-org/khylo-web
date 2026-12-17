@@ -1,5 +1,5 @@
 .khylo-skeleton {
-    background: #121314;
+    background: #17181B;
     background-image: linear-gradient(
         90deg,
         rgba(255, 255, 255, 0.02) 0%,
@@ -8,8 +8,7 @@
     );
     background-size: 200% 100%;
     animation: khylo-skeleton-shimmer 2.2s infinite ease-in-out;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 6px;
     box-sizing: border-box;
 
     &--text {
@@ -23,7 +22,7 @@
     }
 
     &--card {
-        border-radius: 14px;
+        border-radius: 6px;
         width: 100%;
     }
 
@@ -40,7 +39,7 @@
     }
 
     &--ratio-wide {
-        aspect-ratio: 2.2 / 1;
+        aspect-ratio: 16 / 9;
     }
 }
 
@@ -50,5 +49,11 @@
     }
     100% {
         background-position: -200% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-skeleton {
+        animation: none;
     }
 }

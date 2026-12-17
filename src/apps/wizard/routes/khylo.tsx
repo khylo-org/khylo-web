@@ -65,7 +65,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something w
 
 const StepHeader: FC<{ title: string; text: string }> = ({ title, text }) => (
     <Box sx={{ mb: 3 }}>
-        <Typography component='h1' sx={{ fontSize: '1.6rem', fontWeight: 700, mb: 1 }}>{title}</Typography>
+        <Typography component='h1' sx={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.5px', lineHeight: 1.2, mb: 1 }}>{title}</Typography>
         <Typography sx={{ opacity: 0.75, lineHeight: 1.6 }}>{text}</Typography>
     </Box>
 );
@@ -1004,7 +1004,7 @@ export const Component: FC = () => {
     }
 
     return (
-        <div className='page standalonePage wizardPage' style={{ position: 'relative', zIndex: 1 }}>
+        <div className='page standalonePage wizardPage'>
             <div className='padded-left padded-right padded-top'>
                 <div className='ui-corner-all ui-shadow wizardContent'>
                     {signedIn && (

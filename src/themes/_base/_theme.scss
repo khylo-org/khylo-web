@@ -27,26 +27,30 @@ $action-hover: palette.$action-hover !default;
 $divider: palette.$divider !default;
 
 // Components
-$appBar-defaultBg: #0E0F10 !default;
+$appBar-defaultBg: #101114 !default;
 // NOTE: This color is not part of the MUI theme
-$appBar-transparentBg: rgba(9, 10, 11, 0.82) !default;
+$appBar-transparentBg: rgba(11, 12, 14, 0.82) !default;
 $filledInput-bg: rgba(255, 255, 255, 0.05) !default;
 // NOTE: Defaults to $filledInput-bg so dark themes keep their seamless look
 $filledInput-borderColor: rgba(255, 255, 255, 0.08) !default;
 // NOTE: Card border radius — matches the default in card.scss; exposed as --jf-card-borderRadius for custom user themes
-$card-borderRadius: 12px !default;
+$card-borderRadius: 6px !default;
 $alert-infoFilledBg: #2A3644 !default;
-$alert-infoFilledColor: #F4F1EC !default;
+$alert-infoFilledColor: #E8E9EB !default;
 $button-inheritContainedBg: rgba(255, 255, 255, 0.08) !default;
 $button-inheritContainedHoverBg: rgba(255, 255, 255, 0.14) !default;
-$snackbarContent-bg: #151516 !default;
-$snackbarContent-color: #F4F1EC !default;
+$snackbarContent-bg: #17181B !default;
+$snackbarContent-color: #E8E9EB !default;
 // Secondary/accent color used for focus and interactive states.
 // Defaults to $primary-main so all existing themes are unaffected.
 $secondary-main: $primary-main !default;
 $secondary-contrastText: $primary-contrastText !default;
 // Background for legacy surface elements
-$surface-overlay: #151516 !default;
+$surface-overlay: #17181B !default;
+// The main action on a page (Play, Save, Sign in): white with dark text, so orange can mean state
+$action-main: #F3F3F5 !default;
+$action-mainHover: #FFFFFF !default;
+$action-contrastText: #0B0C0E !default;
 // Optional CSS gradient applied over $appBar-defaultBg on the header and detail ribbon.
 $appBar-gradient: none !default;
 
@@ -56,21 +60,21 @@ $appBar-gradient: none !default;
     --khylo-brand-hover: #B85F22;
     --khylo-brand-active: #964817;
     --khylo-brand-subtle: rgba(217, 119, 50, 0.14);
-    --khylo-background: #090A0B;
-    --khylo-background-secondary: #0E0F10;
-    --khylo-surface-1: #090A0B;
-    --khylo-surface-2: #121314;
-    --khylo-surface: #121314;
-    --khylo-surface-elevated: #151516;
-    --khylo-surface-glass: rgba(18, 19, 20, 0.55);
-    --khylo-glass-fill: rgba(18, 19, 20, 0.55);
+    --khylo-background: #0B0C0E;
+    --khylo-background-secondary: #101114;
+    --khylo-surface-1: #0B0C0E;
+    --khylo-surface-2: #17181B;
+    --khylo-surface: #17181B;
+    --khylo-surface-elevated: #17181B;
+    --khylo-surface-glass: rgba(23, 24, 27, 0.55);
+    --khylo-glass-fill: rgba(23, 24, 27, 0.55);
     --khylo-glass-blur: blur(24px) saturate(120%);
     --khylo-glass-border: 1px solid rgba(255, 255, 255, 0.07);
     --khylo-glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
-    --khylo-surface-muted: #0E0F10;
-    --khylo-text-primary: #F4F1EC;
-    --khylo-text-secondary: #B4AEA7;
-    --khylo-text-muted: #858079;
+    --khylo-surface-muted: #101114;
+    --khylo-text-primary: #E8E9EB;
+    --khylo-text-secondary: #A4A8AE;
+    --khylo-text-muted: #7C8087;
     --khylo-border: rgba(255, 255, 255, 0.07);
     --khylo-border-subtle: rgba(255, 255, 255, 0.06);
     --khylo-border-hover: rgba(255, 255, 255, 0.10);
@@ -81,10 +85,10 @@ $appBar-gradient: none !default;
     --khylo-warning: #B7791F;
     --khylo-error: #E5484D;
     --khylo-info: #4F6F8F;
-    --khylo-radius-sm: 8px;
-    --khylo-radius-md: 12px;
-    --khylo-radius-lg: 16px;
-    --khylo-radius-hero: 20px;
+    --khylo-radius-sm: 6px;
+    --khylo-radius-md: 8px;
+    --khylo-radius-lg: 10px;
+    --khylo-radius-hero: 12px;
     --khylo-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
     --khylo-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
     --khylo-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
@@ -106,7 +110,6 @@ html {
     color: var(--jf-palette-text-secondary, $text-secondary);
 }
 
-.wizardStartForm,
 .ui-corner-all,
 .ui-shadow {
     background-color: var(--jf-palette-background-default, $background-default);
@@ -175,16 +178,14 @@ html {
 
 @media (hover: hover) and (pointer: fine) {
     .paper-icon-button-light:hover:not(:disabled) {
-        color: var(--jf-palette-primary-main, $primary-main);
-        background-color: $primary-hover;
-        background-color: rgba(var(--jf-palette-primary-mainChannel) / var(--jf-palette-action-selectedOpacity));
+        color: var(--jf-palette-text-primary, $text-primary);
+        background-color: var(--jf-palette-action-hover, $action-hover);
     }
 }
 
 .paper-icon-button-light:active:not(:disabled) {
-    color: var(--jf-palette-primary-main, $primary-main);
-    background-color: $primary-hover;
-    background-color: rgba(var(--jf-palette-primary-mainChannel) / var(--jf-palette-action-selectedOpacity));
+    color: var(--jf-palette-text-primary, $text-primary);
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 .paper-icon-button-light.show-focus:focus {
@@ -205,22 +206,23 @@ a[data-role="button"],
         background: var(--jf-palette-Button-inheritContainedHoverBg, $button-inheritContainedHoverBg);
     }
 
-    &:focus {
-        background: var(--jf-palette-secondary-main, $secondary-main);
+    &:focus-visible {
+        outline: 2px solid var(--jf-palette-secondary-main, $secondary-main);
+        outline-offset: 3px;
     }
 }
 
 .button-submit {
-    background: var(--jf-palette-primary-main, $primary-main);
-    color: var(--jf-palette-primary-contrastText, $primary-contrastText);
+    background: $action-main;
+    color: $action-contrastText;
 
     &:hover {
-        background: var(--jf-palette-primary-dark, $primary-dark);
+        background: $action-mainHover;
     }
 
-    &:focus {
-        background: var(--jf-palette-secondary-main, $secondary-main);
-        color: var(--jf-palette-secondary-contrastText, $secondary-contrastText);
+    &:focus-visible {
+        outline: 2px solid var(--jf-palette-secondary-main, $secondary-main);
+        outline-offset: 3px;
     }
 }
 
@@ -354,15 +356,15 @@ a[data-role="button"],
 }
 
 .selectionCommandsPanel {
-    background: var(--jf-palette-primary-main, $primary-main);
-    color: var(--jf-palette-primary-contrastText, $primary-contrastText) !important;
+    background: #252529;
+    color: var(--jf-palette-text-primary, $text-primary) !important;
 
     .paper-icon-button-light:not(:disabled) {
-        color: var(--jf-palette-primary-contrastText, $primary-contrastText);
+        color: var(--jf-palette-text-primary, $text-primary);
 
         &:hover,
         &:focus {
-            background-color: var(--jf-palette-primary-dark, $primary-dark);
+            background-color: rgba(255, 255, 255, 0.1);
         }
     }
 }
@@ -411,7 +413,7 @@ a[data-role="button"],
 }
 
 .button-flat:hover {
-    color: var(--jf-palette-primary-main, $primary-main);
+    color: var(--jf-palette-text-primary, $text-primary);
 }
 
 .button-link {
@@ -429,9 +431,9 @@ a[data-role="button"],
     background: var(--jf-palette-FilledInput-bg, $filledInput-bg);
     border-color: var(--jf-palette-FilledInput-borderColor, $filledInput-borderColor);
     color: inherit;
-    border-width: 0.16em;
+    border-width: 1px;
     border-style: solid;
-    border-radius: 0.2em;
+    border-radius: 6px;
 
     &:focus {
         border-color: var(--jf-palette-secondary-main, $secondary-main);
@@ -444,9 +446,9 @@ a[data-role="button"],
     background: var(--jf-palette-background-paper, $background-paper);
     border-color: var(--jf-palette-FilledInput-borderColor, $filledInput-borderColor);
     color: inherit;
-    border-width: 0.16em;
+    border-width: 1px;
     border-style: solid;
-    border-radius: 0.2em;
+    border-radius: 6px;
 }
 
 .khylo-select-withcolor > option {
@@ -507,13 +509,14 @@ a[data-role="button"],
 }
 
 .navMenuOption-selected {
-    background: var(--jf-palette-primary-main, $primary-main) !important;
-    color: var(--jf-palette-primary-contrastText, $primary-contrastText);
+    background: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 3px 0 0 var(--jf-palette-primary-main, $primary-main);
+    color: var(--jf-palette-text-primary, $text-primary);
 }
 
-.khylo-button.show-focus:focus {
-    background: var(--jf-palette-primary-main, $primary-main);
-    color: var(--jf-palette-primary-contrastText, $primary-contrastText);
+.khylo-button.show-focus:focus-visible {
+    outline: 2px solid var(--jf-palette-primary-main, $primary-main);
+    outline-offset: 3px;
 }
 
 .khylo-tab-button {

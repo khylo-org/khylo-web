@@ -6,8 +6,8 @@ import { usePageArt, usePointedItem } from './pointer';
 import './KhyloAmbientWindow.scss';
 
 /**
- * Khylo Windows app: the whole window takes its colour from the artwork you point at (or the page's own artwork),
- * as a soft blurred wash behind everything. Two layers cross-fade so a change never flashes.
+ * The page takes a soft colour from the artwork you point at (or the page's own artwork), as a blurred wash behind
+ * everything, strongest at the top. Two layers cross-fade so a change never flashes.
  */
 export const KhyloAmbientWindow: FC = () => {
     const { api } = useApi();
@@ -15,7 +15,7 @@ export const KhyloAmbientWindow: FC = () => {
     const pageArt = usePageArt();
 
     const pointedArt = pointed ?
-        (getItemImageUrl(api, pointed, 'backdrop', 640) || getItemImageUrl(api, pointed, 'primary', 480)) :
+        (getItemImageUrl(api, pointed, 'backdrop', 320) || getItemImageUrl(api, pointed, 'primary', 320)) :
         null;
     const art = pointedArt || pageArt;
 

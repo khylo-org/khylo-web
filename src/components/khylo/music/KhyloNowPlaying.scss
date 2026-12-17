@@ -1,0 +1,473 @@
+@use '../ui/tokens' as *;
+
+html.khylo-now-playing-open {
+    overflow: hidden;
+}
+
+.knp {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    background: $page;
+    color: #fff;
+    overflow: hidden;
+    outline: none;
+    animation: knp-in 260ms ease;
+
+    > .mk-wash {
+        z-index: 0;
+    }
+
+    &__top,
+    &__body {
+        position: relative;
+        z-index: 1;
+    }
+
+    // The top strip: back, where it plays from, the menu
+    &__top {
+        flex: none;
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) 42px;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 24px 0;
+    }
+
+    &__from {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 0;
+        text-align: center;
+    }
+
+    &__from-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.62);
+    }
+
+    &__from-name {
+        max-width: 100%;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // Two columns, centred
+    &__body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        justify-content: center;
+        gap: 64px;
+        width: min(100% - 64px, calc(var(--knp-cover) + 64px + 640px));
+        margin: 0 auto;
+        padding: 24px 0 32px;
+        box-sizing: border-box;
+        animation: knp-rise 340ms $arrive;
+    }
+
+    &__left {
+        flex: none;
+        width: var(--knp-cover);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    &__cover.mk-cover {
+        width: var(--knp-cover);
+        border-radius: 10px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    &__song {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 26px;
+    }
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+        line-height: 1.15;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__artist {
+        display: block;
+        margin-top: 3px;
+        font-size: 17px;
+        color: rgba(255, 255, 255, 0.72);
+        text-decoration: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    a.knp__artist:hover {
+        color: #fff;
+        text-decoration: underline;
+    }
+
+    a.knp__artist:focus-visible {
+        outline: 2px solid $orange;
+        outline-offset: 2px;
+        border-radius: 3px;
+    }
+
+    &__seek.mk-slider {
+        margin-top: 16px;
+    }
+
+    &__times {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.62);
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+
+        .mk-icon:not(.mk-icon--on) {
+            color: rgba(255, 255, 255, 0.86);
+
+            &:hover {
+                color: #fff;
+            }
+        }
+    }
+
+    &__play .mk-play {
+        --mk-size: calc(66px * var(--knp-k, 1)) !important;
+    }
+
+    &__volume {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+
+        .mk-slider {
+            width: 160px;
+            flex: none;
+        }
+    }
+
+    // The right column: Up next, Lyrics, Related
+    &__right {
+        flex: 1;
+        min-width: 0;
+        max-width: 640px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__tabs {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+
+        .mk-chip:not(.mk-chip--on) {
+            background: rgba(255, 255, 255, 0.12);
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+        }
+    }
+
+    &__tabs-gap {
+        flex: 1;
+    }
+
+    &__panel {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+.knp-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.knp-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 58px;
+    padding: 0 8px;
+    border-radius: 6px;
+    cursor: default;
+    transition: background-color $fast ease;
+    @include focus-ring(-2px);
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    &--current {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    &__cover.mk-cover {
+        flex: none;
+        width: 44px;
+        border-radius: 4px;
+    }
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__name {
+        font-size: 15px;
+        line-height: 19px;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &--current &__name {
+        color: $orange;
+        font-weight: 600;
+    }
+
+    &__artist {
+        font-size: 13px;
+        line-height: 17px;
+        color: rgba(255, 255, 255, 0.66);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__time {
+        flex: none;
+        width: 44px;
+        text-align: right;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.62);
+    }
+
+    &__remove,
+    &__remove-space {
+        flex: none;
+        width: 28px;
+        height: 28px;
+    }
+
+    &__remove {
+        @include reset-button;
+        @include focus-ring(0);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.7);
+        opacity: 0;
+        transition: opacity $fast ease, color $fast ease;
+
+        svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        &:hover {
+            color: #fff;
+        }
+
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+
+    &:hover &__remove,
+    &:focus-within &__remove {
+        opacity: 1;
+    }
+}
+
+.knp-lyrics {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 40vh;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &__line {
+        @include reset-button;
+        @include focus-ring(2px);
+        display: block;
+        width: 100%;
+        margin: 0 0 14px;
+        border-radius: 6px;
+        text-align: left;
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1.05;
+        color: rgba(255, 255, 255, 0.34);
+        transition: color 320ms ease;
+
+        &:hover {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        &.is-current {
+            color: #fff;
+        }
+    }
+
+    &__plain {
+        margin: 0 0 6px;
+        font-size: 22px;
+        line-height: 1.25;
+        color: #eceef0;
+    }
+}
+
+.knp-empty {
+    margin: 12px 0;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+@keyframes knp-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes knp-rise {
+    from {
+        transform: translateY(22px);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+// One column on narrow windows: the cover, the controls, then the tabs under them
+@media (max-width: 760px) {
+    .knp {
+        overflow-y: auto;
+
+        > .mk-wash {
+            position: fixed;
+        }
+
+        &__top {
+            padding: 12px 12px 0;
+        }
+
+        &__body {
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            width: calc(100% - 32px);
+            padding-top: 12px;
+        }
+
+        &__left {
+            width: min(100%, var(--knp-cover));
+        }
+
+        &__cover.mk-cover {
+            width: 100%;
+        }
+
+        &__volume .mk-slider {
+            flex: 1;
+            width: auto;
+        }
+
+        &__right {
+            width: 100%;
+            max-width: none;
+        }
+
+        &__tabs {
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+    }
+
+    .knp-list,
+    .knp-lyrics {
+        overflow: visible;
+        flex: none;
+    }
+
+    .knp-lyrics {
+        padding-bottom: 24px;
+
+        &__line {
+            font-size: 26px;
+        }
+    }
+}
+
+@media (hover: none) {
+    .knp-row__remove {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .knp,
+    .knp__body {
+        animation: none;
+    }
+
+    .knp-lyrics__line {
+        transition: none;
+    }
+}

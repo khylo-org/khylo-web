@@ -4,33 +4,30 @@ import classNames from 'classnames';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CloseIcon from '@mui/icons-material/Close';
+import CheckIcon from '@mui/icons-material/Check';
 import AlbumIcon from '@mui/icons-material/Album';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import HeadsetIcon from '@mui/icons-material/Headset';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
 import { BaseItemKind } from '@khylo/sdk/lib/generated-client/models/base-item-kind';
 import { useApi } from 'hooks/useApi';
 import {
+    getCardLine,
     getItemImageUrl,
-    getItemSubtitle,
     getPlaybackPercentage,
-    formatTimeRemaining,
     playMediaItem,
     removeFromContinueWatching,
     isEbookMediaItem,
     isAudiobookMediaItem
 } from './mediaUtils';
-import { openMetadataEditor } from '../metadata/metadataApi';
-import { isKhyloDesktop } from 'utils/khyloDesktop';
-import { letGoSoon, pointAt } from '../desktop/pointer';
-import { cancelPreviewSoon, schedulePreview } from '../desktop/KhyloHoverPreview';
+import { hasMouse, letGoSoon, pointAt } from '../desktop/pointer';
+import { cancelPreviewSoon, closePreview, schedulePreview } from '../desktop/KhyloHoverPreview';
 import { openCardMenu } from '../desktop/KhyloCardMenu';
 import './KhyloMediaCard.scss';
 
-export type KhyloCardVariant = 'continue' | 'poster' | 'square' | 'book' | 'boxart' | 'collection' | 'photo';
+export type KhyloCardVariant = 'continue' | 'wide' | 'poster' | 'square' | 'book' | 'boxart' | 'collection' | 'photo';
 
 export interface KhyloMediaCardProps {
     item: BaseItemDto;
@@ -43,8 +40,23 @@ export interface KhyloMediaCardProps {
     showMediaTypeBadge?: boolean;
     /** Offers Delete on hover (e.g. collections), when the server says this person may delete it. */
     onDelete?: (item: BaseItemDto) => void;
+    /** Libraries: Ctrl+click picks several titles; once some are picked, a plain click does too. */
+    onToggleSelect?: (item: BaseItemDto) => void;
+    isSelected?: boolean;
+    isSelecting?: boolean;
 }
 
+// These carry a wide picture and a summary, so they are worth a preview. Music, books and photos are not.
+const PREVIEW_TYPES = new Set<BaseItemKind | undefined>([
+    BaseItemKind.Movie, BaseItemKind.Series, BaseItemKind.Season, BaseItemKind.Episode, BaseItemKind.BoxSet, BaseItemKind.Video, BaseItemKind.MusicVideo
+]);
+
+const MUSIC_TYPES = new Set<BaseItemKind | undefined>([ BaseItemKind.MusicAlbum, BaseItemKind.Audio, BaseItemKind.MusicArtist ]);
+
+/**
+ * One title: its picture, then its name and one quiet line. Rest the mouse on it and it grows into a preview; right-click
+ * opens its menu. A Continue watching card plays when clicked, and carries a small (i) for the details.
+ */
 export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     item,
     variant = 'poster',
@@ -53,90 +65,53 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     onItemClick,
     onRemoveFromContinue,
     showMediaTypeBadge = false,
-    onDelete
+    onDelete,
+    onToggleSelect,
+    isSelected = false,
+    isSelecting = false
 }) => {
     const { api, user } = useApi();
     const navigate = useNavigate();
-    const [ imageLoaded, setImageLoaded ] = useState(false);
-    const [ imageError, setImageError ] = useState(false);
-    const [ showRemoveConfirm, setShowRemoveConfirm ] = useState(false);
+    const [ isImageLoaded, setIsImageLoaded ] = useState(false);
+    const [ hasImageFailed, setHasImageFailed ] = useState(false);
+    const [ isConfirmingRemove, setIsConfirmingRemove ] = useState(false);
     const [ isRemoved, setIsRemoved ] = useState(false);
 
-    const progress = getPlaybackPercentage(item);
     const isContinue = variant === 'continue';
+    const playsOnClick = isContinue && !onItemClick;
+    const canRemove = isContinue || Boolean(onRemoveFromContinue);
+    const progress = getPlaybackPercentage(item);
+    const isWatched = Boolean(item.UserData?.Played) && progress === 0;
 
-    // Determine image type based on card variant
-    const imageType = (isContinue || variant === 'collection') ? 'backdrop' : 'primary';
-    const imageUrl = getItemImageUrl(api, item, imageType, isContinue ? 600 : 400);
-    // Wide cards show the show's or film's logo over the picture, like the TV app
-    const isWide = isContinue || variant === 'collection';
-    const logoUrl = isWide ? getItemImageUrl(api, item, 'logo', 400) : null;
-    const [ logoLoaded, setLogoLoaded ] = useState(false);
-    const [ logoFailed, setLogoFailed ] = useState(false);
-    const showLogo = Boolean(logoUrl) && logoLoaded && !logoFailed;
-
-    const displayTitle = item.Type === BaseItemKind.Episode && item.SeriesName
-        ? item.SeriesName
-        : item.Name;
-
-    const episodeOrSubtitle = item.Type === BaseItemKind.Episode
-        ? `${getItemSubtitle(item)} · ${item.Name}`
-        : getItemSubtitle(item);
-
-    const timeRemaining = formatTimeRemaining(item.RunTimeTicks, item.UserData?.PlaybackPositionTicks);
+    const isWide = isContinue || variant === 'wide' || variant === 'collection';
+    const imageUrl = getItemImageUrl(api, item, isWide ? 'backdrop' : 'primary', isWide ? 600 : 420);
+    const title = (item.Type === BaseItemKind.Episode && item.SeriesName) || item.Name || '';
+    const line = getCardLine(item);
 
     const isAudioBook = isAudiobookMediaItem(item);
     const isBook = isEbookMediaItem(item);
-    const playTooltip = isBook
-        ? (progress > 0 ? 'Resume Reading' : 'Read')
-        : isAudioBook
-            ? (progress > 0 ? 'Resume Listening' : 'Start Listening')
-            : (progress > 0 ? 'Resume' : 'Play');
-    const removeTooltip = isBook
-        ? 'Remove from Continue Reading'
-        : isAudioBook
-            ? 'Remove from Continue Listening'
-            : 'Remove from Continue Watching';
+    const isMusic = variant === 'square' || MUSIC_TYPES.has(item.Type);
+    const row = isBook ? 'Continue reading' : isAudioBook ? 'Continue listening' : 'Continue watching';
 
-    const openDetails = (e?: MouseEvent | React.KeyboardEvent) => {
-        if (e && typeof e.stopPropagation === 'function') {
-            e.stopPropagation();
-        }
-        if (onItemClick) {
-            onItemClick(item);
-        } else if (item.Id) {
-            navigate(`/details?id=${item.Id}`);
-        }
+    const openDetails = () => {
+        closePreview();
+        if (onItemClick) onItemClick(item);
+        else if (item.Id) navigate(`/details?id=${item.Id}`);
     };
 
-    const handlePlay = (e: MouseEvent) => {
-        if (e && typeof e.stopPropagation === 'function') {
-            e.stopPropagation();
-        }
-        if (item.Id) {
-            const resumeTicks = item.UserData?.PlaybackPositionTicks || 0;
-            playMediaItem(item, {
-                startPositionTicks: resumeTicks > 0 ? resumeTicks : undefined
-            });
-        }
-    };
-
-    const handleDetails = (e?: MouseEvent) => {
-        openDetails(e);
-    };
-
-    const handleRemoveClick = (e: MouseEvent) => {
-        e.stopPropagation();
-        if (item.Type === BaseItemKind.Episode && item.SeriesId) {
-            setShowRemoveConfirm(true);
+    const activate = (e: MouseEvent | React.KeyboardEvent) => {
+        if (onToggleSelect && (isSelecting || e.ctrlKey || e.metaKey)) {
+            closePreview();
+            onToggleSelect(item);
+        } else if (playsOnClick) {
+            playMediaItem(item, { startPositionTicks: item.UserData?.PlaybackPositionTicks || undefined });
         } else {
-            handleExecuteRemove(e, 'episode');
+            openDetails();
         }
     };
 
-    const handleExecuteRemove = (e: MouseEvent, mode: 'episode' | 'series') => {
-        e.stopPropagation();
-        setShowRemoveConfirm(false);
+    const remove = (mode: 'episode' | 'series') => {
+        setIsConfirmingRemove(false);
         setIsRemoved(true);
         if (isBook && item.Id) {
             localStorage.removeItem(`khylo_book_cfi_${item.Id}`);
@@ -147,16 +122,26 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
         void removeFromContinueWatching(api, user?.Id, item, mode);
     };
 
-    const handleCardClick = (e: MouseEvent) => {
-        openDetails(e);
+    // An episode can come off by itself, or with its whole show
+    const askRemove = () => {
+        if (item.Type === BaseItemKind.Episode && item.SeriesId) setIsConfirmingRemove(true);
+        else remove('episode');
     };
 
-    // Khylo Windows app: resting on a card colours the window, then grows it into a preview; right-click opens its menu
-    const isDesktop = isKhyloDesktop();
-    const desktopHandlers = isDesktop ? {
+    /** A small button on the card: it does its own thing, never the card's */
+    const own = (action: () => void) => (e: MouseEvent) => {
+        e.stopPropagation();
+        closePreview();
+        action();
+    };
+
+    // Only with a mouse: a finger has no hover, and a long press belongs to the phone
+    const mouseHandlers = hasMouse() ? {
         onMouseEnter: (e: MouseEvent<HTMLDivElement>) => {
             pointAt(item);
-            schedulePreview(item, e.currentTarget);
+            if (!playsOnClick && !isSelecting && PREVIEW_TYPES.has(item.Type)) {
+                schedulePreview(item, e.currentTarget.querySelector<HTMLElement>('.khylo-card__art') ?? e.currentTarget, imageUrl);
+            }
         },
         onMouseLeave: () => {
             letGoSoon();
@@ -164,251 +149,91 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
         },
         onContextMenu: (e: MouseEvent<HTMLDivElement>) => {
             e.preventDefault();
-            openCardMenu({
-                item,
-                x: e.clientX,
-                y: e.clientY,
-                onRemoveFromContinue: (isContinue || onRemoveFromContinue) ? () => {
-                    if (item.Type === BaseItemKind.Episode && item.SeriesId) {
-                        setShowRemoveConfirm(true);
-                    } else {
-                        setIsRemoved(true);
-                        onRemoveFromContinue?.(item, 'episode');
-                        void removeFromContinueWatching(api, user?.Id, item, 'episode');
-                    }
-                } : undefined
-            });
+            openCardMenu({ item, x: e.clientX, y: e.clientY, onRemoveFromContinue: canRemove ? askRemove : undefined });
         }
     } : {};
 
-    if (isRemoved) {
-        return null;
-    }
+    if (isRemoved) return null;
+
+    const FallbackIcon = isMusic ? AlbumIcon : isAudioBook ? HeadsetIcon : isBook ? MenuBookIcon : null;
 
     return (
         <div
-            className={classNames(
-                'khylo-card',
-                `khylo-card--${variant}`,
-                {
-                    'khylo-card--in-progress': progress > 0,
-                    'khylo-card--desktop': isDesktop
-                },
-                className
-            )}
+            className={classNames('khylo-card', `khylo-card--${variant}`, { 'khylo-card--plays': playsOnClick, 'khylo-card--selected': isSelected }, className)}
             style={width ? { width, flexShrink: 0 } : undefined}
-            onClick={handleCardClick}
+            onClick={activate}
             role='button'
             tabIndex={0}
-            aria-label={`${displayTitle} - ${episodeOrSubtitle}`}
+            aria-label={[ playsOnClick ? `Play ${title}` : title, line ].filter(Boolean).join(', ')}
+            aria-pressed={onToggleSelect && isSelecting ? isSelected : undefined}
             onKeyDown={e => {
-                if (e.key === 'Enter') openDetails(e);
+                if (e.key !== 'Enter' || e.target !== e.currentTarget) return;
+                activate(e);
             }}
-            {...desktopHandlers}
+            {...mouseHandlers}
         >
-            {/* Artwork Container */}
-            <div className='khylo-card__image-container'>
-                {imageUrl && !imageError ? (
+            <div className='khylo-card__art'>
+                {imageUrl && !hasImageFailed ? (
                     <img
                         src={imageUrl}
-                        alt={displayTitle ?? ''}
-                        className={classNames('khylo-card__image', {
-                            'khylo-card__image--loaded': imageLoaded
-                        })}
-                        onLoad={() => setImageLoaded(true)}
-                        onError={() => setImageError(true)}
+                        alt=''
+                        className={classNames('khylo-card__image', { 'khylo-card__image--loaded': isImageLoaded })}
+                        onLoad={() => setIsImageLoaded(true)}
+                        onError={() => setHasImageFailed(true)}
                         loading='lazy'
                     />
                 ) : (
-                    <div className={classNames('khylo-card__fallback', {
-                        'khylo-card__fallback--vinyl': variant === 'square' || item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.Audio,
-                        'khylo-card__fallback--book': variant === 'book' || item.Type === BaseItemKind.Book || item.Type === BaseItemKind.AudioBook
-                    })}>
-                        {(variant === 'square' || item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.Audio) ? (
-                            <div className='khylo-card__vinyl-record'>
-                                <div className='khylo-card__vinyl-groove khylo-card__vinyl-groove--3' />
-                                <div className='khylo-card__vinyl-groove khylo-card__vinyl-groove--2' />
-                                <div className='khylo-card__vinyl-groove khylo-card__vinyl-groove--1' />
-                                <div className='khylo-card__vinyl-center'>
-                                    <AlbumIcon className='khylo-card__vinyl-icon' />
-                                </div>
-                            </div>
-                        ) : (variant === 'book' || item.Type === BaseItemKind.Book || item.Type === BaseItemKind.AudioBook) ? (
-                            <div className='khylo-card__book-cover'>
-                                {item.Type === BaseItemKind.AudioBook ? (
-                                    <HeadsetIcon className='khylo-card__book-icon' />
-                                ) : (
-                                    <MenuBookIcon className='khylo-card__book-icon' />
-                                )}
-                                <span className='khylo-card__book-title'>{displayTitle}</span>
-                            </div>
-                        ) : (
-                            <span className='khylo-card__fallback-text'>{displayTitle}</span>
-                        )}
+                    <div className='khylo-card__fallback'>
+                        {FallbackIcon && <FallbackIcon />}
+                        <span>{title}</span>
                     </div>
                 )}
 
-                {/* Subtle dark gradient overlay */}
-                <div className='khylo-card__overlay-gradient' />
-
-                {logoUrl && !logoFailed && (
-                    <img
-                        src={logoUrl}
-                        alt=''
-                        aria-hidden='true'
-                        className={classNames('khylo-card__logo', { 'khylo-card__logo--loaded': logoLoaded })}
-                        onLoad={() => setLogoLoaded(true)}
-                        onError={() => setLogoFailed(true)}
-                        loading='lazy'
-                    />
-                )}
-
-                {/* Edit details and artwork (admins only), tucked in the corner on hover */}
-                {user?.Policy?.IsAdministrator && item.Id && !isContinue && (
-                    <button
-                        type='button'
-                        className='khylo-card__edit'
-                        onClick={e => {
-                            e.stopPropagation();
-                            openMetadataEditor(item.Id!);
-                        }}
-                        title='Edit details and artwork'
-                        aria-label={`Edit ${displayTitle ?? ''}`}
-                    >
-                        <EditOutlinedIcon />
-                    </button>
-                )}
-
-                {/* Hover Quick Action Controls (Spec 35) */}
-                <div className='khylo-card__actions'>
-                    <button
-                        type='button'
-                        className='khylo-card__action-btn khylo-card__action-btn--play'
-                        onClick={handlePlay}
-                        title={playTooltip}
-                        aria-label={playTooltip}
-                    >
-                        {isBook ? <MenuBookIcon /> : isAudioBook ? <HeadsetIcon /> : <PlayArrowIcon />}
-                    </button>
-                    {(isContinue || onRemoveFromContinue) && (
-                        <button
-                            type='button'
-                            className='khylo-card__action-btn khylo-card__action-btn--details'
-                            onClick={handleDetails}
-                            title='Details'
-                            aria-label='Details'
-                        >
-                            <InfoOutlinedIcon />
-                        </button>
-                    )}
-                    {onDelete && item.CanDelete && (
-                        <button
-                            type='button'
-                            className='khylo-card__action-btn khylo-card__action-btn--remove'
-                            onClick={e => {
-                                e.stopPropagation();
-                                onDelete(item);
-                            }}
-                            title='Delete'
-                            aria-label={`Delete ${displayTitle ?? ''}`}
-                        >
-                            <DeleteOutlineIcon />
-                        </button>
-                    )}
-                    {(isContinue || onRemoveFromContinue) && (
-                        <button
-                            type='button'
-                            className='khylo-card__action-btn khylo-card__action-btn--remove'
-                            onClick={handleRemoveClick}
-                            title={removeTooltip}
-                            aria-label={removeTooltip}
-                        >
-                            <CloseIcon />
-                        </button>
-                    )}
-                </div>
-
-                {/* Remove confirmation popover for TV episodes */}
-                {showRemoveConfirm && (
-                    <div className='khylo-card__remove-overlay' onClick={e => e.stopPropagation()}>
-                        <p className='khylo-card__remove-title'>Remove from Continue Watching?</p>
-                        <div className='khylo-card__remove-buttons'>
-                            <button
-                                type='button'
-                                className='khylo-card__remove-btn khylo-card__remove-btn--ep'
-                                onClick={e => handleExecuteRemove(e, 'episode')}
-                            >
-                                Remove Episode
-                            </button>
-                            <button
-                                type='button'
-                                className='khylo-card__remove-btn khylo-card__remove-btn--show'
-                                onClick={e => handleExecuteRemove(e, 'series')}
-                            >
-                                Remove Entire Show
-                            </button>
-                            <button
-                                type='button'
-                                className='khylo-card__remove-btn khylo-card__remove-btn--cancel'
-                                onClick={e => {
-                                    e.stopPropagation();
-                                    setShowRemoveConfirm(false);
-                                }}
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* Progress bar in Khylo signature orange (Spec 34, 44) */}
                 {progress > 0 && (
-                    <div className='khylo-card__progress-track'>
-                        <div
-                            className='khylo-card__progress-bar'
-                            style={{ width: `${progress}%` }}
-                        />
+                    <div className='khylo-card__progress'>
+                        <span style={{ width: `${progress}%` }} />
                     </div>
                 )}
-
+                {playsOnClick && <span className='khylo-card__play' aria-hidden='true'><PlayArrowIcon /></span>}
+                {isWatched && !isMusic && !isSelected && <span className='khylo-card__watched' title='Watched'><CheckIcon /></span>}
+                {isSelected && <span className='khylo-card__picked'><CheckIcon /></span>}
                 {showMediaTypeBadge && (isAudioBook || isBook) && (
-                    <div
-                        className='khylo-card__type-badge'
-                        title={isAudioBook ? 'Audiobook' : 'Book'}
-                        aria-label={isAudioBook ? 'Audiobook' : 'Book'}
-                    >
+                    <span className='khylo-card__kind' title={isAudioBook ? 'Audiobook' : 'Book'}>
                         {isAudioBook ? <HeadsetIcon /> : <MenuBookIcon />}
-                    </div>
+                    </span>
                 )}
 
-                {/* Collection item count pill */}
-                {variant === 'collection' && item.ChildCount && (
-                    <div className='khylo-card__badge'>
-                        {item.ChildCount} {item.ChildCount === 1 ? 'title' : 'titles'}
+                {canRemove && !isConfirmingRemove && (
+                    <button type='button' className='khylo-card__corner' onClick={own(askRemove)} title={`Remove from ${row}`} aria-label={`Remove ${title} from ${row}`}>
+                        <CloseIcon />
+                    </button>
+                )}
+                {onDelete && item.CanDelete && (
+                    <button type='button' className='khylo-card__corner' onClick={own(() => onDelete(item))} title='Delete' aria-label={`Delete ${title}`}>
+                        <DeleteOutlineIcon />
+                    </button>
+                )}
+
+                {isConfirmingRemove && (
+                    <div className='khylo-card__confirm' onClick={e => e.stopPropagation()}>
+                        <p>{`Remove from ${row}?`}</p>
+                        <button type='button' onClick={own(() => remove('episode'))}>This episode</button>
+                        <button type='button' onClick={own(() => remove('series'))}>The whole show</button>
+                        <button type='button' className='khylo-card__confirm-cancel' onClick={own(() => setIsConfirmingRemove(false))}>Cancel</button>
                     </div>
                 )}
             </div>
 
-            {/* Card Metadata (Spec 34, 113) */}
-            <div className='khylo-card__info'>
-                {/* With the logo on the picture, the line below only needs the episode */}
-                {!showLogo && (
-                    <div className='khylo-card__title' title={displayTitle ?? undefined}>
-                        {displayTitle}
-                    </div>
-                )}
-
-                <div className='khylo-card__meta'>
-                    {isContinue && timeRemaining ? (
-                        <>
-                            <span>{getItemSubtitle(item)}</span>
-                            <span className='khylo-card__dot'>·</span>
-                            <span className='khylo-card__time-left'>{timeRemaining}</span>
-                        </>
-                    ) : (
-                        <span>{episodeOrSubtitle}</span>
-                    )}
+            <div className='khylo-card__caption'>
+                <div className='khylo-card__words'>
+                    <div className='khylo-card__name' title={title}>{title}</div>
+                    {line && <div className='khylo-card__line' title={line}>{line}</div>}
                 </div>
+                {playsOnClick && (
+                    <button type='button' className='khylo-card__info' onClick={own(openDetails)} title='More about this' aria-label={`More about ${title}`}>
+                        <InfoOutlinedIcon />
+                    </button>
+                )}
             </div>
         </div>
     );

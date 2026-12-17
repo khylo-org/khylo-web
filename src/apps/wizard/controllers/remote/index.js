@@ -1,27 +1,23 @@
-import loading from 'components/loading/loading';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import Dashboard from 'utils/dashboard';
+import { leaveStep, runStep } from '../../setupStep';
 
 import 'elements/khylo-checkbox/khylo-checkbox';
 import 'elements/khylo-button/khylo-button';
 import 'elements/khylo-select/khylo-select';
 
 function save(page) {
-    loading.show();
     const apiClient = ServerConnections.currentApiClient();
     const config = {
         EnableRemoteAccess: page.querySelector('#chkRemoteAccess').checked
     };
 
-    apiClient.ajax({
+    void runStep(page, () => apiClient.ajax({
         type: 'POST',
         data: JSON.stringify(config),
         url: apiClient.getUrl('Startup/RemoteAccess'),
         contentType: 'application/json'
-    }).then(function () {
-        loading.hide();
-        navigateToNextPage();
-    });
+    }), navigateToNextPage);
 }
 
 function navigateToNextPage() {
@@ -29,7 +25,7 @@ function navigateToNextPage() {
 }
 
 function onSubmit(e) {
-    save(this);
+    save(this.closest('.page'));
     e.preventDefault();
     return false;
 }
@@ -54,6 +50,7 @@ export default function (view) {
         }).catch(function () { /* the tip is optional */ });
     });
     view.addEventListener('viewhide', function () {
+        leaveStep(view);
         document.querySelector('.skinHeader').classList.remove('noHomeButtonHeader');
     });
 }

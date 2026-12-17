@@ -526,10 +526,10 @@ export const Component: FC = () => {
                             variant='contained'
                             onClick={() => void handleSaveDeviceName()}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
+                                bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Save Name

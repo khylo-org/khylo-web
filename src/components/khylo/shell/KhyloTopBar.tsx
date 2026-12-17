@@ -1,349 +1,150 @@
-import React, { useState, useRef, useEffect, type FC } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState, type FC } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import classNames from 'classnames';
 import SearchIcon from '@mui/icons-material/Search';
+import MenuIcon from '@mui/icons-material/Menu';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import NotificationsNoneOutlined from '@mui/icons-material/NotificationsNoneOutlined';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
-import DevicesOutlinedIcon from '@mui/icons-material/DevicesOutlined';
-import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
-import EditOutlined from '@mui/icons-material/EditOutlined';
-import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
-import SwitchAccountOutlinedIcon from '@mui/icons-material/SwitchAccountOutlined';
-import QrCode2Outlined from '@mui/icons-material/QrCode2Outlined';
 
 import { useApi } from 'hooks/useApi';
-import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
-import { logout } from 'utils/dashboard';
 import UserAvatar from 'components/UserAvatar';
-import { KhyloSearchModal } from './KhyloSearchModal';
-import { KhyloProfilePicker } from '../profiles/KhyloProfilePicker';
-import { KhyloNotificationCenter } from './KhyloNotificationCenter';
-import { KhyloHandoff } from './KhyloHandoff';
-import { KhyloSignInAnotherDevice } from '../signin/KhyloSignInAnotherDevice';
 import { isKhyloDesktop } from 'utils/khyloDesktop';
-import khyloIcon from 'assets/img/khylo-icon.png';
-import { KhyloDesktopNav } from './KhyloDesktopNav';
+import { MusicTopBarTitle } from '../music/MusicTopBarTitle';
+import { KhyloHandoff } from './KhyloHandoff';
+import { KhyloNotificationCenter } from './KhyloNotificationCenter';
+import { KhyloProfileMenu } from './KhyloProfileMenu';
 import { KhyloWindowControls, windowDragHandlers } from './KhyloWindowControls';
+import { openShellDialog } from './shellDialogs';
 import './KhyloTopBar.scss';
 
-export interface KhyloTopBarProps {
-    className?: string;
-    onMenuToggle?: () => void;
-}
+const SEARCH_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
-export const KhyloTopBar: FC<KhyloTopBarProps> = ({ className }) => {
-    const { user } = useApi();
-    // Kids profiles don't approve codes or sign other devices in; only the head of the household signs out (Docs/SIGN_IN.md)
-    const { isHead, canAddDevices } = useHeadOfHousehold();
-    const navigate = useNavigate();
-    // Inside the Khylo Windows app the bar also carries the navigation and the window buttons
-    const isDesktop = isKhyloDesktop();
+// The strip turns from clear to solid over this much scrolling, on pages whose artwork runs underneath it
+const SOLID_AFTER = 240;
 
-    const [ isSearchOpen, setIsSearchOpen ] = useState(false);
-    const [ isProfileMenuOpen, setIsProfileMenuOpen ] = useState(false);
-    const [ isProfilePickerOpen, setIsProfilePickerOpen ] = useState(false);
-    const [ isSignInAnotherOpen, setIsSignInAnotherOpen ] = useState(false);
-    const [ isNotifOpen, setIsNotifOpen ] = useState(false);
-    const [ unreadCount, setUnreadCount ] = useState(0);
-    // Clear over the artwork at the top of a page; a dark frosted bar once you scroll
-    const [ isScrolled, setIsScrolled ] = useState(false);
+/** Where this tab is in its own history, so Back and Forward are only lit when they lead somewhere. */
+const useHistorySteps = () => {
+    const { key } = useLocation();
+    const type = useNavigationType();
+    const furthest = useRef(0);
+    const [ steps, setSteps ] = useState({ back: false, forward: false });
 
     useEffect(() => {
-        const onScroll = () => setIsScrolled(window.scrollY > 24);
+        const at = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+        furthest.current = type === 'PUSH' ? at : Math.max(furthest.current, at);
+        setSteps({ back: at > 0, forward: at < furthest.current });
+    }, [ key, type ]);
+
+    return steps;
+};
+
+export interface KhyloTopBarProps {
+    /** The page's artwork runs underneath: start clear, and turn solid as the page scrolls */
+    isOverArt: boolean;
+    /** Phones: opens the sidebar */
+    onMenu?: () => void;
+}
+
+/** The slim strip along the top of every page: back and forward, then search, your other devices and notifications. */
+export const KhyloTopBar: FC<KhyloTopBarProps> = ({ isOverArt, onMenu }) => {
+    const { user } = useApi();
+    const navigate = useNavigate();
+    const steps = useHistorySteps();
+    const barRef = useRef<HTMLElement>(null);
+    const profileRef = useRef<HTMLDivElement>(null);
+    const [ isNotifOpen, setIsNotifOpen ] = useState(false);
+    const [ unreadCount, setUnreadCount ] = useState(0);
+    const [ isProfileOpen, setIsProfileOpen ] = useState(false);
+
+    useEffect(() => {
+        const bar = barRef.current;
+        if (!bar) return;
+        const onScroll = () => {
+            const solid = isOverArt ? Math.min(1, window.scrollY / SOLID_AFTER) : 1;
+            bar.style.setProperty('--khylo-bar-solid', solid.toFixed(3));
+        };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
-    }, []);
+    }, [isOverArt]);
 
-    const profileMenuRef = useRef<HTMLDivElement>(null);
-    const notifWrapperRef = useRef<HTMLDivElement>(null);
-
-    const isAdmin = Boolean(user?.Policy?.IsAdministrator);
-
-    // Close profile menu when clicking outside
     useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-                setIsProfileMenuOpen(false);
-            }
+        if (!isProfileOpen) return;
+        const onDown = (e: MouseEvent) => {
+            if (!profileRef.current?.contains(e.target as Node)) setIsProfileOpen(false);
         };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    // Global keyboard shortcut '/' or 'Ctrl+K' / 'Cmd+K' to open search
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.key === '/' || (e.ctrlKey && e.key === 'k') || (e.metaKey && e.key === 'k')) && !isSearchOpen) {
-                const activeTag = document.activeElement?.tagName.toLowerCase();
-                if (activeTag !== 'input' && activeTag !== 'textarea') {
-                    e.preventDefault();
-                    setIsSearchOpen(true);
-                }
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isSearchOpen]);
-
-    const handleLogout = () => {
-        setIsProfileMenuOpen(false);
-        logout();
-    };
-
-    const actions = (
-        <div className='khylo-topbar__actions'>
-            {/* Handoff: move playback between your devices */}
-            <KhyloHandoff />
-
-            {/* Notification Center Trigger & Popover (Specs 29, 31) */}
-            <div className='khylo-topbar__notif-wrapper' ref={notifWrapperRef}>
-                <button
-                    type='button'
-                    className={`khylo-topbar__action-btn ${isNotifOpen ? 'khylo-topbar__action-btn--active' : ''}`}
-                    title='Notifications'
-                    aria-label='Notifications'
-                    onClick={() => {
-                        setIsNotifOpen(prev => !prev);
-                        setIsProfileMenuOpen(false);
-                    }}
-                >
-                    {unreadCount > 0 ? (
-                        <NotificationsActiveOutlined />
-                    ) : (
-                        <NotificationsNoneOutlined />
-                    )}
-                    {unreadCount > 0 && <span className='khylo-topbar__notif-dot' />}
-                </button>
-
-                <KhyloNotificationCenter
-                    isOpen={isNotifOpen}
-                    onClose={() => setIsNotifOpen(false)}
-                    onUnreadCountChange={setUnreadCount}
-                />
-            </div>
-
-            {/* Compact Profile Avatar Trigger & Popover (Specs 29, 32) */}
-            <div className='khylo-topbar__profile-wrapper' ref={profileMenuRef}>
-                <button
-                    type='button'
-                    className={`khylo-topbar__avatar-btn ${isProfileMenuOpen ? 'khylo-topbar__avatar-btn--active' : ''}`}
-                    onClick={() => {
-                        setIsProfileMenuOpen(prev => !prev);
-                        setIsNotifOpen(false);
-                    }}
-                    aria-expanded={isProfileMenuOpen}
-                    aria-haspopup='true'
-                    aria-label='User profile menu'
-                >
-                    <div className='khylo-topbar__avatar'>
-                        <UserAvatar user={user} size={36} />
-                    </div>
-                </button>
-
-                {/* Floating Liquid-Glass Profile Menu */}
-                {isProfileMenuOpen && (
-                    <div className='khylo-topbar__dropdown' role='menu'>
-                        <div className='khylo-topbar__dropdown-user-info'>
-                            <UserAvatar user={user} size={42} />
-                            <div className='khylo-topbar__dropdown-user-text'>
-                                <div className='khylo-topbar__dropdown-name'>{user?.Name || 'User'}</div>
-                                <div className='khylo-topbar__dropdown-sub'>
-                                    {isAdmin ? 'Administrator' : 'Khylo Member'}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className='khylo-topbar__dropdown-divider' />
-
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                setIsProfilePickerOpen(true);
-                            }}
-                        >
-                            <SwitchAccountOutlinedIcon />
-                            <span>Switch profile</span>
-                        </button>
-
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                navigate('/userprofile');
-                            }}
-                        >
-                            <PersonOutlineIcon />
-                            <span>Profile</span>
-                        </button>
-
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                navigate('/mypreferencesmenu');
-                            }}
-                        >
-                            <SettingsOutlinedIcon />
-                            <span>Settings Hub</span>
-                        </button>
-
-                        <button
-                            type='button'
-                            role='menuitem'
-                            className='khylo-topbar__dropdown-item'
-                            onClick={() => {
-                                setIsProfileMenuOpen(false);
-                                navigate('/mypreferencesdisplay');
-                            }}
-                        >
-                            <TuneOutlinedIcon />
-                            <span>Display & Audio</span>
-                        </button>
-
-                        {canAddDevices && (
-                            <>
-                                <button
-                                    type='button'
-                                    role='menuitem'
-                                    className='khylo-topbar__dropdown-item'
-                                    onClick={() => {
-                                        setIsProfileMenuOpen(false);
-                                        navigate('/quickconnect');
-                                    }}
-                                >
-                                    <DevicesOutlinedIcon />
-                                    {/* The Windows app's name for it (Docs/SIGN_IN.md): it takes Quick Connect and password-reset codes */}
-                                    <span>{isDesktop ? 'Approve a code' : 'Add a device'}</span>
-                                </button>
-
-                                <button
-                                    type='button'
-                                    role='menuitem'
-                                    className='khylo-topbar__dropdown-item'
-                                    onClick={() => {
-                                        setIsProfileMenuOpen(false);
-                                        setIsSignInAnotherOpen(true);
-                                    }}
-                                >
-                                    <QrCode2Outlined />
-                                    <span>Sign in another device</span>
-                                </button>
-                            </>
-                        )}
-
-                        {isAdmin && (
-                            <>
-                                <button
-                                    type='button'
-                                    role='menuitem'
-                                    className='khylo-topbar__dropdown-item'
-                                    onClick={() => {
-                                        setIsProfileMenuOpen(false);
-                                        navigate('/dashboard');
-                                    }}
-                                >
-                                    <AdminPanelSettingsOutlined />
-                                    <span>Server Dashboard</span>
-                                </button>
-                                <button
-                                    type='button'
-                                    role='menuitem'
-                                    className='khylo-topbar__dropdown-item'
-                                    onClick={() => {
-                                        setIsProfileMenuOpen(false);
-                                        navigate('/dashboard/metadata');
-                                    }}
-                                >
-                                    <EditOutlined />
-                                    <span>Metadata Manager</span>
-                                </button>
-                            </>
-                        )}
-
-                        {isHead && (
-                            <>
-                                <div className='khylo-topbar__dropdown-divider' />
-
-                                <button
-                                    type='button'
-                                    role='menuitem'
-                                    className='khylo-topbar__dropdown-item khylo-topbar__dropdown-item--logout'
-                                    onClick={handleLogout}
-                                >
-                                    <LogoutOutlinedIcon />
-                                    <span>Sign Out</span>
-                                </button>
-                            </>
-                        )}
-                    </div>
-                )}
-            </div>
-        </div>
-    );
+        document.addEventListener('mousedown', onDown);
+        return () => document.removeEventListener('mousedown', onDown);
+    }, [isProfileOpen]);
 
     return (
-        <>
-            {isDesktop ? (
-                <header
-                    className={`khylo-topbar khylo-topbar--desktop ${isScrolled ? 'khylo-topbar--scrolled' : ''} ${className ?? ''}`}
-                    role='banner'
-                    {...windowDragHandlers()}
-                >
-                    <button type='button' className='khylo-topbar__brand' onClick={() => navigate('/home')} aria-label='Khylo home'>
-                        <img src={khyloIcon} alt='' className='khylo-topbar__brand-icon' />
-                        <span className='khylo-topbar__brand-name'>KHYLO</span>
-                    </button>
-                    <KhyloDesktopNav />
-                    <div className='khylo-topbar__spacer' />
-                    <button type='button' className='khylo-topbar__search-field' onClick={() => setIsSearchOpen(true)} aria-label='Search'>
-                        <SearchIcon />
-                        <span>Titles, people, genres</span>
-                        <kbd>Ctrl K</kbd>
-                    </button>
-                    {actions}
-                    <KhyloWindowControls />
-                </header>
+        <header ref={barRef} className={classNames('khylo-topbar', { 'khylo-topbar--windowed': isKhyloDesktop() })} {...windowDragHandlers()}>
+            {onMenu ? (
+                <button type='button' className='khylo-topbar__btn' onClick={onMenu} aria-label='Open the menu'>
+                    <MenuIcon />
+                </button>
             ) : (
-                <header className={`khylo-topbar ${isScrolled ? 'khylo-topbar--scrolled' : ''} ${className ?? ''}`} role='banner'>
-                    {/* Center / Search Input (Specs 26–28: 520–600px wide, 44–48px high) */}
-                    <div className='khylo-topbar__search-container'>
-                        <button
-                            type='button'
-                            onClick={() => setIsSearchOpen(true)}
-                            className='khylo-topbar__search-trigger'
-                            aria-label='Search movies, shows, music, games, and more'
-                        >
-                            <SearchIcon className='khylo-topbar__search-icon' />
-                            <span className='khylo-topbar__search-placeholder'>
-                                Search movies, shows, music, games, and more...
-                            </span>
-                            <kbd className='khylo-topbar__search-kbd'>/</kbd>
-                        </button>
-                    </div>
-
-                    {actions}
-                </header>
+                <div className='khylo-topbar__steps'>
+                    <button type='button' className='khylo-topbar__btn' onClick={() => navigate(-1)} disabled={!steps.back} title='Back' aria-label='Back'>
+                        <ArrowBackIcon />
+                    </button>
+                    <button type='button' className='khylo-topbar__btn' onClick={() => navigate(1)} disabled={!steps.forward} title='Forward' aria-label='Forward'>
+                        <ArrowForwardIcon />
+                    </button>
+                </div>
             )}
 
-            {/* Focused Search Modal */}
-            <KhyloSearchModal
-                open={isSearchOpen}
-                onClose={() => setIsSearchOpen(false)}
-            />
+            {/* A music page's name, once its header has scrolled away */}
+            <MusicTopBarTitle />
+            <div className='khylo-topbar__space' />
 
-            {isProfilePickerOpen && <KhyloProfilePicker onClose={() => setIsProfilePickerOpen(false)} />}
+            <button type='button' className='khylo-topbar__search' onClick={() => openShellDialog('search')} aria-label='Search or go anywhere'>
+                <SearchIcon />
+                <span>Search or go anywhere</span>
+                <kbd>{SEARCH_KEYS}</kbd>
+            </button>
 
-            {canAddDevices && isSignInAnotherOpen && <KhyloSignInAnotherDevice open onClose={() => setIsSignInAnotherOpen(false)} />}
-        </>
+            {/* Move what's playing between your devices */}
+            <KhyloHandoff />
+
+            <div className='khylo-topbar__pop'>
+                <button
+                    type='button'
+                    className={classNames('khylo-topbar__btn', { 'khylo-topbar__btn--open': isNotifOpen })}
+                    title='Notifications'
+                    aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
+                    onClick={() => setIsNotifOpen(open => !open)}
+                >
+                    {unreadCount > 0 ? <NotificationsActiveOutlined /> : <NotificationsNoneOutlined />}
+                    {unreadCount > 0 && <span className='khylo-topbar__dot' />}
+                </button>
+                <KhyloNotificationCenter isOpen={isNotifOpen} onClose={() => setIsNotifOpen(false)} onUnreadCountChange={setUnreadCount} />
+            </div>
+
+            {/* On phones the sidebar is tucked away, so you are up here too */}
+            {onMenu && (
+                <div className='khylo-topbar__pop' ref={profileRef}>
+                    <button
+                        type='button'
+                        className='khylo-topbar__person'
+                        onClick={() => setIsProfileOpen(open => !open)}
+                        aria-haspopup='menu'
+                        aria-expanded={isProfileOpen}
+                        aria-label='Your account'
+                    >
+                        <UserAvatar user={user} size={32} />
+                    </button>
+                    {isProfileOpen && (
+                        <div className='khylo-topbar__menu'>
+                            <KhyloProfileMenu onDone={() => setIsProfileOpen(false)} />
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {isKhyloDesktop() && <KhyloWindowControls />}
+        </header>
     );
 };

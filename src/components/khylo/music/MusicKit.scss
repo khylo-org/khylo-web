@@ -1,0 +1,452 @@
+@use '../ui/tokens' as *;
+
+// The round white play button ----------------------------------------------------------------------------------------
+.mk-play {
+    @include reset-button;
+    @include focus-ring(3px);
+    position: relative;
+    flex: none;
+    width: var(--mk-size);
+    height: var(--mk-size);
+    border-radius: 50%;
+    background: $action;
+    color: $ink;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    transition: transform $fast ease, background-color $fast ease, opacity $normal ease;
+
+    svg {
+        width: calc(var(--mk-size) * 0.48);
+        height: calc(var(--mk-size) * 0.48);
+    }
+
+    .mk-play__tri {
+        transform: translateX(1px);
+    }
+
+    &:hover {
+        background: $action-hover;
+        transform: scale(1.06);
+    }
+
+    &:active {
+        background: $action-down;
+        transform: scale(0.95);
+        transition-duration: 110ms;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        transform: none;
+    }
+
+    &--flat {
+        box-shadow: none;
+    }
+
+    &__spin {
+        width: calc(var(--mk-size) * 0.55);
+        height: calc(var(--mk-size) * 0.55);
+        border-radius: 50%;
+        border: 2.4px solid rgba(11, 12, 14, 0.22);
+        border-top-color: $ink;
+        box-sizing: border-box;
+        animation: mk-spin 800ms linear infinite;
+    }
+}
+
+@keyframes mk-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// A bare icon --------------------------------------------------------------------------------------------------------
+.mk-icon {
+    @include reset-button;
+    @include focus-ring(1px);
+    flex: none;
+    width: var(--mk-size);
+    height: var(--mk-size);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $icon-idle;
+    transition: color $fast ease, transform $fast ease, opacity $fast ease;
+
+    svg {
+        width: var(--mk-glyph);
+        height: var(--mk-glyph);
+    }
+
+    &--transport {
+        color: $transport-idle;
+    }
+
+    &:hover {
+        color: #fff;
+        transform: scale(1.07);
+    }
+
+    &:active {
+        transform: scale(0.9);
+    }
+
+    &--on,
+    &--on:hover {
+        color: $orange;
+    }
+
+    &--on:hover {
+        color: $orange-hover;
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: default;
+        transform: none;
+    }
+}
+
+// The pill chip ------------------------------------------------------------------------------------------------------
+.mk-chip {
+    @include reset-button;
+    @include focus-ring(2px);
+    flex: none;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background-color $fast ease, color $fast ease, transform $fast ease;
+
+    svg {
+        width: 17px;
+        height: 17px;
+        margin-left: -3px;
+    }
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.17);
+    }
+
+    &:active {
+        background: rgba(255, 255, 255, 0.07);
+        transform: scale(0.97);
+    }
+
+    &--on {
+        background: $action;
+        color: $ink;
+
+        &:hover {
+            background: $action-hover;
+        }
+
+        &:active {
+            background: $action-down;
+        }
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        transform: none;
+    }
+}
+
+// The equalizer bars -------------------------------------------------------------------------------------------------
+.mk-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 15px;
+
+    i {
+        display: block;
+        width: 3px;
+        border-radius: 1.5px;
+        background: $orange;
+        animation: mk-eq var(--d) ease-in-out infinite alternate;
+
+        &:nth-child(1) {
+            --lo: 4px;
+            --hi: 15px;
+            --d: 380ms;
+            height: 5px;
+        }
+
+        &:nth-child(2) {
+            --lo: 5px;
+            --hi: 13px;
+            --d: 460ms;
+            height: 8px;
+            animation-delay: -120ms;
+        }
+
+        &:nth-child(3) {
+            --lo: 6px;
+            --hi: 11px;
+            --d: 540ms;
+            height: 11px;
+            animation-delay: -260ms;
+        }
+    }
+
+    &--paused i {
+        animation: none;
+    }
+}
+
+@keyframes mk-eq {
+    from {
+        height: var(--lo);
+    }
+
+    to {
+        height: var(--hi);
+    }
+}
+
+// Covers ---------------------------------------------------------------------------------------------------------------
+.mk-cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 6px;
+    background: $surface;
+    container-type: inline-size;
+
+    // The hairline ring sits on top: a picture hides a shadow drawn on itself
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+        pointer-events: none;
+    }
+
+    img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        opacity: 0;
+        transition: opacity 260ms ease;
+
+        &.is-loaded {
+            opacity: 1;
+        }
+    }
+
+    &--round {
+        border-radius: 50%;
+
+        // A photo fills its circle (a portrait is shown as a circle, as everywhere else in Khylo)
+        img {
+            object-fit: cover;
+        }
+    }
+
+    &__none {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(145deg, hsl(var(--mk-hue), 36%, 30%), hsl(var(--mk-hue), 36%, 16%));
+    }
+
+    &__note {
+        width: 34cqw !important;
+        height: 34cqw !important;
+        color: rgba(255, 255, 255, 0.42);
+    }
+
+    &__initials {
+        font-size: 30cqw;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: rgba(255, 255, 255, 0.42);
+    }
+}
+
+// The wash ---------------------------------------------------------------------------------------------------------------
+.mk-wash {
+    --scrim-top: 0.18;
+    --scrim-bottom: 1;
+    --saturate: 1.5;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+
+    &--header {
+        height: 600px;
+    }
+
+    &--listen {
+        height: 520px;
+        --scrim-top: 0.3;
+    }
+
+    &--banner {
+        inset: 0;
+        --scrim-top: 0.38;
+        --scrim-bottom: 0.62;
+        --saturate: 1.6;
+    }
+
+    &--now {
+        position: fixed;
+        inset: 0;
+        --scrim-top: 0.34;
+        --scrim-bottom: 0.82;
+        --saturate: 1.3;
+    }
+
+    &__layer {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 650ms ease-in-out;
+
+        &.is-front {
+            opacity: 1;
+        }
+
+        &--flat {
+            background: hsl(var(--mk-hue), 36%, 30%);
+            transition-duration: 500ms;
+        }
+
+        img {
+            position: absolute;
+            inset: -70px;
+            width: calc(100% + 140px);
+            height: calc(100% + 140px);
+            object-fit: cover;
+            filter: blur(60px) saturate(var(--saturate));
+            transform: translateZ(0);
+        }
+    }
+
+    &__scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            180deg,
+            rgba(11, 12, 14, var(--scrim-top)) 0%,
+            rgba(11, 12, 14, calc(var(--scrim-top) + (var(--scrim-bottom) - var(--scrim-top)) * 0.62)) 50%,
+            rgba(11, 12, 14, var(--scrim-bottom)) 100%
+        );
+    }
+}
+
+// Sliders ----------------------------------------------------------------------------------------------------------------
+.mk-slider {
+    @include focus-ring(4px);
+    position: relative;
+    height: 20px;
+    min-width: 40px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+    border-radius: 3px;
+
+    &__line {
+        position: relative;
+        width: 100%;
+        height: 4px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+        transition: height $fast ease;
+    }
+
+    &__fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: calc(var(--mk-value) * 100%);
+        border-radius: inherit;
+        background: $orange;
+    }
+
+    &--white &__fill {
+        background: #fff;
+    }
+
+    &__knob {
+        position: absolute;
+        top: 50%;
+        left: calc(var(--mk-value) * 100%);
+        width: 13px;
+        height: 13px;
+        margin: -6.5px 0 0 -6.5px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        transition: opacity $fast ease;
+    }
+
+    &:hover,
+    &.is-dragging,
+    &:focus-visible {
+        .mk-slider__line {
+            height: 5px;
+        }
+
+        .mk-slider__knob {
+            opacity: 1;
+        }
+    }
+
+    &.is-disabled {
+        cursor: default;
+        opacity: 0.5;
+
+        .mk-slider__knob {
+            display: none;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-eq i {
+        animation: none;
+    }
+
+    .mk-play,
+    .mk-icon,
+    .mk-chip {
+        transition: background-color $fast ease, color $fast ease;
+
+        &:hover,
+        &:active {
+            transform: none;
+        }
+    }
+}

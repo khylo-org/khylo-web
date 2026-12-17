@@ -212,10 +212,10 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                 }}
             >
                 <Box>
-                    <Typography variant='caption' sx={{ color: '#D97732', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                        Extension Configuration
+                    <Typography variant='caption' sx={{ color: '#A4A8AE' }}>
+                        Plugin settings
                     </Typography>
-                    <Typography variant='h5' sx={{ fontWeight: 700, color: '#FAF8F5' }}>
+                    <Typography variant='h5' sx={{ fontWeight: 700, color: '#E8E9EB' }}>
                         {pluginName}
                     </Typography>
                 </Box>
@@ -226,10 +226,10 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                     onClick={() => navigate('/dashboard/plugins')}
                     sx={{
                         textTransform: 'none',
-                        color: '#94A3B8',
+                        color: '#A4A8AE',
                         borderColor: 'rgba(255, 255, 255, 0.12)',
                         fontWeight: 600,
-                        '&:hover': { color: '#FAF8F5', borderColor: '#D97732' }
+                        '&:hover': { color: '#E8E9EB', borderColor: 'rgba(255, 255, 255, 0.3)' }
                     }}
                 >
                     Back to Plugins
@@ -239,7 +239,7 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
             {isLoading && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 6, justifyContent: 'center' }}>
                     <CircularProgress size={28} sx={{ color: '#D97732' }} />
-                    <Typography variant='body2' sx={{ color: '#94A3B8' }}>
+                    <Typography variant='body2' sx={{ color: '#A4A8AE' }}>
                         Loading configuration interface…
                     </Typography>
                 </Box>
@@ -250,7 +250,7 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                     <Typography color='error' variant='body2' sx={{ fontWeight: 600, mb: 1 }}>
                         Unable to load extension configuration
                     </Typography>
-                    <Typography variant='caption' sx={{ color: '#94A3B8' }}>
+                    <Typography variant='caption' sx={{ color: '#A4A8AE' }}>
                         {loadError}
                     </Typography>
                 </Paper>
@@ -274,13 +274,13 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                         mb: 0.75,
                         fontWeight: 600,
                         fontSize: '0.85rem',
-                        color: '#FAF8F5 !important'
+                        color: '#E8E9EB !important'
                     },
                     '& .khylo-input, & .khylo-select, & select, & input[type="text"], & input[type="number"], & input[type="password"]': {
                         bgcolor: '#18181D !important',
                         border: '1px solid rgba(255, 255, 255, 0.14) !important',
                         borderRadius: '6px !important',
-                        color: '#FAF8F5 !important',
+                        color: '#E8E9EB !important',
                         padding: '10px 14px !important',
                         fontSize: '0.88rem !important',
                         width: '100% !important',
@@ -299,27 +299,27 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                         mb: 1.75
                     },
                     '& .khylo-checkbox-label': {
-                        color: '#FAF8F5 !important',
+                        color: '#E8E9EB !important',
                         fontSize: '0.88rem !important',
                         cursor: 'pointer',
                         userSelect: 'none'
                     },
                     '& .fieldDescription': {
-                        color: '#94A3B8 !important',
+                        color: '#A4A8AE !important',
                         fontSize: '0.78rem !important',
                         mt: 0.75,
                         lineHeight: 1.4
                     },
                     '& .sectionTitle': {
-                        color: '#FAF8F5 !important',
+                        color: '#E8E9EB !important',
                         fontSize: '1.05rem !important',
-                        fontWeight: '700 !important',
+                        fontWeight: '600 !important',
                         mt: 3,
                         mb: 1.5
                     },
                     '& button.raised, & button.button-submit, & button.btnSave, & button[type="submit"]': {
-                        bgcolor: '#D97732 !important',
-                        color: '#FFFFFF !important',
+                        bgcolor: '#F3F3F5 !important',
+                        color: '#0B0C0E !important',
                         border: 'none !important',
                         borderRadius: '6px !important',
                         padding: '10px 24px !important',
@@ -329,7 +329,7 @@ const ServerContentPage: FunctionComponent<ServerContentPageProps> = ({ view }) 
                         mt: 3,
                         transition: 'background-color 0.15s ease',
                         '&:hover': {
-                            bgcolor: '#C26322 !important'
+                            bgcolor: '#FFFFFF !important'
                         }
                     },
                     '& .content-primary': {

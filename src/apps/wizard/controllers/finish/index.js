@@ -1,26 +1,28 @@
-import loading from 'components/loading/loading';
-import toast from 'components/toast/toast';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import { getWatcherName } from '../../setupSession';
+import { leaveStep, runStep } from '../../setupStep';
 
-function onFinish() {
-    loading.show();
+function onFinish(view) {
     const apiClient = ServerConnections.currentApiClient();
-    apiClient.ajax({
-        url: apiClient.getUrl('Startup/Complete'),
-        type: 'POST'
-    }).then(function () {
-        loading.hide();
+    void runStep(view, async () => {
+        try {
+            await apiClient.ajax({
+                url: apiClient.getUrl('Startup/Complete'),
+                type: 'POST'
+            });
+        } catch (error) {
+            // Already finished: an earlier try got through but its answer didn't
+            const info = await apiClient.getJSON(apiClient.getUrl('System/Info/Public')).catch(() => null);
+            if (!info?.StartupWizardCompleted) throw error;
+        }
+    }, function () {
         window.location.href = '';
-    }).catch(function () {
-        // The server refuses to finish setup until the administrator has a password
-        loading.hide();
-        toast('Finish setup by giving the administrator a password on the earlier step.');
     });
 }
 
 export default function (view) {
-    view.querySelector('.btnWizardNext').addEventListener('click', onFinish);
+    view.querySelector('.btnWizardNext').addEventListener('click', () => onFinish(view));
+    view.addEventListener('viewhide', () => leaveStep(view));
 
     // With a separate admin, say which account to watch with
     view.addEventListener('viewshow', function () {

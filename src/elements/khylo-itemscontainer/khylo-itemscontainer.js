@@ -430,6 +430,16 @@ function onDataFetched(result) {
         }
     }
 
+    // A list that checks for news by itself is only drawn again when something is different, so it never jumps or flashes
+    const html = this.getItemsHtml(items);
+    if (this.hasAttribute('data-quietrefresh')) {
+        if (html === this.shownHtml && this.childElementCount) {
+            resetRefreshInterval(this);
+            return;
+        }
+        this.shownHtml = html;
+    }
+
     const activeElement = document.activeElement;
     let focusId;
     let hasActiveElement;
@@ -439,7 +449,7 @@ function onDataFetched(result) {
         focusId = activeElement.getAttribute('data-id');
     }
 
-    this.innerHTML = this.getItemsHtml(items);
+    this.innerHTML = html;
 
     imageLoader.lazyChildren(this);
 

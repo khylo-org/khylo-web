@@ -91,7 +91,7 @@ if (Object.getOwnPropertyDescriptor && Object.defineProperty) {
 
 KhyloTextAreaPrototype.createdCallback = function () {
     if (!this.id) {
-        this.id = 'embytextarea' + elementId;
+        this.id = 'khylotextarea' + elementId;
         elementId++;
     }
 };

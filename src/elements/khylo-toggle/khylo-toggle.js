@@ -19,11 +19,11 @@ function onKeyDown(e) {
 }
 
 KhyloTogglePrototype.attachedCallback = function () {
-    if (this.getAttribute('data-embytoggle') === 'true') {
+    if (this.getAttribute('data-khylotoggle') === 'true') {
         return;
     }
 
-    this.setAttribute('data-embytoggle', 'true');
+    this.setAttribute('data-khylotoggle', 'true');
 
     this.classList.add('mdl-switch__input');
 

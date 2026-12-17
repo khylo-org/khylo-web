@@ -1,18 +1,23 @@
 <div data-role="page" class="page standalonePage">
-    <div class="padded-left padded-right padded-bottom-page">
-        <form class="addServerForm" style="margin: 0 auto;" novalidate>
-            <h1>${HeaderConnectToServer}</h1>
-            <div class="inputContainer">
-                <input is="khylo-input" type="url" id="txtServerHost" required="required" label="${LabelServerHost}"/>
-                <div class="fieldDescription">${LabelServerHostHelp}</div>
-            </div>
-            <br />
-            <button is="khylo-button" type="submit" class="raised button-submit block">
-                <span>${Connect}</span>
-            </button>
-            <button is="khylo-button" type="button" class="raised button-cancel block btnCancel">
-                <span>${ButtonCancel}</span>
-            </button>
-        </form>
+    <div class="khylo-auth">
+        <div class="khylo-auth__sheet">
+            <form class="khylo-auth__main addServerForm" novalidate>
+                <span class="khylo-auth__mark" role="img" aria-label="Khylo"></span>
+                <h1>${HeaderConnectToServer}</h1>
+                <p class="khylo-auth__lead">Type your Khylo server’s address. Whoever set it up can tell you what it is.</p>
+                <label class="khylo-field">
+                    <span>${LabelServerHost}</span>
+                    <input type="url" id="txtServerHost" required="required" autocapitalize="off" autocomplete="url" spellcheck="false" />
+                    <small>${LabelServerHostHelp}</small>
+                </label>
+                <p class="khylo-auth__error" role="alert"></p>
+                <button type="submit" class="khylo-btn khylo-btn--primary khylo-btn--lg khylo-btn--full-width khylo-auth__submit">
+                    <span>${Connect}</span>
+                </button>
+                <div class="khylo-auth__links">
+                    <button type="button" class="khylo-auth__link btnCancel">${ButtonCancel}</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>

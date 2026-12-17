@@ -101,7 +101,7 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
     useEffect(() => {
         if (!isOpen) return undefined;
         const handleClickOutside = (e: MouseEvent) => {
-            if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+            if (panelRef.current && !panelRef.current.parentElement?.contains(e.target as Node)) {
                 onClose();
             }
         };
@@ -144,15 +144,15 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
                     {unreadCount > 0 && <span className='khylo-notif-panel__badge'>{unreadCount} new</span>}
                 </div>
                 {notifications.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4 }}>
+                    <div className='khylo-notif-panel__tools'>
                         {unreadCount > 0 && (
                             <button type='button' className='khylo-notif-panel__mark-read-btn' onClick={markAllRead} title='Mark all as read'>
-                                <DoneAllOutlined style={{ fontSize: '1rem' }} />
+                                <DoneAllOutlined />
                                 <span>Mark all read</span>
                             </button>
                         )}
                         <button type='button' className='khylo-notif-panel__mark-read-btn' onClick={clearAll} title='Clear all notifications'>
-                            <DeleteSweepOutlined style={{ fontSize: '1rem' }} />
+                            <DeleteSweepOutlined />
                             <span>Clear all</span>
                         </button>
                     </div>
@@ -162,7 +162,7 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
             <div className='khylo-notif-panel__list'>
                 {notifications.length === 0 ? (
                     <div className='khylo-notif-panel__empty'>
-                        <CheckCircleOutline style={{ fontSize: '2.5rem', color: '#858079', marginBottom: '8px' }} />
+                        <CheckCircleOutline />
                         <div className='khylo-notif-panel__empty-title'>You&apos;re all caught up</div>
                         <div className='khylo-notif-panel__empty-desc'>New movies, shows, music and more will show up here.</div>
                     </div>
@@ -183,7 +183,7 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
                                 {imageUrl ? (
                                     <img src={imageUrl} alt='' onError={e => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }} />
                                 ) : (
-                                    <div className='khylo-notif-item__thumb-fallback'><NotificationsNoneOutlined /></div>
+                                    <NotificationsNoneOutlined />
                                 )}
                             </div>
                             <div className='khylo-notif-item__content'>
@@ -202,9 +202,9 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
                                     e.stopPropagation();
                                     remove(n.Id);
                                 }}
-                                style={{ alignSelf: 'center', background: 'transparent', border: 'none', color: '#858079', cursor: 'pointer', padding: 4, display: 'flex' }}
+                                className='khylo-notif-item__remove'
                             >
-                                <CloseRounded style={{ fontSize: '1rem' }} />
+                                <CloseRounded />
                             </button>
                         </div>
                     );

@@ -1,15 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-
-import Page from 'components/Page';
+import { KhyloAuthPage } from 'components/khylo/signin/KhyloAuthPage';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import Dashboard from 'utils/dashboard';
-import khyloIcon from 'assets/img/khylo-icon.png';
 
 interface RedeemResult {
     User?: { Id?: string };
@@ -58,60 +52,11 @@ export const SignInWithCodePage = () => {
     }, [ code ]);
 
     return (
-        <Page id='khyloSignInWithCodePage' className='standalonePage mainAnimatedPage'>
-            <Box
-                sx={{
-                    position: 'relative',
-                    zIndex: 1,
-                    minHeight: '100vh',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    px: 2,
-                    background: 'radial-gradient(ellipse at 50% 20%, rgba(217, 119, 50, 0.06) 0%, rgba(9, 10, 11, 0.98) 75%)'
-                }}
-            >
-                <Box
-                    sx={{
-                        width: '100%',
-                        maxWidth: 400,
-                        bgcolor: 'rgba(24, 24, 26, 0.72)',
-                        borderRadius: '20px',
-                        boxShadow: '0 32px 80px rgba(0, 0, 0, 0.7), 0 0 1px rgba(255, 255, 255, 0.1)',
-                        p: { xs: '2rem 1.5rem', sm: '2.5rem 2.25rem' },
-                        textAlign: 'center'
-                    }}
-                >
-                    <Box
-                        sx={{
-                            width: 64,
-                            height: 64,
-                            mx: 'auto',
-                            mb: 3,
-                            borderRadius: '16px',
-                            bgcolor: 'rgba(217, 119, 50, 0.12)',
-                            backgroundImage: `url(${khyloIcon})`,
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'center',
-                            backgroundSize: '40px 40px'
-                        }}
-                    />
-                    {message ? (
-                        <Stack spacing={2.5}>
-                            <Typography sx={{ fontWeight: 600, fontSize: '1.05rem' }}>{message}</Typography>
-                            <Button variant='outlined' onClick={() => void Dashboard.navigate('login')} sx={{ textTransform: 'none' }}>
-                                Go to sign in
-                            </Button>
-                        </Stack>
-                    ) : (
-                        <Stack spacing={2} alignItems='center'>
-                            <CircularProgress size={28} />
-                            <Typography sx={{ color: 'text.secondary' }}>Signing you in&hellip;</Typography>
-                        </Stack>
-                    )}
-                </Box>
-            </Box>
-        </Page>
+        <KhyloAuthPage id='khyloSignInWithCodePage' title={message ? 'Couldn’t sign in' : 'Signing you in'} lead={message}>
+            {message ?
+                <KhyloButton size='lg' fullWidth onClick={() => { void Dashboard.navigate('login'); }}>Go to sign in</KhyloButton> :
+                <p className='khylo-auth__waiting'><span className='khylo-spinner' aria-hidden='true' />One moment…</p>}
+        </KhyloAuthPage>
     );
 };
 

@@ -46,7 +46,8 @@
 }
 
 .jstree-default .jstree-wholerow-clicked {
-    background: #D97732 !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 3px 0 0 #D97732 !important;
 }
 
 .metadataSidebarIcon {

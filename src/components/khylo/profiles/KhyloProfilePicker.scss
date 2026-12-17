@@ -1,12 +1,15 @@
 // "Who's watching?": home profiles, full screen
-$text: #f4f1ec;
-$text-secondary: #b4aea7;
-$text-muted: #858079;
-$accent: #d97732;
-$surface: #141516;
-$border: rgba(255, 255, 255, 0.1);
+@use '../ui/tokens' as *;
+@use '../signin/stage' as *;
+
+@keyframes khylo-profiles-arrive {
+    from {
+        opacity: 0;
+    }
+}
 
 .khylo-profiles {
+    @include stage;
     position: fixed;
     inset: 0;
     z-index: 1400;
@@ -16,38 +19,52 @@ $border: rgba(255, 255, 255, 0.1);
     justify-content: safe center;
     overflow-y: auto;
     padding: 32px 16px;
-    background: #08090a;
-    color: $text;
     text-align: center;
+    animation: khylo-profiles-arrive 360ms $arrive;
+
+    &__mark {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 18px;
+        background: url('../../../assets/img/khylo-icon.png') center / contain no-repeat;
+    }
 
     &__close {
+        @include reset-button;
         position: absolute;
         top: 24px;
         right: 24px;
         width: 44px;
         height: 44px;
-        border: none;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.08);
         color: $text;
-        cursor: pointer;
 
-        &:hover { background: rgba(255, 255, 255, 0.16); }
+        &:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        @include focus-ring;
     }
 
     &__title {
-        margin: 0 0 40px;
-        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        margin: 0 0 8px;
+        font-size: clamp(28px, 4vw, 36px);
         font-weight: 600;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.8px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        color: $text;
     }
 
     &__grid {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 32px;
-        max-width: 960px;
+        gap: 28px 20px;
+        max-width: 1060px;
+        margin-top: 12px;
     }
 
     &__cell {
@@ -58,35 +75,29 @@ $border: rgba(255, 255, 255, 0.1);
     }
 
     &__edit {
-        padding: 4px 10px;
-        border: none;
-        border-radius: 6px;
-        background: none;
-        color: $text-secondary;
-        font: inherit;
-        font-size: 0.8rem;
-        cursor: pointer;
+        @include reset-button;
+        min-height: 32px;
+        padding: 0 10px;
+        border-radius: $radius;
+        font-size: 13px;
+        color: $dim;
 
-        &:hover,
-        &:focus-visible {
-            outline: none;
+        &:hover {
             background: rgba(255, 255, 255, 0.08);
             color: $text;
         }
+
+        @include focus-ring;
     }
 
     &__profile {
+        @include reset-button;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-        width: 140px;
-        padding: 0;
-        border: none;
-        background: none;
-        color: $text-secondary;
-        font: inherit;
-        cursor: pointer;
+        gap: 12px;
+        width: 156px;
+        color: $dim;
 
         &:hover,
         &:focus-visible {
@@ -100,10 +111,9 @@ $border: rgba(255, 255, 255, 0.1);
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        border-radius: 14px;
         color: #fff;
-        font-weight: 700;
-        transition: transform 150ms ease, box-shadow 150ms ease;
+        font-weight: 600;
+        transition: transform $normal $arrive, box-shadow $fast ease;
 
         img {
             width: 100%;
@@ -112,47 +122,71 @@ $border: rgba(255, 255, 255, 0.1);
         }
 
         &--large {
-            width: 140px;
-            height: 140px;
-            font-size: 3.4rem;
+            width: 132px;
+            height: 132px;
+            border-radius: 28px;
+            font-size: 52px;
         }
 
         &--small {
             width: 88px;
             height: 88px;
             margin-bottom: 20px;
-            font-size: 2.2rem;
+            border-radius: 20px;
+            font-size: 36px;
         }
 
         &--add {
-            border: 2px dashed rgba(255, 255, 255, 0.3);
+            box-sizing: border-box;
+            border: 1.5px dashed rgba(255, 255, 255, 0.3);
             background: transparent;
-            color: $text-secondary;
+            color: $dim;
 
-            svg { font-size: 3rem; }
+            svg {
+                font-size: 44px;
+            }
         }
     }
 
     &__profile:hover &__avatar,
     &__profile:focus-visible &__avatar {
-        box-shadow: 0 0 0 4px #fff;
-        transform: scale(1.04);
+        box-shadow: 0 0 0 3px #fff;
+        transform: scale(1.07);
     }
 
     &__name {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 1.05rem;
+        max-width: 100%;
+        font-size: 15px;
         font-weight: 500;
+        overflow-wrap: anywhere;
     }
 
-    &__lock { font-size: 1rem !important; }
+    &__lock {
+        font-size: 15px !important;
+    }
 
     &__current {
-        margin-top: -8px;
-        font-size: 0.75rem;
-        color: $accent;
+        margin-top: -6px;
+        font-size: 12px;
+        color: $orange-soft;
+    }
+
+    // The key that picks it, for people with a keyboard
+    &__number {
+        padding: 1px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 4px;
+        font: inherit;
+        font-size: 11px;
+        line-height: 14px;
+        color: $faint;
+
+        @media (pointer: coarse) {
+            display: none;
+        }
     }
 
     &__form {
@@ -161,81 +195,57 @@ $border: rgba(255, 255, 255, 0.1);
         align-items: center;
         width: min(420px, 100%);
 
-        .khylo-profiles__title { margin-bottom: 16px; }
     }
 
     &__hint {
-        margin: 0 0 24px;
-        color: $text-muted;
-        font-size: 0.95rem;
+        margin: 0 0 28px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: $faint;
     }
 
     &__label {
         align-self: flex-start;
-        margin: 12px 0 6px;
-        font-size: 0.8rem;
-        color: $text-muted;
+        margin: 14px 0 8px;
+        font-size: 13px;
+        line-height: 1.4;
+        text-align: left;
+        color: $dim;
     }
 
     &__input {
-        box-sizing: border-box;
         width: 100%;
-        padding: 12px 14px;
-        border: 1px solid $border;
-        border-radius: 10px;
-        background: $surface;
-        color: $text;
+        height: 48px;
+        padding: 0 16px;
+        box-sizing: border-box;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: $radius;
+        outline: 0;
+        background: rgba(255, 255, 255, 0.045);
         font: inherit;
-        font-size: 1.05rem;
+        font-size: 16px;
+        color: $text;
 
-        &:focus {
-            outline: none;
-            border-color: #fff;
+        &::placeholder {
+            color: rgba(232, 233, 235, 0.4);
         }
 
-        &--pin {
-            width: 220px;
-            font-size: 2rem;
-            letter-spacing: 0.6em;
-            text-align: center;
+        &:focus {
+            border-color: $orange;
+            box-shadow: 0 0 0 3px rgba(217, 119, 50, 0.2);
         }
     }
 
     &__error {
         margin: 16px 0 0;
-        color: #ef8f8f;
+        font-size: 14px;
+        color: $danger;
     }
 
     &__actions {
         display: flex;
-        gap: 12px;
+        gap: $gap;
         margin-top: 28px;
-    }
-
-    &__primary,
-    &__secondary {
-        padding: 12px 24px;
-        border-radius: 10px;
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    &__primary {
-        border: none;
-        background: #fff;
-        color: #0b0b0c;
-
-        &:disabled {
-            opacity: 0.4;
-            cursor: default;
-        }
-    }
-
-    &__secondary {
-        border: 1px solid $border;
-        background: transparent;
-        color: $text;
     }
 
     &__kids {
@@ -244,7 +254,7 @@ $border: rgba(255, 255, 255, 0.1);
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.12);
         color: $text;
-        font-size: 0.7rem;
+        font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -274,10 +284,9 @@ $border: rgba(255, 255, 255, 0.1);
         legend {
             margin-bottom: 8px;
             padding: 0;
-            color: $text-muted;
-            font-size: 0.75rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
+            font-size: 15px;
+            font-weight: 600;
+            color: $text;
         }
     }
 
@@ -289,7 +298,7 @@ $border: rgba(255, 255, 255, 0.1);
         border: none;
         border-radius: 10px;
         background: transparent;
-        color: $text-secondary;
+        color: $dim;
         font: inherit;
         font-weight: 600;
         text-align: left;
@@ -319,9 +328,9 @@ $border: rgba(255, 255, 255, 0.1);
     }
 
     &__check.is-checked &__checkmark {
-        border-color: $accent;
-        background: $accent;
-        color: #fff;
+        border-color: $orange;
+        background: $orange;
+        color: $ink;
     }
 
     &__toggle {
@@ -354,8 +363,8 @@ $border: rgba(255, 255, 255, 0.1);
         }
 
         small {
-            color: $text-muted;
-            font-size: 0.8rem;
+            color: $faint;
+            font-size: 13px;
         }
     }
 
@@ -381,17 +390,8 @@ $border: rgba(255, 255, 255, 0.1);
         }
     }
 
-    &__toggle[aria-checked='true'] &__switch { background: $accent; }
+    &__toggle[aria-checked='true'] &__switch { background: $orange; }
     &__toggle[aria-checked='true'] &__switch::after { transform: translateX(20px); }
-}
-
-// Windows app: four boxes and a number pad for the PIN (the field stays focused for typing, out of sight)
-.khylo-profiles__input--offscreen {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
 }
 
 .khylo-profiles__pinpad {
@@ -399,39 +399,48 @@ $border: rgba(255, 255, 255, 0.1);
     flex-direction: column;
     align-items: center;
     gap: 32px;
-    margin: 8px 0 12px;
+    margin: 20px 0 12px;
 }
 
 .khylo-profiles__pinboxes {
+    position: relative;
     display: flex;
-    gap: 16px;
+    gap: 10px;
+
+    input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+        font-size: 16px;
+        cursor: pointer;
+    }
 }
 
 .khylo-profiles__pinbox {
     position: relative;
-    width: 58px;
-    height: 68px;
-    border-radius: 14px;
-    border: 2px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.04);
-    transition: border-color 200ms ease;
+    width: 48px;
+    height: 58px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
 
     &::after {
         content: '';
         position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 14px;
-        height: 14px;
-        margin: -7px 0 0 -7px;
+        inset: 0;
+        width: 10px;
+        height: 10px;
+        margin: auto;
         border-radius: 50%;
         background: #fff;
         transform: scale(0);
-        transition: transform 180ms ease;
+        transition: transform $fast ease;
     }
 
     &--next {
-        border-color: #fff;
+        border: 2px solid $orange;
     }
 
     &--filled::after {
@@ -452,7 +461,7 @@ $border: rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.06);
     color: #fff;
     font: inherit;
-    font-size: 1.5rem;
+    font-size: 22px;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 150ms ease;
@@ -462,12 +471,12 @@ $border: rgba(255, 255, 255, 0.1);
     }
 
     &:focus-visible {
-        outline: 2px solid #fff;
+        outline: 2px solid $orange;
     }
 
     &--del {
         background: transparent;
-        color: #a7acb4;
-        font-size: 1.25rem;
+        color: $dim;
+        font-size: 19px;
     }
 }

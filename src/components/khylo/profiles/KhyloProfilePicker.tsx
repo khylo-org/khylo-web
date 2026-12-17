@@ -8,6 +8,10 @@ import { useApi } from 'hooks/useApi';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import { queryClient } from 'utils/query/queryClient';
 import { isKhyloDesktop, markWhosWatchingDone } from 'utils/khyloDesktop';
+import { hasMouse } from '../desktop/pointer';
+import { KhyloButton } from '../ui/KhyloButton';
+import { profileColor } from './profileColor';
+import '../ui/spinner.scss';
 import './KhyloProfilePicker.scss';
 
 interface HomeProfile {
@@ -41,10 +45,6 @@ interface HomeProfiles {
     Profiles: HomeProfile[];
     CanManage: boolean;
 }
-
-// Each profile gets its own color, the same every time
-const PROFILE_COLORS = [ '#d97732', '#3b82f6', '#10b981', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899' ];
-const colorFor = (id: string) => PROFILE_COLORS[parseInt(id.replace(/-/g, '').slice(-4), 16) % PROFILE_COLORS.length];
 
 /** An on/off switch with a label and a short description. */
 const Toggle: FC<{ label: string; description: string; checked: boolean; onChange: (checked: boolean) => void }> = ({ label, description, checked, onChange }) => (
@@ -96,7 +96,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
     }, [ api, headers ]);
 
     useEffect(() => {
-        load().catch(() => setError('Couldn\'t load profiles.'));
+        load().catch(() => setError('Couldn’t load profiles.'));
     }, [load]);
 
     // On the start screen there's nothing to choose when the home has one profile
@@ -106,10 +106,15 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
 
     useEffect(() => {
         if (startup) return;
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        // Escape goes back to the faces first, and closes from there
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            if (step.kind === 'pick') onClose();
+            else setStep({ kind: 'pick' });
+        };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [ onClose, startup ]);
+    }, [ onClose, startup, step.kind ]);
 
     const switchTo = async (profile: HomeProfile, enteredPin?: string) => {
         if (!api) return;
@@ -135,7 +140,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
             window.location.hash = '#/home';
             window.location.reload();
         } catch {
-            setError(profile.HasPin ? 'That PIN isn\'t right.' : 'Couldn\'t switch profiles.');
+            setError(profile.HasPin ? 'That PIN isn’t right.' : 'Couldn’t switch profiles.');
             setPin('');
             setBusy(false);
         }
@@ -170,7 +175,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
             setLibraries(options.Libraries.map(library => library.Id));
             setStep({ kind: 'kids' });
         } catch {
-            setError('Couldn\'t load the rating options.');
+            setError('Couldn’t load the rating options.');
         } finally {
             setBusy(false);
         }
@@ -193,7 +198,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
             setLibraries(options.data.Libraries.map(library => library.Id).filter(id => limits.data.Libraries.includes(id)));
             setStep({ kind: 'kids', profile });
         } catch {
-            setError('Couldn\'t load what this profile can watch.');
+            setError('Couldn’t load what this profile can watch.');
         } finally {
             setBusy(false);
         }
@@ -213,7 +218,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
             setStep({ kind: 'pick' });
         } catch (err) {
             const message = (err as { response?: { data?: unknown } }).response?.data;
-            setError(typeof message === 'string' ? message : 'Couldn\'t save the changes.');
+            setError(typeof message === 'string' ? message : 'Couldn’t save the changes.');
         } finally {
             setBusy(false);
         }
@@ -250,7 +255,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
             setStep({ kind: 'pick' });
         } catch (err) {
             const message = (err as { response?: { data?: unknown } }).response?.data;
-            setError(typeof message === 'string' ? message : 'Couldn\'t add the profile.');
+            setError(typeof message === 'string' ? message : 'Couldn’t add the profile.');
         } finally {
             setBusy(false);
         }
@@ -269,11 +274,23 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
         setStep({ kind: 'add' });
     };
 
-    // On the Windows app's PIN pad the fourth digit signs in, like on the TV
+    // "Press its number": 1 to 9 pick a profile
     useEffect(() => {
-        if (isDesktop && step.kind === 'pin' && pin.length === 4 && !busy) void switchTo(step.profile, pin);
+        if (step.kind !== 'pick' || busy) return;
+        const onKey = (e: KeyboardEvent) => {
+            const profile = /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? data?.Profiles[Number(e.key) - 1] : undefined;
+            if (profile) pick(profile);
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ isDesktop, step, pin ]);
+    }, [ step, busy, data ]);
+
+    // The fourth digit signs in, like on the TV
+    useEffect(() => {
+        if (step.kind === 'pin' && pin.length === 4 && !busy) void switchTo(step.profile, pin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ step, pin ]);
 
     const submitPin = (e: FormEvent) => {
         e.preventDefault();
@@ -281,7 +298,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
     };
 
     const avatar = (profile: HomeProfile, size: 'large' | 'small' = 'large') => (
-        <span className={`khylo-profiles__avatar khylo-profiles__avatar--${size}`} style={{ background: colorFor(profile.Id) }}>
+        <span className={`khylo-profiles__avatar khylo-profiles__avatar--${size}`} style={{ background: profileColor(profile.Id) }}>
             {profile.PrimaryImageTag && api ? (
                 <img src={`${api.basePath}/Users/${profile.Id}/Images/Primary?tag=${profile.PrimaryImageTag}&maxWidth=300`} alt='' />
             ) : profile.Name.charAt(0).toUpperCase()}
@@ -294,10 +311,12 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
 
             {step.kind === 'pick' && (
                 <>
-                    <h1 className='khylo-profiles__title'>Who&apos;s watching?</h1>
-                    {!data && !error && <p className='khylo-profiles__hint'>Loading…</p>}
+                    <span className='khylo-profiles__mark' role='img' aria-label='Khylo' />
+                    <h1 className='khylo-profiles__title'>Who’s watching?</h1>
+                    {data && <p className='khylo-profiles__hint'>{hasMouse() ? 'Click a profile, or press its number.' : 'Choose a profile.'}</p>}
+                    {!data && !error && <span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' />}
                     <div className='khylo-profiles__grid'>
-                        {data?.Profiles.map(profile => (
+                        {data?.Profiles.map((profile, i) => (
                             <div key={profile.Id} className='khylo-profiles__cell'>
                                 <button type='button' className='khylo-profiles__profile' onClick={() => pick(profile)} disabled={busy}>
                                     {avatar(profile)}
@@ -307,6 +326,7 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
                                     </span>
                                     {profile.IsKids && <span className='khylo-profiles__kids' title={profile.RatingLimit ? `Up to ${profile.RatingLimit}` : undefined}>Kids</span>}
                                     {profile.IsCurrent && <span className='khylo-profiles__current'>Watching now</span>}
+                                    {i < 9 && <kbd className='khylo-profiles__number' aria-hidden='true'>{i + 1}</kbd>}
                                 </button>
                                 {profile.CanEditLimits && (
                                     <button type='button' className='khylo-profiles__edit' onClick={() => { void editKids(profile); }} disabled={busy}>
@@ -330,25 +350,25 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
                 <form className='khylo-profiles__form' onSubmit={submitPin}>
                     {avatar(step.profile, 'small')}
                     <h1 className='khylo-profiles__title'>{`Enter ${step.profile.Name}'s PIN`}</h1>
-                    <input
-                        // On the Windows app's PIN pad the field is still there for typing, but the boxes show it
-                        className={`khylo-profiles__input khylo-profiles__input--pin${isDesktop ? ' khylo-profiles__input--offscreen' : ''}`}
-                        value={pin}
-                        onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        inputMode='numeric'
-                        type='password'
-                        autoComplete='off'
-                        // eslint-disable-next-line jsx-a11y/no-autofocus
-                        autoFocus
-                        aria-label='PIN'
-                    />
-                    {isDesktop && (
-                        <div className='khylo-profiles__pinpad'>
-                            <div className='khylo-profiles__pinboxes' aria-hidden='true'>
-                                {[ 0, 1, 2, 3 ].map(i => (
-                                    <span key={i} className={`khylo-profiles__pinbox${i === pin.length ? ' khylo-profiles__pinbox--next' : ''}${i < pin.length ? ' khylo-profiles__pinbox--filled' : ''}`} />
-                                ))}
-                            </div>
+                    <div className='khylo-profiles__pinpad'>
+                        {/* The box for typing lies over the four squares, unseen, so a tap on them opens a phone's number keys */}
+                        <div className='khylo-profiles__pinboxes'>
+                            {[ 0, 1, 2, 3 ].map(i => (
+                                <span key={i} aria-hidden='true' className={`khylo-profiles__pinbox${i === pin.length ? ' khylo-profiles__pinbox--next' : ''}${i < pin.length ? ' khylo-profiles__pinbox--filled' : ''}`} />
+                            ))}
+                            <input
+                                value={pin}
+                                onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                inputMode='numeric'
+                                type='password'
+                                autoComplete='off'
+                                disabled={busy}
+                                // eslint-disable-next-line jsx-a11y/no-autofocus
+                                autoFocus
+                                aria-label='PIN'
+                            />
+                        </div>
+                        {isDesktop && (
                             <div className='khylo-profiles__keys'>
                                 {PIN_KEYS.map((key, i) => (key ? (
                                     <button
@@ -364,12 +384,11 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
                                     // eslint-disable-next-line react/no-array-index-key
                                 ) : <span key={`blank-${i}`} />))}
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                     {error && <p className='khylo-profiles__error'>{error}</p>}
                     <div className='khylo-profiles__actions'>
-                        <button type='button' className='khylo-profiles__secondary' onClick={() => setStep({ kind: 'pick' })}>Back</button>
-                        <button type='submit' className='khylo-profiles__primary' disabled={pin.length !== 4 || busy}>Continue</button>
+                        <KhyloButton onClick={() => setStep({ kind: 'pick' })}>Back</KhyloButton>
                     </div>
                 </form>
             )}
@@ -400,8 +419,8 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
                     <Toggle label='Kids profile' description='Only shows and movies with the ratings you pick' checked={isKids} onChange={setIsKids} />
                     {error && <p className='khylo-profiles__error'>{error}</p>}
                     <div className='khylo-profiles__actions'>
-                        <button type='button' className='khylo-profiles__secondary' onClick={() => setStep({ kind: 'pick' })}>Cancel</button>
-                        <button type='submit' className='khylo-profiles__primary' disabled={!name.trim() || (newPin.length > 0 && newPin.length !== 4) || busy}>{isKids ? 'Next' : 'Add profile'}</button>
+                        <KhyloButton onClick={() => setStep({ kind: 'pick' })}>Cancel</KhyloButton>
+                        <KhyloButton type='submit' variant='primary' disabled={!name.trim() || (newPin.length > 0 && newPin.length !== 4) || busy}>{isKids ? 'Next' : 'Add profile'}</KhyloButton>
                     </div>
                 </form>
             )}
@@ -462,14 +481,14 @@ export const KhyloProfilePicker: FC<KhyloProfilePickerProps> = ({ onClose, start
                     </div>
                     {error && <p className='khylo-profiles__error'>{error}</p>}
                     <div className='khylo-profiles__actions'>
-                        <button type='button' className='khylo-profiles__secondary' onClick={step.profile ? () => setStep({ kind: 'pick' }) : backToAdd}>Back</button>
-                        <button
+                        <KhyloButton onClick={step.profile ? () => setStep({ kind: 'pick' }) : backToAdd}>Back</KhyloButton>
+                        <KhyloButton
                             type='submit'
-                            className='khylo-profiles__primary'
+                            variant='primary'
                             disabled={busy || libraries.length === 0 || (!step.profile && !kidsOptions.OwnerHasPin && ownerPin.length !== 4)}
                         >
                             {step.profile ? 'Save' : 'Add kids profile'}
-                        </button>
+                        </KhyloButton>
                     </div>
                 </form>
             )}

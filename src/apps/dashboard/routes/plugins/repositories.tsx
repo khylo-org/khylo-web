@@ -80,12 +80,11 @@ export const Component: FC = () => {
                             startIcon={<AddIcon />}
                             onClick={() => setIsRepositoryFormOpen(true)}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
-                                color: KHYLO_COLORS.textPrimary,
+                                bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 fontSize: '0.82rem',
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Add Repository
@@ -110,10 +109,10 @@ export const Component: FC = () => {
                                 startIcon={<AddIcon />}
                                 onClick={() => setIsRepositoryFormOpen(true)}
                                 sx={{
-                                    bgcolor: KHYLO_COLORS.accent,
+                                    bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                     textTransform: 'none',
                                     fontWeight: 600,
-                                    '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                    '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                 }}
                             >
                                 Add Repository

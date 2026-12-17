@@ -1,0 +1,60 @@
+@use '../../../components/khylo/ui/tokens' as *;
+
+// The list behind a genre, a studio, a tag or a plain folder, laid out like a library page
+.khylo-oldlist {
+    padding-top: 6px;
+    padding-bottom: 64px;
+    box-sizing: border-box;
+    @include side-padding;
+
+    &__title {
+        @include page-title;
+        margin-bottom: 14px;
+        overflow-wrap: anywhere;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    &__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+
+        .button-flat {
+            @include pill;
+            margin: 0 !important;
+        }
+
+        // Play all is the main thing to do here
+        .button-flat.btnPlay,
+        .button-flat.btnPlay:hover {
+            background: $action !important;
+            color: $ink !important;
+            font-weight: 600;
+        }
+
+        .paper-icon-button-light {
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            color: $dim;
+        }
+
+        .paging {
+            font-size: 13px;
+            color: $dim;
+        }
+    }
+
+    &__more {
+        display: flex;
+        justify-content: center;
+        padding: 24px 0 0;
+        font-size: 13px;
+        color: $dim;
+    }
+}

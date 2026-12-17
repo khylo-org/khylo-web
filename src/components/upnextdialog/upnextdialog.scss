@@ -1,24 +1,33 @@
+@use '../khylo/ui/tokens' as *;
+
+// What comes next, in the corner over the end of an episode
 .upNextContainer {
     position: fixed;
-    right: 0;
-    bottom: 0;
-    width: 30em;
-    padding: 1em;
+    right: 32px;
+    bottom: 32px;
     display: flex;
     flex-direction: column;
-    will-change: transform, opacity;
-    transition: opacity 300ms ease-out;
-    background-color: rgba(0, 0, 0, 0.7);
-    color: #fff;
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    padding: 24px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: $radius-sheet;
+    background: rgba(20, 21, 24, 0.97);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    color: $text;
     user-select: none;
     -webkit-touch-callout: none;
+    will-change: transform, opacity;
+    transition: opacity 300ms ease-out;
 
-    [dir="ltr"] & {
-        margin: 0 2em 2em 0;
+    &.hide {
+        display: none;
     }
 
-    [dir="rtl"] & {
-        margin: 0 0 2em 2em;
+    @media (max-width: 640px) {
+        right: 16px;
+        bottom: 16px;
     }
 }
 
@@ -26,31 +35,56 @@
     opacity: 0;
 }
 
+.upNextDialog-nextVideoText {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    color: $dim;
+}
+
 .upNextDialog-countdownText {
-    font-weight: 500;
     white-space: nowrap;
+    color: $text;
 }
 
 .upNextDialog-title {
-    width: 25.5em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    margin: 4px 0 8px;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.upNextDialog-mediainfo {
+    font-size: 13px;
+    color: $dim;
 }
 
 .upNextDialog-buttons {
-    width: 29.75em;
-    justify-content: end;
-    align-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
 }
 
 .upNextDialog-button {
-    background: #404040;
-    color: #fff;
-}
+    min-height: 40px;
+    margin: 0;
+    padding: 0 20px;
+    border-radius: $radius;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 14px;
+    font-weight: 600;
+    color: $text;
 
-@media all and (orientation: landscape) {
-    .upNextDialog {
-        flex-direction: row;
+    &:hover {
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    &.btnStartNow {
+        background: $action;
+        color: $ink;
+
+        &:hover {
+            background: $action-hover;
+        }
     }
 }

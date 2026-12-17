@@ -279,11 +279,11 @@ function updateMarkers(range, currentValue) {
 }
 
 KhyloSliderPrototype.attachedCallback = function () {
-    if (this.getAttribute('data-embyslider') === 'true') {
+    if (this.getAttribute('data-khyloslider') === 'true') {
         return;
     }
 
-    this.setAttribute('data-embyslider', 'true');
+    this.setAttribute('data-khyloslider', 'true');
 
     this.classList.add('mdl-slider');
     this.classList.add('mdl-js-slider');

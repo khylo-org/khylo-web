@@ -52,7 +52,7 @@ interface UpdateStatus {
 const activeSx = {
     textTransform: 'none',
     px: 2,
-    '&.Mui-selected': { bgcolor: KHYLO_COLORS.accent, color: '#fff', '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }
+    '&.Mui-selected': { bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }
 };
 
 const hourLabel = (hour: number) => {
@@ -107,7 +107,7 @@ export const KhyloUpdateNotice: FC = () => {
                     size='small'
                     variant='contained'
                     onClick={() => navigate('/dashboard/updates')}
-                    sx={{ bgcolor: KHYLO_COLORS.accent, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                    sx={{ bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                 >
                     View update
                 </Button>
@@ -296,7 +296,7 @@ export const KhyloUpdatesPanel: FC = () => {
                                 disabled={!status.CanInstall || busy !== null || status.Installing}
                                 startIcon={busy === 'install' || status.Installing ? <CircularProgress size={14} color='inherit' /> : undefined}
                                 onClick={() => runInstall()}
-                                sx={{ bgcolor: KHYLO_COLORS.accent, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                                sx={{ bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                             >
                                 {status.Installing ? 'Updating…' : 'Update now'}
                             </Button>

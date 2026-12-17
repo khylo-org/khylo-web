@@ -2,25 +2,21 @@ import createDOMPurify from 'dompurify';
 import markdownIt from 'markdown-it';
 
 import { AppFeature } from 'constants/appFeature';
+import { profileColor } from 'components/khylo/profiles/profileColor';
 import { ServerConnections } from 'lib/khylo-apiclient';
 
 import { appHost } from 'components/apphost';
 import appSettings from 'scripts/settings/appSettings';
-import dom from 'utils/dom';
 import loading from 'components/loading/loading';
 import layoutManager from 'components/layoutManager';
 import libraryMenu from 'scripts/libraryMenu';
-import browser from 'scripts/browser';
 import globalize from 'lib/globalize';
-import 'components/cardbuilder/card.scss';
-import 'elements/khylo-checkbox/khylo-checkbox';
 import Dashboard from 'utils/dashboard';
-import toast from 'components/toast/toast';
 import { showCodeSignIn, mountInlineCodeSignIn } from 'components/khylo/signin/KhyloCodeSignIn';
 import { isKhyloDesktop } from 'utils/khyloDesktop';
-import { getDefaultBackgroundClass } from 'components/cardbuilder/utils/builder';
 
-import './login.scss';
+import 'components/khylo/ui/KhyloButton.scss';
+import 'components/khylo/signin/auth.scss';
 
 const domPurify = createDOMPurify();
 domPurify.setConfig({
@@ -28,15 +24,29 @@ domPurify.setConfig({
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|callto|cid|xmpp|matrix|tg|whatsapp|signal|ircs?):|[^a-z]|[a-z+.-]+(?:[^-a-z+.:]|$))/i
 });
 
-const enableFocusTransform = !browser.slow && !browser.edge;
+const WELCOME_MS = 950;
+
+/** Says what went wrong on the page itself; a wrong password also shakes the sheet once. */
+function showError(page, text, isWrong) {
+    const main = page.querySelector('.khylo-auth__main');
+    page.querySelector('.khyloLoginError').textContent = text;
+    page.querySelector('#txtManualPassword').setAttribute('aria-invalid', String(Boolean(isWrong)));
+    main.classList.remove('khylo-auth__main--wrong');
+    if (isWrong) {
+        // Read the size, so the shake starts again when the last one has only just ended
+        void main.offsetWidth;
+        main.classList.add('khylo-auth__main--wrong');
+    }
+}
 
 function authenticateUserByName(page, apiClient, url, username, password) {
     loading.show();
+    showError(page, '');
     apiClient.authenticateUserByName(username, password).then(function (result) {
         const user = result.User;
         loading.hide();
 
-        onLoginSuccessful(user.Id, result.AccessToken, apiClient, url);
+        onLoginSuccessful(user.Id, result.AccessToken, apiClient, url, page, user.Name);
     }, function (response) {
         page.querySelector('#txtManualPassword').value = '';
         loading.hide();
@@ -44,20 +54,17 @@ function authenticateUserByName(page, apiClient, url, username, password) {
         const UnauthorizedOrForbidden = [401, 403];
         if (UnauthorizedOrForbidden.includes(response.status)) {
             const messageKey = response.status === 401 ? 'MessageInvalidUser' : 'MessageUnauthorizedUser';
-            toast(globalize.translate(messageKey));
+            showError(page, globalize.translate(messageKey), true);
         } else {
-            Dashboard.alert({
-                message: globalize.translate('MessageUnableToConnectToServer'),
-                title: globalize.translate('HeaderConnectionFailure')
-            });
+            showError(page, globalize.translate('MessageUnableToConnectToServer'));
         }
     });
 }
 
 // Shows a code and QR code; approving it on a signed-in device signs this one in
-function authenticateQuickConnect(apiClient, targetUrl) {
+function authenticateQuickConnect(view, apiClient, targetUrl) {
     showCodeSignIn(apiClient, function (result) {
-        onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl);
+        onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl, view, result.User.Name);
     });
 }
 
@@ -67,10 +74,11 @@ function showDesktopCodePanel(view, apiClient, targetUrl) {
     const panel = view.querySelector('.khyloDesktopCodePanel');
     if (!panel || unmountDesktopCodePanel) return;
     panel.classList.remove('hide');
+    view.querySelector('.khylo-auth__sheet').classList.add('khylo-auth__sheet--wide');
     view.querySelector('.btnQuick').classList.add('hide');
     unmountDesktopCodePanel = mountInlineCodeSignIn(panel, apiClient, function (result) {
         unmountDesktopCodePanel = null;
-        onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl);
+        onLoginSuccessful(result.User.Id, result.AccessToken, apiClient, targetUrl, view, result.User.Name);
     });
 }
 
@@ -80,11 +88,32 @@ function hideDesktopCodePanel(view) {
         unmountDesktopCodePanel = null;
     }
     view.querySelector('.khyloDesktopCodePanel')?.classList.add('hide');
+    view.querySelector('.khylo-auth__sheet')?.classList.remove('khylo-auth__sheet--wide');
 }
 
-function onLoginSuccessful(id, accessToken, apiClient, url) {
+/** "Welcome back" for a moment, while the light behind it opens. Skipped for people who turned animations off. */
+function showWelcome(page, name) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    const welcome = page.querySelector('.khylo-auth__welcome');
+    const mark = document.createElement('span');
+    mark.className = 'material-icons check';
+    mark.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('strong');
+    title.textContent = 'Welcome back';
+    const who = document.createElement('small');
+    who.textContent = name || '';
+    welcome.replaceChildren(mark, title, who);
+    page.querySelector('.khylo-auth').classList.add('khylo-auth--welcome');
+    return new Promise(resolve => {
+        setTimeout(resolve, WELCOME_MS);
+    });
+}
+
+function onLoginSuccessful(id, accessToken, apiClient, url, page, name) {
     Dashboard.onServerChanged(id, accessToken, apiClient);
-    apiClient.getCurrentUser().then(function (user) {
+    const welcomed = showWelcome(page, name);
+    apiClient.getCurrentUser().then(async function (user) {
+        await welcomed;
         if (url && url !== '/home' && url !== 'home') {
             Dashboard.navigate(url);
         } else if (user?.Policy?.IsAdministrator) {
@@ -102,6 +131,7 @@ function showManualForm(context, showCancel, focusPassword) {
     context.querySelector('.manualLoginForm').classList.remove('hide');
     context.querySelector('.visualLoginForm').classList.add('hide');
     context.querySelector('.btnManual').classList.add('hide');
+    showError(context, '');
 
     if (focusPassword) {
         context.querySelector('#txtManualPassword').focus();
@@ -117,52 +147,30 @@ function showManualForm(context, showCancel, focusPassword) {
 }
 
 function loadUserList(context, apiClient, users) {
-    let html = '';
+    const people = users.map(user => {
+        const person = document.createElement('button');
+        person.type = 'button';
+        person.className = 'khylo-auth__person';
+        person.dataset.haspw = String(user.HasPassword);
+        person.dataset.username = user.Name;
 
-    for (const user of users) {
-        // TODO move card creation code to Card component
-        let cssClass = 'card squareCard scalableCard squareCard-scalable';
-
-        if (layoutManager.tv) {
-            cssClass += ' show-focus';
-
-            if (enableFocusTransform) {
-                cssClass += ' show-animation';
-            }
-        }
-
-        const cardBoxCssClass = 'cardBox cardBox-bottompadded';
-        html += '<button type="button" class="' + cssClass + '">';
-        html += '<div class="' + cardBoxCssClass + '">';
-        html += '<div class="cardScalable">';
-        html += '<div class="cardPadder cardPadder-square"></div>';
-        html += `<div class="cardContent" data-haspw="${user.HasPassword}" data-username="${user.Name}" data-userid="${user.Id}">`;
-        let imgUrl;
-
+        const picture = document.createElement('span');
+        picture.setAttribute('aria-hidden', 'true');
         if (user.PrimaryImageTag) {
-            imgUrl = apiClient.getUserImageUrl(user.Id, {
-                width: 300,
-                tag: user.PrimaryImageTag,
-                type: 'Primary'
-            });
-
-            html += '<div class="cardImageContainer coveredImage" style="background-image:url(\'' + imgUrl + "');\"></div>";
+            const address = apiClient.getUserImageUrl(user.Id, { width: 240, tag: user.PrimaryImageTag, type: 'Primary' });
+            picture.style.backgroundImage = `url("${address}")`;
         } else {
-            html += `<div class="cardImage flex align-items-center justify-content-center ${getDefaultBackgroundClass()}">`;
-            html += '<span class="material-icons cardImageIcon person" aria-hidden="true"></span>';
-            html += '</div>';
+            picture.style.backgroundColor = profileColor(user.Id);
+            picture.textContent = user.Name.charAt(0).toUpperCase();
         }
 
-        html += '</div>';
-        html += '</div>';
-        html += '<div class="cardFooter visualCardBox-cardFooter">';
-        html += '<div class="cardText singleCardText cardTextCentered">' + user.Name + '</div>';
-        html += '</div>';
-        html += '</div>';
-        html += '</button>';
-    }
+        const name = document.createElement('span');
+        name.textContent = user.Name;
+        person.append(picture, name);
+        return person;
+    });
 
-    context.querySelector('#divUsers').innerHTML = html;
+    context.querySelector('#divUsers').replaceChildren(...people);
 }
 
 export default function (view, params) {
@@ -192,6 +200,8 @@ export default function (view, params) {
         view.querySelector('.visualLoginForm').classList.remove('hide');
         view.querySelector('.manualLoginForm').classList.add('hide');
         view.querySelector('.btnManual').classList.remove('hide');
+        view.querySelector('.btnCancel').classList.add('hide');
+        showError(view, '');
 
         import('components/autoFocuser').then(({ default: autoFocuser }) => {
             autoFocuser.autoFocus(view);
@@ -199,26 +209,26 @@ export default function (view, params) {
     }
 
     view.querySelector('#divUsers').addEventListener('click', function (e) {
-        const card = dom.parentWithClass(e.target, 'card');
-        const cardContent = card ? card.querySelector('.cardContent') : null;
+        const person = e.target.closest('.khylo-auth__person');
+        if (!person) return;
 
-        if (cardContent) {
-            const context = view;
-            const id = cardContent.getAttribute('data-userid');
-            const name = cardContent.getAttribute('data-username');
-            const haspw = cardContent.getAttribute('data-haspw');
-
-            if (id === 'manual') {
-                context.querySelector('#txtManualName').value = '';
-                showManualForm(context, true);
-            } else if (haspw == 'false') {
-                authenticateUserByName(context, getApiClient(), getTargetUrl(), name, '');
-            } else {
-                context.querySelector('#txtManualName').value = name;
-                context.querySelector('#txtManualPassword').value = '';
-                showManualForm(context, true, true);
-            }
+        const name = person.dataset.username;
+        if (person.dataset.haspw === 'false') {
+            authenticateUserByName(view, getApiClient(), getTargetUrl(), name, '');
+        } else {
+            view.querySelector('#txtManualName').value = name;
+            view.querySelector('#txtManualPassword').value = '';
+            showManualForm(view, true, true);
         }
+    });
+    view.querySelector('.btnShowPassword').addEventListener('click', function (e) {
+        const button = e.currentTarget;
+        const password = view.querySelector('#txtManualPassword');
+        const isShown = password.type === 'password';
+        password.type = isShown ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(isShown));
+        button.setAttribute('aria-label', isShown ? 'Hide password' : 'Show password');
+        button.firstElementChild.className = `material-icons ${isShown ? 'visibility_off' : 'visibility'}`;
     });
     view.querySelector('.manualLoginForm').addEventListener('submit', function (e) {
         appSettings.enableAutoLogin(view.querySelector('.chkRememberLogin').checked);
@@ -231,7 +241,7 @@ export default function (view, params) {
     });
     view.querySelector('.btnCancel').addEventListener('click', showVisualForm);
     view.querySelector('.btnQuick').addEventListener('click', function () {
-        authenticateQuickConnect(getApiClient(), getTargetUrl());
+        authenticateQuickConnect(view, getApiClient(), getTargetUrl());
         return false;
     });
     view.querySelector('.btnManual').addEventListener('click', function () {
@@ -245,12 +255,15 @@ export default function (view, params) {
     view.addEventListener('viewshow', function () {
         loading.show();
         libraryMenu.setTransparentMenu(true);
+        view.querySelector('.khylo-auth').classList.remove('khylo-auth--welcome');
 
         if (!appHost.supports(AppFeature.MultiServer)) {
             view.querySelector('.btnSelectServer').classList.add('hide');
         }
 
         const apiClient = getApiClient();
+        const serverName = apiClient.serverInfo?.()?.Name;
+        view.querySelector('.khyloLoginServer').textContent = serverName ? `to ${serverName}` : 'to your Khylo server';
 
         apiClient.getQuickConnect('Enabled')
             .then(enabled => {

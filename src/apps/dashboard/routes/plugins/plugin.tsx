@@ -389,11 +389,11 @@ export const Component: FC = () => {
                                         onClick={onInstall()}
                                         disabled={isInstalling}
                                         sx={{
-                                            bgcolor: KHYLO_COLORS.accent,
-                                            color: '#FFFFFF',
+                                            bgcolor: KHYLO_COLORS.action,
+                                            color: KHYLO_COLORS.actionText,
                                             textTransform: 'none',
                                             fontWeight: 600,
-                                            '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                            '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                         }}
                                     >
                                         {isInstalling ? 'Installing Package…' : 'Install Plugin'}

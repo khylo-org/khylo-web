@@ -1,0 +1,50 @@
+// The stage behind the first-run pages (sign in, servers, invitations, Who's watching), the same as the Windows app's:
+// near-black with one soft pool of orange light high behind the middle, breathing very slowly, and a darker edge.
+@use '../ui/tokens' as *;
+
+@mixin stage {
+    @keyframes khylo-stage-breathe {
+        from {
+            opacity: 0.85;
+        }
+    }
+
+    background: linear-gradient(#0f0e0d, $page);
+    color: $text;
+
+    &::before,
+    &::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    &::before {
+        background: radial-gradient(
+            circle max(50vw, 50vh) at 50% 42%,
+            rgba(217, 119, 50, 0.17),
+            rgba(217, 119, 50, 0.05) 45%,
+            rgba(217, 119, 50, 0)
+        );
+        transform-origin: 50% 42%;
+        animation: khylo-stage-breathe 6.5s ease-in-out infinite alternate;
+        transition: transform 1300ms ease-in-out;
+    }
+
+    &::after {
+        background: radial-gradient(circle max(75vw, 75vh) at 50% 46%, transparent 55%, rgba(0, 0, 0, 0.55));
+    }
+
+    > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &::before {
+            animation: none;
+            transition: none;
+        }
+    }
+}

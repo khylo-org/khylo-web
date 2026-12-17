@@ -91,7 +91,7 @@ let inputId = 0;
 
 KhyloSelectPrototype.createdCallback = function () {
     if (!this.id) {
-        this.id = 'embyselect' + inputId;
+        this.id = 'khyloselect' + inputId;
         inputId++;
     }
 

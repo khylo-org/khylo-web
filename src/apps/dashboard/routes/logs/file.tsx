@@ -118,7 +118,7 @@ export const Component: FC = () => {
             badgeColor = 'rgba(245, 158, 11, 0.2)';
             badgeText = 'WRN';
         } else if (line.includes('[INF]') || line.includes('[Information]')) {
-            color = '#FAF8F5';
+            color = '#E8E9EB';
         } else if (line.includes('[DBG]') || line.includes('[Debug]')) {
             color = KHYLO_COLORS.textMuted;
         }
@@ -307,7 +307,7 @@ export const Component: FC = () => {
                     sx={{
                         p: 0,
                         overflow: 'hidden',
-                        bgcolor: '#08080A',
+                        bgcolor: '#0B0C0E',
                         border: `1px solid ${KHYLO_COLORS.borderDefault}`,
                         borderRadius: '8px'
                     }}
@@ -320,7 +320,7 @@ export const Component: FC = () => {
                             justifyContent: 'space-between',
                             px: 2,
                             py: 1,
-                            bgcolor: '#111115',
+                            bgcolor: '#17181B',
                             borderBottom: `1px solid ${KHYLO_COLORS.borderSubtle}`
                         }}
                     >
@@ -367,7 +367,7 @@ export const Component: FC = () => {
                             minHeight: 480,
                             overflowY: 'auto',
                             py: 1.5,
-                            bgcolor: '#08080A',
+                            bgcolor: '#0B0C0E',
                             '&::-webkit-scrollbar': { width: 6 },
                             '&::-webkit-scrollbar-thumb': { bgcolor: 'rgba(255,255,255,0.1)', borderRadius: 3 }
                         }}

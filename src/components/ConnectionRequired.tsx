@@ -40,11 +40,16 @@ const ERROR_STATES = [
     ConnectionState.Unavailable
 ];
 
+/** How long to wait for the server before saying it can't be reached. */
+const INFO_TIME_LIMIT = 20000;
+
 const fetchPublicSystemInfo = async (apiClient: ApiClient) => {
-    const infoResponse = await fetch(
-        `${apiClient.serverAddress()}/System/Info/Public`,
-        { cache: 'no-cache' }
-    );
+    const infoResponse = await Promise.race([
+        fetch(`${apiClient.serverAddress()}/System/Info/Public`, { cache: 'no-cache' }),
+        new Promise<never>((_resolve, reject) => {
+            setTimeout(() => reject(new Error('Public system info request timed out')), INFO_TIME_LIMIT);
+        })
+    ]);
 
     if (!infoResponse.ok) {
         throw new Error('Public system info request failed');
@@ -137,6 +142,7 @@ const ConnectionRequired: FunctionComponent<ConnectionRequiredProps> = ({
                 }
             } catch (ex) {
                 console.error('[ConnectionRequired] checking wizard status failed', ex);
+                setErrorState(ConnectionState.Unavailable);
                 return;
             }
         }
@@ -211,6 +217,7 @@ const ConnectionRequired: FunctionComponent<ConnectionRequiredProps> = ({
                 handleWizard(firstConnection)
                     .catch(err => {
                         console.error('[ConnectionRequired] could not validate wizard status', err);
+                        setErrorState(ConnectionState.Unavailable);
                     });
             } else if (
                 firstConnection && firstConnection.State !== ConnectionState.SignedIn && !apiClient?.isLoggedIn()
@@ -231,7 +238,8 @@ const ConnectionRequired: FunctionComponent<ConnectionRequiredProps> = ({
         });
     }, [handleIncompleteWizard, handleWizard, level, validateUserAccess]);
 
-    if (errorState) {
+    // Once the page is open, one unanswered check doesn't take it away
+    if (errorState && isLoading) {
         return <ConnectionErrorPage state={errorState} />;
     }
 

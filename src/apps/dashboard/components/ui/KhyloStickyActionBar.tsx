@@ -79,8 +79,7 @@ export const KhyloStickyActionBar: FC<KhyloStickyActionBarProps> = ({
                             width: 8,
                             height: 8,
                             borderRadius: '50%',
-                            bgcolor: KHYLO_COLORS.accent,
-                            boxShadow: `0 0 8px ${KHYLO_COLORS.accent}`
+                            bgcolor: KHYLO_COLORS.accent
                         }}
                     />
                 ) : (
@@ -129,8 +128,8 @@ export const KhyloStickyActionBar: FC<KhyloStickyActionBarProps> = ({
                     disabled={!isDirty || isSaving || saveDisabled}
                     sx={{
                         textTransform: 'none',
-                        bgcolor: KHYLO_COLORS.accent,
-                        color: '#FFFFFF',
+                        bgcolor: KHYLO_COLORS.action,
+                        color: KHYLO_COLORS.actionText,
                         fontWeight: 600,
                         fontSize: '0.82rem',
                         px: 2.2,
@@ -138,7 +137,7 @@ export const KhyloStickyActionBar: FC<KhyloStickyActionBarProps> = ({
                         borderRadius: '6px',
                         boxShadow: 'none',
                         '&:hover': {
-                            bgcolor: KHYLO_COLORS.accentHover,
+                            bgcolor: KHYLO_COLORS.actionHover,
                             boxShadow: '0 2px 8px rgba(217, 119, 50, 0.4)'
                         },
                         '&.Mui-disabled': {

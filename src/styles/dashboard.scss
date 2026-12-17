@@ -120,8 +120,8 @@ div[data-role=controlgroup] a[data-role=button] + a[data-role=button] {
 }
 
 div[data-role=controlgroup] a.ui-btn-active {
-    background: #D97732 !important;
-    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #0B0C0E !important;
 }
 
 .sessionAppInfo img {

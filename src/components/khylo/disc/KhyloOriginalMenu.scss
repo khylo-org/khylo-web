@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #f4f1ec;
+    color: #E8E9EB;
     background: #000;
     outline: none;
 
@@ -15,7 +15,7 @@
     }
 
     &__message {
-        color: rgba(244, 241, 236, 0.75);
+        color: rgba(232, 233, 235, 0.75);
     }
 
     &__stage {
@@ -82,7 +82,11 @@
             &:hover,
             &:focus-visible {
                 background: rgba(70, 70, 74, 0.9);
-                outline: none;
+            }
+
+            &:focus-visible {
+                outline: 2px solid #d97732;
+                outline-offset: 2px;
             }
         }
     }

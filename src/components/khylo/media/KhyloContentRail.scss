@@ -1,257 +1,160 @@
-.khylo-rail {
-    position: relative;
-    margin-bottom: 28px;
-    display: flex;
-    flex-direction: column;
+@use '../ui/tokens' as *;
 
-    &__header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        padding: 0 40px 10px;
+.khylo-row {
+    // The page margin and the width of a card, worked out from the room beside the sidebar
+    --khylo-side: #{$side};
+    --khylo-row-room: calc(100vw - var(--khylo-rail-w, 0px) - 2 * var(--khylo-side));
+    --khylo-card-w: clamp(136px, calc(var(--khylo-row-room) / 7.4), 210px);
+    --khylo-art-h: calc(var(--khylo-card-w) * 1.5);
+    position: relative;
+    margin-bottom: 34px;
+
+    @media (max-width: 1100px) {
+        --khylo-side: #{$side-narrow};
     }
 
-    &__title-group {
+    @media (max-width: 768px) {
+        --khylo-side: #{$side-phone};
+        margin-bottom: 26px;
+    }
+
+    &--continue,
+    &--wide,
+    &--photo,
+    &--collection {
+        --khylo-card-w: clamp(224px, calc(var(--khylo-row-room) / 5.2), 340px);
+        --khylo-art-h: calc(var(--khylo-card-w) * 9 / 16);
+    }
+
+    &--square {
+        --khylo-art-h: var(--khylo-card-w);
+    }
+
+    &--boxart {
+        --khylo-art-h: calc(var(--khylo-card-w) * 4 / 3);
+    }
+
+    // A quieter row (Continue reading and listening): smaller covers
+    &--compact {
+        --khylo-card-w: clamp(120px, calc(var(--khylo-row-room) / 9.5), 160px);
+    }
+
+    &__head {
         display: flex;
-        flex-direction: column;
-        gap: 3px;
+        align-items: baseline;
+        gap: 12px;
+        padding: 0 var(--khylo-side);
     }
 
     &__title {
-        font-size: 1.25rem;
-        font-weight: 700;
-        letter-spacing: -0.015em;
-        color: #F4F1EC;
-        margin: 0;
+        @include row-heading;
     }
 
     &__subtitle {
-        font-size: 0.8125rem;
-        color: #858079;
         margin: 0;
+        font-size: 13px;
+        color: $faint;
     }
 
-    &__action {
-        font-size: 0.85rem;
+    &__space {
+        flex: 1;
     }
 
-    &__viewport {
+    &__all {
+        @include reset-button;
+        flex: none;
+        padding: 6px 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: $dim;
+
+        &:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        @include focus-ring(4px);
+    }
+
+    &__view {
         position: relative;
-        width: 100%;
     }
 
+    // Room above and below, so a card can lift without being cut off
     &__track {
         display: flex;
-        gap: 16px;
+        gap: $gap;
+        padding: 12px var(--khylo-side) 14px;
         overflow-x: auto;
         overflow-y: hidden;
-        padding: 4px 40px 16px;
-        scroll-behavior: smooth;
+        scroll-padding: 0 var(--khylo-side);
         scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
 
         &::-webkit-scrollbar {
             display: none;
         }
     }
 
-    &__item-wrapper {
-        flex-shrink: 0;
+    &__item {
+        flex: none;
+        width: var(--khylo-card-w);
     }
 
-    // Step 5: Compact, Premium Card Sizing (Specs 48-67)
-    &--continue {
-        .khylo-rail__item-wrapper {
-            width: 270px;
-
-            @media (min-width: 1440px) {
-                width: 290px;
-            }
-
-            @media (min-width: 1920px) {
-                width: 310px;
-            }
-        }
-    }
-
-    &--poster {
-        .khylo-rail__item-wrapper {
-            width: 165px;
-
-            @media (min-width: 1440px) {
-                width: 180px;
-            }
-
-            @media (min-width: 1920px) {
-                width: 195px;
-            }
-        }
-    }
-
-    &--square {
-        .khylo-rail__item-wrapper {
-            width: 180px;
-
-            @media (min-width: 1440px) {
-                width: 195px;
-            }
-        }
-    }
-
-    &--collection {
-        .khylo-rail__item-wrapper {
-            width: 320px;
-
-            @media (min-width: 1440px) {
-                width: 360px;
-            }
-        }
-    }
-
-    &--book,
-    &--boxart {
-        .khylo-rail__item-wrapper {
-            width: 190px;
-
-            @media (min-width: 1366px) {
-                width: calc((100vw - 80px - 80px - (5 * 18px)) / 6);
-                min-width: 175px;
-                max-width: 240px;
-            }
-        }
-    }
-
-    // Secondary home rail (Continue Reading & Listening): smaller covers so they stay
-    // visually below Continue Watching, which is the main purpose of the home screen.
-    &--compact.khylo-rail--book {
-        .khylo-rail__item-wrapper {
-            width: 140px;
-            min-width: 0;
-            max-width: none;
-
-            @media (min-width: 1440px) {
-                width: 150px;
-            }
-
-            @media (min-width: 1920px) {
-                width: 160px;
-            }
-        }
-
-        // Smaller hover buttons so play / details / remove fit across a narrow cover
-        .khylo-card__actions {
-            gap: 8px;
-        }
-
-        .khylo-card__action-btn {
-            width: 36px;
-            height: 36px;
-
-            svg {
-                font-size: 1.15rem;
-            }
-        }
-
-        .khylo-rail__track {
-            gap: 12px;
-        }
-
-        .khylo-rail__title {
-            font-size: 1.05rem;
-        }
-    }
-
-    // Rail Navigation Arrows (Spec 97)
-    &__arrow {
+    &__edge {
+        @include reset-button;
         position: absolute;
-        top: calc(50% - 14px);
-        transform: translateY(-50%);
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background-color: rgba(21, 21, 22, 0.85);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #F4F1EC;
+        top: 12px;
+        height: var(--khylo-art-h);
+        width: 72px;
+        z-index: 2;
         display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
-        z-index: 10;
+        color: #fff;
         opacity: 0;
         pointer-events: none;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-        transition: opacity 180ms ease, background-color 150ms ease, transform 150ms ease;
+        transition: opacity $normal ease;
 
         svg {
-            font-size: 1.6rem;
+            font-size: 36px;
+            opacity: 0.75;
+            transition: transform $fast ease, opacity $fast ease;
         }
 
-        &:hover {
-            background-color: rgba(255, 255, 255, 0.16);
-            transform: translateY(-50%) scale(1.08);
-        }
-
-        &--visible {
+        &:hover svg {
             opacity: 1;
-            pointer-events: auto;
+            transform: scale(1.3);
         }
 
         &--left {
-            left: 14px;
+            left: 0;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.78), transparent);
         }
 
         &--right {
-            right: 14px;
+            right: 0;
+            background: linear-gradient(270deg, rgba(0, 0, 0, 0.78), transparent);
         }
     }
 
     &__empty {
-        padding: 24px 0;
-        color: #858079;
-        font-size: 0.95rem;
+        margin: 0;
+        padding: 12px 0;
+        font-size: 14px;
+        color: $dim;
     }
 }
 
-/* 2026 refresh: just the row's name, set like the TV app; "See all" stays quietly to the right */
-.khylo-rail {
-    &__header {
-        padding: 0 56px 6px;
+// The strips are for a mouse; a finger just swipes
+@media (hover: hover) and (pointer: fine) {
+    .khylo-row__view:hover .khylo-row__edge {
+        opacity: 1;
+        pointer-events: auto;
     }
+}
 
-    &__title {
-        font-size: 1.3rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-    }
-
-    &__subtitle {
+@media (max-width: 768px) {
+    .khylo-row__subtitle {
         display: none;
-    }
-
-    // Lined up with the hero's text, with room for cards to lift on hover
-    &__track {
-        padding: 12px 56px 22px;
-        gap: 18px;
-    }
-
-    &__action {
-        opacity: 0.75;
-        transition: opacity 160ms ease;
-
-        &:hover {
-            opacity: 1;
-        }
-    }
-}
-
-@media (max-width: 900px) {
-    .khylo-rail__header {
-        padding: 0 20px 6px;
-    }
-
-    .khylo-rail__track {
-        padding: 10px 20px 18px;
     }
 }

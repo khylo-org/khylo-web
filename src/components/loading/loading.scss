@@ -35,7 +35,7 @@ $spinner-stroke: 2.5px;
     border-radius: 50%;
 
     // Faint full track
-    border: $spinner-stroke solid rgba(244, 241, 236, 0.1);
+    border: $spinner-stroke solid rgba(232, 233, 235, 0.1);
 
     // The moving arc: fades from transparent into the accent color along a quarter turn
     &::after {

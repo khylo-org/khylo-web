@@ -20,14 +20,14 @@ function getHtml() {
 
     html += '<div class="flex flex-direction-column flex-grow">';
 
-    html += '<h2 class="upNextDialog-nextVideoText" style="margin:.25em 0;">&nbsp;</h2>';
+    html += '<h2 class="upNextDialog-nextVideoText">&nbsp;</h2>';
 
-    html += '<h3 class="upNextDialog-title" style="margin:.25em 0 .5em;"></h3>';
+    html += '<h3 class="upNextDialog-title"></h3>';
 
     html += '<div class="flex flex-direction-row upNextDialog-mediainfo">';
     html += '</div>';
 
-    html += '<div class="flex flex-direction-row upNextDialog-buttons" style="margin-top:1em;">';
+    html += '<div class="flex flex-direction-row upNextDialog-buttons">';
 
     html += '<button type="button" is="khylo-button" class="raised raised-mini btnStartNow upNextDialog-button">';
     html += globalize.translate('HeaderStartNow');

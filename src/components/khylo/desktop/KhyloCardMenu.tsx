@@ -37,9 +37,9 @@ export function closeCardMenu(): void {
 }
 
 function menuLabels(isBook: boolean, isAudioBook: boolean) {
-    if (isBook) return { resume: 'Resume reading', play: 'Read', remove: 'Remove from Continue reading' };
-    if (isAudioBook) return { resume: 'Resume listening', play: 'Listen', remove: 'Remove from Continue listening' };
-    return { resume: 'Resume', play: 'Play', remove: 'Remove from Continue watching' };
+    if (isBook) return { resume: 'Resume reading', play: 'Read', remove: 'Remove from Continue reading', done: 'as read', undone: 'as not read' };
+    if (isAudioBook) return { resume: 'Resume listening', play: 'Listen', remove: 'Remove from Continue listening', done: 'as finished', undone: 'as not finished' };
+    return { resume: 'Resume', play: 'Play', remove: 'Remove from Continue watching', done: 'watched', undone: 'unwatched' };
 }
 
 const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
@@ -50,7 +50,7 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
     const ref = useRef<HTMLDivElement>(null);
     const [ pos, setPos ] = useState({ left: x, top: y });
 
-    // Kept inside the window, like a normal Windows menu
+    // Kept inside the window, like any menu
     useLayoutEffect(() => {
         const el = ref.current;
         if (!el) return;
@@ -65,6 +65,7 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
     const isEpisode = item.Type === BaseItemKind.Episode;
     const isBook = isEbookMediaItem(item);
     const isAudioBook = isAudiobookMediaItem(item);
+    const isMusic = item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.Audio || item.Type === BaseItemKind.MusicArtist;
     const isFavorite = Boolean(item.UserData?.IsFavorite);
     const isPlayed = Boolean(item.UserData?.Played);
     const labels = menuLabels(isBook, isAudioBook);
@@ -78,7 +79,7 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
             {progress > 0 ? (
                 <>
                     <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => playMediaItem(item, { startPositionTicks: item.UserData?.PlaybackPositionTicks || undefined }))}>
-                        {labels.resume}<kbd>Enter</kbd>
+                        {labels.resume}
                     </button>
                     <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => playMediaItem(item, { startPositionTicks: 0 }))}>
                         Play from the start
@@ -86,7 +87,7 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
                 </>
             ) : (
                 <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => playMediaItem(item, {}))}>
-                    {labels.play}<kbd>Enter</kbd>
+                    {labels.play}
                 </button>
             )}
             {isEpisode && item.SeriesId && (
@@ -98,9 +99,11 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
                 Details
             </button>
             <div className='khylo-card-menu__divider' />
-            <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => item.Id && played.mutate({ itemId: item.Id, isPlayed }))}>
-                {isPlayed ? 'Mark unwatched' : 'Mark watched'}
-            </button>
+            {!isMusic && (
+                <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => item.Id && played.mutate({ itemId: item.Id, isPlayed }))}>
+                    {isPlayed ? `Mark ${labels.undone}` : `Mark ${labels.done}`}
+                </button>
+            )}
             <button type='button' role='menuitem' className='khylo-card-menu__item' onClick={run(() => item.Id && favorite.mutate({ itemId: item.Id, isFavorite }))}>
                 {isFavorite ? 'Remove from your watchlist' : 'Add to your watchlist'}
             </button>

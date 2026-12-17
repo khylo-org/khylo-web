@@ -1,0 +1,255 @@
+@use '../ui/tokens' as *;
+
+// The floating bar: across the content area, never under the rail
+.kpb {
+    position: fixed;
+    z-index: 1100;
+    left: calc(var(--khylo-rail-w, 76px) + 12px);
+    right: 12px;
+    bottom: 12px;
+    min-width: 420px;
+    height: 80px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: rgba(19, 20, 23, 0.975);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    color: $text;
+    container-type: inline-size;
+    container-name: kpb;
+    overflow: hidden;
+    transition: left 220ms ease, opacity 200ms ease, transform 420ms $arrive, visibility 0s linear 0s;
+    animation: kpb-in 420ms $arrive;
+
+    &--away {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(14px);
+        transition: left 220ms ease, opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 42%, 600px) minmax(0, 1fr);
+        column-gap: 30px;
+        align-items: center;
+        height: 100%;
+        padding: 0 14px;
+    }
+
+    // Left: the song ----------------------------------------------------------------------------------------------------
+    &__left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    &__song {
+        @include reset-button;
+        @include focus-ring(2px);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        flex: 1;
+        border-radius: 6px;
+        text-align: left;
+    }
+
+    &__cover.mk-cover {
+        flex: none;
+        width: 56px;
+        border-radius: 6px;
+    }
+
+    &__text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__title {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 18px;
+        color: $text-name;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__artist {
+        font-size: 12px;
+        line-height: 16px;
+        color: $dim;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__song:hover &__title {
+        text-decoration: underline;
+    }
+
+    // Centre: the transport and seek line ----------------------------------------------------------------------------------
+    &__centre {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    &__transport {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__seek {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+
+        .mk-slider {
+            flex: 1;
+        }
+    }
+
+    &__time {
+        flex: none;
+        width: 38px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+
+        &--now {
+            text-align: right;
+        }
+    }
+
+    // Right: lyrics, queue, volume ------------------------------------------------------------------------------------
+    &__right {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    &__volume.mk-slider {
+        flex: none;
+        width: 96px;
+        min-width: 0;
+        margin-right: 6px;
+    }
+
+    &__compact,
+    &__line {
+        display: none;
+    }
+
+    @container kpb (max-width: 980px) {
+        &__mute,
+        &__volume.mk-slider {
+            display: none;
+        }
+    }
+
+    @container kpb (max-width: 620px) {
+        &__shuffle,
+        &__repeat,
+        &__heart,
+        &__right {
+            display: none;
+        }
+
+        &__grid {
+            grid-template-columns: minmax(0, 1fr) minmax(220px, 1.4fr);
+            column-gap: 16px;
+        }
+    }
+}
+
+@keyframes kpb-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+// Phones: the compact two-line bar
+@media (max-width: 600px) {
+    .kpb {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        min-width: 0;
+        height: 64px;
+        border-radius: 10px;
+
+        &__grid {
+            grid-template-columns: minmax(0, 1fr) auto;
+            column-gap: 8px;
+            padding: 0 6px 0 8px;
+        }
+
+        &__cover.mk-cover {
+            width: 46px;
+            border-radius: 4px;
+        }
+
+        &__song {
+            gap: 12px;
+        }
+
+        &__heart,
+        &__centre,
+        &__right {
+            display: none;
+        }
+
+        &__compact {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        &__line {
+            display: block;
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            bottom: 0;
+            height: 2px;
+            border-radius: 1px;
+            background: $orange;
+            transform-origin: left center;
+        }
+    }
+}
+
+// The old bar steps aside while this one carries the music
+html.khylo-music-bar-on .nowPlayingBar {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kpb {
+        animation: none;
+        transition: left 220ms ease, opacity 200ms ease;
+
+        &--away {
+            transform: none;
+        }
+    }
+}

@@ -167,7 +167,7 @@ const ChannelMappingDialog: FC<ChannelMappingDialogProps> = ({ open, providerId,
                 })}
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose} variant='contained' sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.accent, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}>
+                <Button onClick={onClose} variant='contained' sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}>
                     Done
                 </Button>
             </DialogActions>

@@ -277,10 +277,10 @@ export const Component: FC = () => {
                             onClick={handleScan}
                             sx={{
                                 textTransform: 'none',
-                                bgcolor: KHYLO_COLORS.accent,
+                                bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                 fontWeight: 600,
                                 fontSize: '0.82rem',
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Scan Libraries
@@ -417,7 +417,7 @@ export const Component: FC = () => {
                                 size='small'
                                 variant='contained'
                                 onClick={() => setConnectOpen(true)}
-                                sx={{ bgcolor: KHYLO_COLORS.accent, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                                sx={{ bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                             >
                                 Connect with a login
                             </Button>
@@ -481,12 +481,12 @@ export const Component: FC = () => {
                                     variant='text'
                                     onClick={() => navigate('/dashboard/playback/streaming')}
                                     sx={{
-                                        color: KHYLO_COLORS.accent,
+                                        color: KHYLO_COLORS.textPrimary,
                                         fontWeight: 600,
                                         textTransform: 'none',
                                         fontSize: '0.78rem',
                                         p: '2px 8px',
-                                        '&:hover': { bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                     }}
                                 >
                                     Streaming Settings →
@@ -554,12 +554,12 @@ export const Component: FC = () => {
                                     variant='text'
                                     onClick={() => navigate('/dashboard/playback/transcoding')}
                                     sx={{
-                                        color: KHYLO_COLORS.accent,
+                                        color: KHYLO_COLORS.textPrimary,
                                         fontWeight: 600,
                                         textTransform: 'none',
                                         fontSize: '0.78rem',
                                         p: '2px 8px',
-                                        '&:hover': { bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                     }}
                                 >
                                     Transcoding Settings →
@@ -627,12 +627,12 @@ export const Component: FC = () => {
                                     variant='text'
                                     onClick={() => navigate('/dashboard/tasks')}
                                     sx={{
-                                        color: KHYLO_COLORS.accent,
+                                        color: KHYLO_COLORS.textPrimary,
                                         fontWeight: 600,
                                         textTransform: 'none',
                                         fontSize: '0.78rem',
                                         p: '2px 8px',
-                                        '&:hover': { bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                     }}
                                 >
                                     Manage All Tasks →
@@ -699,9 +699,9 @@ export const Component: FC = () => {
                                                         borderColor: KHYLO_COLORS.borderDefault,
                                                         color: KHYLO_COLORS.textPrimary,
                                                         '&:hover': {
-                                                            borderColor: KHYLO_COLORS.accent,
-                                                            bgcolor: 'rgba(217, 119, 50, 0.08)',
-                                                            color: KHYLO_COLORS.accent
+                                                            borderColor: KHYLO_COLORS.borderStrong,
+                                                            bgcolor: 'rgba(255, 255, 255, 0.06)',
+                                                            color: KHYLO_COLORS.textPrimary
                                                         }
                                                     }}
                                                 >
@@ -733,12 +733,12 @@ export const Component: FC = () => {
                                     variant='text'
                                     onClick={() => navigate('/dashboard/libraries')}
                                     sx={{
-                                        color: KHYLO_COLORS.accent,
+                                        color: KHYLO_COLORS.textPrimary,
                                         fontWeight: 600,
                                         textTransform: 'none',
                                         fontSize: '0.78rem',
                                         p: '2px 8px',
-                                        '&:hover': { bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                     }}
                                 >
                                     Manage Libraries →
@@ -849,12 +849,12 @@ export const Component: FC = () => {
                                     variant='text'
                                     onClick={() => navigate('/dashboard/activity')}
                                     sx={{
-                                        color: KHYLO_COLORS.accent,
+                                        color: KHYLO_COLORS.textPrimary,
                                         fontWeight: 600,
                                         textTransform: 'none',
                                         fontSize: '0.78rem',
                                         p: '2px 8px',
-                                        '&:hover': { bgcolor: 'rgba(217, 119, 50, 0.08)' }
+                                        '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' }
                                     }}
                                 >
                                     Full Log →

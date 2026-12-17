@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, type FC } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import classNames from 'classnames';
-import Hls from 'hls.js';
+// The same copy the players use, so the library is only downloaded once
+import Hls from 'hls.js/dist/hls.js';
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -15,6 +16,9 @@ import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 
 import { useApi } from 'hooks/useApi';
+import { hlsWorkerPath } from 'utils/hlsWorker';
+import { KhyloButton } from '../ui/KhyloButton';
+import { stopMusic } from '../music/musicPlayer';
 import { getChannelLogoUrl, getChannels } from './liveTvApi';
 import { closeChannelStream, openChannelStream, type MultiViewStream } from './multiViewStream';
 import './KhyloMultiView.scss';
@@ -55,7 +59,7 @@ const MultiViewTile: FC<TileProps> = ({ channel, hasAudio, isSpotlight, onSelect
             }
 
             if (Hls.isSupported()) {
-                hls = new Hls({ liveSyncDurationCount: 3, manifestLoadingMaxRetry: 6, manifestLoadingRetryDelay: 1000 });
+                hls = new Hls({ workerPath: hlsWorkerPath(Hls.version), liveSyncDurationCount: 3, manifestLoadingMaxRetry: 6, manifestLoadingRetryDelay: 1000 });
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (data.fatal) setStatus('failed');
                 });
@@ -96,10 +100,10 @@ const MultiViewTile: FC<TileProps> = ({ channel, hasAudio, isSpotlight, onSelect
         <div className={classNames('khylo-multiview__tile', { 'khylo-multiview__tile--audio': hasAudio, 'khylo-multiview__tile--spotlight': isSpotlight })}>
             <video ref={videoRef} className='khylo-multiview__video' muted playsInline onClick={onSelectAudio} />
 
-            {status === 'loading' && <div className='khylo-multiview__state'><span className='khylo-multiview__spinner' />Tuning in…</div>}
+            {status === 'loading' && <div className='khylo-multiview__state'><span className='khylo-spinner khylo-spinner--lg' />Tuning in…</div>}
             {status === 'failed' && (
                 <div className='khylo-multiview__state'>
-                    <strong>{'This channel couldn\'t start'}</strong>
+                    <strong>This channel couldn’t start</strong>
                     <span>Your TV service may be out of connections. Close another view and try again.</span>
                 </div>
             )}
@@ -193,6 +197,11 @@ export const KhyloMultiView: FC<KhyloMultiViewProps> = ({ channels, onChannelsCh
     const audioChannelId = channels.some(c => idOf(c) === audioId) ? audioId : idOf(channels[0]);
     const spotlight = channels.length > 1 && channels.some(c => idOf(c) === spotlightId) ? spotlightId : null;
 
+    // Music and video never play together
+    useEffect(() => {
+        stopMusic();
+    }, []);
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && !document.fullscreenElement) {
@@ -253,9 +262,7 @@ export const KhyloMultiView: FC<KhyloMultiViewProps> = ({ channels, onChannelsCh
                 </div>
                 <div className='khylo-multiview__top-actions'>
                     {canAdd && channels.length > 0 && (
-                        <button type='button' className='khylo-multiview__btn' onClick={() => startChoosing(null)}>
-                            <AddIcon /> Add channel
-                        </button>
+                        <KhyloButton variant='primary' icon={<AddIcon />} onClick={() => startChoosing(null)}>Add channel</KhyloButton>
                     )}
                     <button type='button' className='khylo-multiview__icon-btn' onClick={toggleFullscreen} aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
                         {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}

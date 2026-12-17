@@ -1,4 +1,3 @@
-import escapeHtml from 'escape-html';
 import loading from 'components/loading/loading';
 import { appRouter } from 'components/router/appRouter';
 import layoutManager from 'components/layoutManager';
@@ -6,104 +5,24 @@ import libraryMenu from 'scripts/libraryMenu';
 import appSettings from 'scripts/settings/appSettings';
 import focusManager from 'components/focusManager';
 import globalize from 'lib/globalize';
-import actionSheet from 'components/actionSheet/actionSheet';
 import confirm from 'components/confirm/confirm';
-import dom from 'utils/dom';
-import browser from 'scripts/browser';
-import 'material-design-icons-iconfont';
-import 'styles/flexstyles.scss';
-import 'elements/khylo-scroller/khylo-scroller';
-import 'elements/khylo-itemscontainer/khylo-itemscontainer';
-import 'components/cardbuilder/card.scss';
-import 'elements/khylo-button/khylo-button';
 import Dashboard from 'utils/dashboard';
-import alert from 'components/alert';
-import { getDefaultBackgroundClass } from 'components/cardbuilder/utils/builder';
 import { ConnectionState, ServerConnections } from 'lib/khylo-apiclient';
 
-const enableFocusTransform = !browser.slow && !browser.edge;
+import 'components/khylo/ui/KhyloButton.scss';
+import 'components/khylo/signin/auth.scss';
 
-function renderSelectServerItems(view, servers) {
-    const items = servers.map(function (server) {
-        return {
-            name: server.Name,
-            icon: 'storage',
-            cardType: '',
-            id: server.Id,
-            server: server
-        };
-    });
-    let html = items.map(function (item) {
-        // TODO move card creation code to Card component
-        const cardImageContainer = '<span class="cardImageIcon material-icons ' + item.icon + '" aria-hidden="true"></span>';
-        let cssClass = 'card overflowSquareCard loginSquareCard scalableCard overflowSquareCard-scalable';
+const addressOf = server => server.ManualAddress || server.LocalAddress || server.RemoteAddress || '';
 
-        if (layoutManager.tv) {
-            cssClass += ' show-focus';
+export default function (view) {
+    const list = view.querySelector('.servers');
 
-            if (enableFocusTransform) {
-                cssClass += ' show-animation';
-            }
-        }
-
-        const cardBoxCssClass = 'cardBox';
-
-        const innerOpening = '<div class="' + cardBoxCssClass + '">';
-        let cardContainer = '';
-        cardContainer += '<button raised class="' + cssClass + '" style="display:inline-block;" data-id="' + item.id + '" data-url="' + (item.url || '') + '" data-cardtype="' + item.cardType + '">';
-        cardContainer += innerOpening;
-        cardContainer += '<div class="cardScalable">';
-        cardContainer += '<div class="cardPadder cardPadder-square">';
-        cardContainer += '</div>';
-        cardContainer += '<div class="cardContent">';
-        cardContainer += `<div class="cardImageContainer coveredImage ${getDefaultBackgroundClass()}">`;
-        cardContainer += cardImageContainer;
-        cardContainer += '</div>';
-        cardContainer += '</div>';
-        cardContainer += '</div>';
-        cardContainer += '<div class="cardFooter">';
-        cardContainer += '<div class="cardText cardTextCentered">' + escapeHtml(item.name) + '</div>';
-        cardContainer += '</div></div></button>';
-        return cardContainer;
-    }).join('');
-    const itemsContainer = view.querySelector('.servers');
-
-    if (!items.length) {
-        html = '<p>' + globalize.translate('MessageNoServersAvailable') + '</p>';
+    function showError(text) {
+        view.querySelector('.khylo-auth__error').textContent = text;
     }
 
-    itemsContainer.innerHTML = html;
-    loading.hide();
-}
-
-function updatePageStyle(view, params) {
-    if (params.showuser == '1') {
-        view.classList.add('libraryPage');
-        view.classList.remove('standalonePage');
-        view.classList.add('noSecondaryNavPage');
-    } else {
-        view.classList.add('standalonePage');
-        view.classList.remove('libraryPage');
-        view.classList.remove('noSecondaryNavPage');
-    }
-}
-
-function alertText(text) {
-    alertTextWithOptions({
-        text: text
-    });
-}
-
-function alertTextWithOptions(options) {
-    alert(options);
-}
-
-function showServerConnectionFailure() {
-    alertText(globalize.translate('MessageUnableToConnectToServer'));
-}
-
-export default function (view, params) {
     function connectToServer(server) {
+        showError('');
         loading.show();
         ServerConnections.connectToServer(server, {
             enableAutoLogin: appSettings.enableAutoLogin()
@@ -123,15 +42,16 @@ export default function (view, params) {
                     break;
 
                 case ConnectionState.ServerUpdateNeeded:
-                    alertTextWithOptions({
-                        text: globalize.translate('core#ServerUpdateNeeded', 'Khylo'),
-                        html: globalize.translate('core#ServerUpdateNeeded', 'Khylo')
-                    });
+                    showError(globalize.translate('ServerUpdateNeeded', 'Khylo'));
                     break;
 
                 default:
-                    showServerConnectionFailure();
+                    showError(globalize.translate('MessageUnableToConnectToServer'));
             }
+        }).catch(err => {
+            console.error('[selectServer] failed to connect', err);
+            loading.hide();
+            showError(globalize.translate('MessageUnableToConnectToServer'));
         });
     }
 
@@ -148,41 +68,47 @@ export default function (view, params) {
                 loadServers();
             }).catch(err => {
                 console.error('[selectServer] failed to delete server', err);
+                loading.hide();
             });
         }).catch(() => {
             // confirm dialog closed
         });
     }
 
-    function onServerClick(server) {
-        const menuItems = [];
-        menuItems.push({
-            name: globalize.translate('Connect'),
-            id: 'connect'
-        });
-        menuItems.push({
-            name: globalize.translate('Delete'),
-            id: 'delete'
-        });
-        actionSheet.show({
-            items: menuItems,
-            title: server.Name
-        }).then(function (id) {
-            switch (id) {
-                case 'connect':
-                    connectToServer(server);
-                    break;
+    function renderServer(server) {
+        const row = document.createElement('div');
+        row.className = 'khylo-auth__server';
 
-                case 'delete':
-                    deleteServer(server);
-                    break;
-            }
-        }).catch(() => { /* no-op */ });
+        const connect = document.createElement('button');
+        connect.type = 'button';
+        const name = document.createElement('strong');
+        name.textContent = server.Name;
+        const address = document.createElement('small');
+        address.textContent = addressOf(server);
+        connect.append(name, address);
+        connect.addEventListener('click', () => connectToServer(server));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'khylo-auth__link';
+        remove.textContent = globalize.translate('Delete');
+        remove.setAttribute('aria-label', globalize.translate('DeleteName', server.Name));
+        remove.addEventListener('click', () => deleteServer(server));
+
+        row.append(connect, remove);
+        return row;
     }
 
-    function onServersRetrieved(result) {
-        servers = result;
-        renderSelectServerItems(view, result);
+    function onServersRetrieved(servers) {
+        if (servers.length) {
+            list.replaceChildren(...servers.map(renderServer));
+        } else {
+            const none = document.createElement('p');
+            none.className = 'khylo-auth__none';
+            none.textContent = globalize.translate('MessageNoServersAvailable');
+            list.replaceChildren(none);
+        }
+        loading.hide();
 
         if (layoutManager.tv) {
             focusManager.autoFocus(view);
@@ -194,31 +120,13 @@ export default function (view, params) {
         ServerConnections.getAvailableServers().then(onServersRetrieved);
     }
 
-    let servers;
-    updatePageStyle(view, params);
+    view.querySelector('.btnAddServer').addEventListener('click', () => appRouter.show('/addserver'));
     view.addEventListener('viewshow', function (e) {
-        const isRestored = e.detail.isRestored;
         libraryMenu.setTitle(null);
         libraryMenu.setTransparentMenu(true);
 
-        if (!isRestored) {
+        if (!e.detail.isRestored) {
             loadServers();
-        }
-    });
-    view.querySelector('.servers').addEventListener('click', function (e) {
-        const card = dom.parentWithClass(e.target, 'card');
-
-        if (card) {
-            const url = card.getAttribute('data-url');
-
-            if (url) {
-                appRouter.show(url);
-            } else {
-                const id = card.getAttribute('data-id');
-                onServerClick(servers.filter(function (s) {
-                    return s.Id === id;
-                })[0]);
-            }
         }
     });
 }

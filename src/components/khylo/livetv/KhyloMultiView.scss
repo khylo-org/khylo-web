@@ -1,12 +1,6 @@
-// Multi View: up to four live channels on screen at once
-$text: #f4f1ec;
-$text-secondary: #b4aea7;
-$text-muted: #858079;
-$accent: #d97732;
-$surface: #141210;
-$surface-raised: #1d1a17;
-$border: rgba(255, 255, 255, 0.08);
+@use '../ui/tokens' as *;
 
+// Multi View: up to four live channels on screen at once
 .khylo-multiview {
     position: fixed;
     inset: 0;
@@ -21,19 +15,20 @@ $border: rgba(255, 255, 255, 0.08);
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding: 12px 16px;
+        min-height: 64px;
+        padding: 8px 24px;
+        box-sizing: border-box;
     }
 
     &__title {
         margin: 0;
-        font-size: 1.05rem;
-        font-weight: 700;
-        letter-spacing: 0.01em;
+        font-size: 22px;
+        font-weight: 600;
     }
 
     &__subtitle {
-        font-size: 0.78rem;
-        color: $text-muted;
+        font-size: 12px;
+        color: $faint;
     }
 
     &__top-actions {
@@ -42,37 +37,19 @@ $border: rgba(255, 255, 255, 0.08);
         gap: 8px;
     }
 
-    &__btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 14px;
-        border: 1px solid $border;
-        border-radius: 8px;
-        background: $surface-raised;
-        color: $text;
-        font: inherit;
-        font-size: 0.85rem;
-        font-weight: 600;
-        cursor: pointer;
-
-        svg { font-size: 1.1rem; }
-        &:hover { border-color: rgba(255, 255, 255, 0.2); }
-    }
-
     &__icon-btn {
+        @include reset-button;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
-        border: 1px solid $border;
-        border-radius: 8px;
-        background: $surface-raised;
-        color: $text;
-        cursor: pointer;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
 
-        &:hover { border-color: rgba(255, 255, 255, 0.2); }
+        &:hover { background: rgba(255, 255, 255, 0.15); }
+
+        @include focus-ring;
     }
 
     // 1: full screen. 2: side by side at 16:9, centered. 3: one across the top, two below.
@@ -81,8 +58,8 @@ $border: rgba(255, 255, 255, 0.08);
         flex: 1;
         min-height: 0;
         display: grid;
-        gap: 6px;
-        padding: 0 6px 6px;
+        gap: 8px;
+        padding: 0 12px 12px;
 
         &--1 { grid-template-columns: 1fr; }
 
@@ -113,14 +90,22 @@ $border: rgba(255, 255, 255, 0.08);
         min-width: 0;
         min-height: 0;
         overflow: hidden;
-        border-radius: 6px;
+        border-radius: 8px;
         background: #000;
-        outline: 2px solid transparent;
-        outline-offset: -2px;
-        transition: outline-color 150ms ease;
         container-type: inline-size;
 
-        &--audio { outline-color: $accent; }
+        // Orange: the one you hear. White: the one you point at.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+            pointer-events: none;
+        }
+
+        &--audio::after { box-shadow: inset 0 0 0 3px $orange; }
+        &:hover::after { box-shadow: inset 0 0 0 3px #fff; }
     }
 
     &__grid--2 &__tile { aspect-ratio: 16 / 9; }
@@ -153,21 +138,11 @@ $border: rgba(255, 255, 255, 0.08);
         gap: 6px;
         padding: 16px;
         text-align: center;
-        font-size: 0.85rem;
-        color: $text-secondary;
+        font-size: 13px;
+        color: $dim;
         pointer-events: none;
 
         strong { color: $text; }
-    }
-
-    &__spinner {
-        width: 28px;
-        height: 28px;
-        margin-bottom: 6px;
-        border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, 0.12);
-        border-top-color: $accent;
-        animation: khylo-multiview-spin 0.9s linear infinite;
     }
 
     &__bar {
@@ -179,18 +154,20 @@ $border: rgba(255, 255, 255, 0.08);
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 24px 8px 8px;
-        background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+        padding: 24px 10px 8px;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+    }
+
+    // The name always shows; the buttons come when you point at the view
+    &__tile-actions {
         opacity: 0;
-        transition: opacity 150ms ease;
+        transition: opacity $fast ease;
 
         @media (hover: none) { opacity: 1; }
     }
 
-    &__tile--audio &__bar { opacity: 1; }
-
-    &__tile:hover &__bar,
-    &__tile:focus-within &__bar { opacity: 1; }
+    &__tile:hover &__tile-actions,
+    &__tile:focus-within &__tile-actions { opacity: 1; }
 
     &__label {
         display: flex;
@@ -200,16 +177,17 @@ $border: rgba(255, 255, 255, 0.08);
         padding: 4px 8px;
         border: none;
         border-radius: 6px;
-        background: rgba(0, 0, 0, 0.45);
-        color: $text;
+        background: none;
+        color: #fff;
         font: inherit;
-        font-size: 0.82rem;
+        font-size: 13px;
         font-weight: 600;
         cursor: pointer;
 
         svg {
             flex-shrink: 0;
-            font-size: 1.05rem;
+            font-size: 18px;
+            color: $faint;
         }
 
         img {
@@ -233,16 +211,16 @@ $border: rgba(255, 255, 255, 0.08);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 30px;
-            height: 30px;
+            width: 34px;
+            height: 34px;
             border: none;
             border-radius: 6px;
-            background: rgba(0, 0, 0, 0.45);
+            background: rgba(40, 41, 45, 0.8);
             color: $text;
             cursor: pointer;
 
             svg { font-size: 1.05rem; }
-            &:hover { background: rgba(0, 0, 0, 0.7); }
+            &:hover { background: rgba(80, 81, 86, 0.9); }
         }
     }
 
@@ -256,17 +234,15 @@ $border: rgba(255, 255, 255, 0.08);
         max-height: calc(100% - 96px);
         display: flex;
         flex-direction: column;
-        border: 1px solid $border;
-        border-radius: 12px;
-        background: $surface;
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+        @include flyout;
+        border-radius: $radius-sheet;
     }
 
     &__chooser-head {
         display: flex;
         gap: 8px;
         padding: 12px;
-        border-bottom: 1px solid $border;
+        border-bottom: 1px solid $line;
     }
 
     &__search {
@@ -275,10 +251,9 @@ $border: rgba(255, 255, 255, 0.08);
         align-items: center;
         gap: 8px;
         padding: 0 12px;
-        border: 1px solid $border;
-        border-radius: 8px;
-        background: $surface-raised;
-        color: $text-muted;
+        border-radius: $radius;
+        background: rgba(255, 255, 255, 0.08);
+        color: $faint;
 
         input {
             flex: 1;
@@ -308,19 +283,19 @@ $border: rgba(255, 255, 255, 0.08);
         background: transparent;
         color: $text;
         font: inherit;
-        font-size: 0.88rem;
+        font-size: 14px;
         text-align: left;
         cursor: pointer;
 
         &:hover,
-        &:focus-visible { background: $surface-raised; }
+        &:focus-visible { background: $pressed; }
     }
 
     &__chooser-number {
         width: 40px;
         flex-shrink: 0;
-        font-size: 0.75rem;
-        color: $text-muted;
+        font-size: 13px;
+        color: $faint;
         font-variant-numeric: tabular-nums;
     }
 
@@ -340,15 +315,14 @@ $border: rgba(255, 255, 255, 0.08);
     }
 
     &__chooser-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     &__hint {
         margin: 12px;
-        font-size: 0.85rem;
-        color: $text-muted;
+        font-size: 13px;
+        color: $faint;
     }
 
     // Labeled, so it's obvious a playing view can be switched
@@ -357,7 +331,7 @@ $border: rgba(255, 255, 255, 0.08);
         gap: 6px;
         padding: 0 10px;
         font: inherit;
-        font-size: 0.78rem;
+        font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
     }
@@ -367,17 +341,9 @@ $border: rgba(255, 255, 255, 0.08);
         .khylo-multiview__change span { display: none; }
     }
 
-    &__tile--audio &__label svg { color: $accent; }
+    &__tile--audio &__label svg { color: $orange; }
 
     @media (max-width: 600px) {
         &__grid--2 { grid-template-columns: 1fr; }
     }
-}
-
-@keyframes khylo-multiview-spin {
-    to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .khylo-multiview__spinner { animation-duration: 2.5s; }
 }

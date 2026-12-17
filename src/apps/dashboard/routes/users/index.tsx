@@ -215,11 +215,11 @@ export const Component: FC = () => {
                         onClick={() => navigate('/dashboard/users/add')}
                         sx={{
                             textTransform: 'none',
-                            bgcolor: KHYLO_COLORS.accent,
-                            color: '#FFFFFF',
+                            bgcolor: KHYLO_COLORS.action,
+                            color: KHYLO_COLORS.actionText,
                             fontWeight: 600,
                             fontSize: '0.82rem',
-                            '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                            '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                         }}
                     >
                         New User Account
@@ -242,7 +242,7 @@ export const Component: FC = () => {
                             variant='contained'
                             startIcon={<PersonAddIcon />}
                             onClick={() => navigate('/dashboard/users/add')}
-                            sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.accent, '&:hover': { bgcolor: KHYLO_COLORS.accentHover } }}
+                            sx={{ textTransform: 'none', bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText, '&:hover': { bgcolor: KHYLO_COLORS.actionHover } }}
                         >
                             Create First Account
                         </Button>

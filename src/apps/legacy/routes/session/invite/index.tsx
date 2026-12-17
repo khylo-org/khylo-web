@@ -1,16 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-
-import Page from 'components/Page';
+import { KhyloAuthPage, KhyloField } from 'components/khylo/signin/KhyloAuthPage';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import Dashboard from 'utils/dashboard';
-import khyloIcon from 'assets/img/khylo-icon.png';
 
 interface InviteDetails {
     Code: string;
@@ -94,105 +87,34 @@ export const InvitePage = () => {
 
     const serverName = details?.ServerName || 'Khylo';
 
+    if (status === 'loading') {
+        return (
+            <KhyloAuthPage id='khyloInvitePage' title='You’re invited'>
+                <p className='khylo-auth__waiting'><span className='khylo-spinner' aria-hidden='true' />Opening your invitation…</p>
+            </KhyloAuthPage>
+        );
+    }
+
+    if (status === 'invalid') {
+        return (
+            <KhyloAuthPage id='khyloInvitePage' title='This invitation can’t be used' lead='It may have expired or already been used. Ask whoever sent it for a new one.'>
+                <KhyloButton size='lg' fullWidth onClick={() => { void Dashboard.navigate('login'); }}>Go to sign in</KhyloButton>
+            </KhyloAuthPage>
+        );
+    }
+
     return (
-        <Page id='khyloInvitePage' className='standalonePage mainAnimatedPage'>
-            <Box
-                sx={{
-                    position: 'relative',
-                    zIndex: 1,
-                    minHeight: '100vh',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    px: 2,
-                    background: 'radial-gradient(ellipse at 50% 20%, rgba(217, 119, 50, 0.06) 0%, rgba(9, 10, 11, 0.98) 75%)'
-                }}
-            >
-                <Box
-                    sx={{
-                        width: '100%',
-                        maxWidth: 440,
-                        bgcolor: 'rgba(24, 24, 26, 0.72)',
-                        borderRadius: '20px',
-                        boxShadow: '0 32px 80px rgba(0, 0, 0, 0.7), 0 0 1px rgba(255, 255, 255, 0.1)',
-                        p: { xs: '2rem 1.5rem', sm: '2.75rem 2.25rem 2rem' }
-                    }}
-                >
-                    <Box
-                        sx={{
-                            width: 64,
-                            height: 64,
-                            mx: 'auto',
-                            mb: 3,
-                            borderRadius: '16px',
-                            bgcolor: 'rgba(217, 119, 50, 0.12)',
-                            backgroundImage: `url(${khyloIcon})`,
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'center',
-                            backgroundSize: '40px 40px'
-                        }}
-                    />
-                    {status === 'loading' && (
-                        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                            <CircularProgress size={28} />
-                        </Box>
-                    )}
-
-                    {status === 'invalid' && (
-                        <Stack spacing={2} sx={{ textAlign: 'center' }}>
-                            <Typography variant='h5' fontWeight={600}>This invitation can&apos;t be used</Typography>
-                            <Typography color='text.secondary'>
-                                It may have expired or already been used. Ask whoever sent it for a new one.
-                            </Typography>
-                            <Button variant='outlined' onClick={() => Dashboard.navigate('login')}>
-                                Go to sign in
-                            </Button>
-                        </Stack>
-                    )}
-
-                    {status === 'ready' && (
-                        <form onSubmit={onSubmit}>
-                            <Stack spacing={2.5}>
-                                <Box sx={{ textAlign: 'center' }}>
-                                    <Typography variant='overline' color='text.secondary'>You&apos;re invited</Typography>
-                                    <Typography variant='h5' fontWeight={600}>Join {serverName}</Typography>
-                                    <Typography color='text.secondary' sx={{ mt: 1 }}>
-                                        Pick a name and password. You&apos;ll use them to sign in on every device.
-                                    </Typography>
-                                </Box>
-                                <TextField
-                                    label='Name'
-                                    value={username}
-                                    onChange={e => setUsername(e.target.value)}
-                                    autoComplete='username'
-                                    fullWidth
-                                />
-                                <TextField
-                                    label='Password'
-                                    type='password'
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    autoComplete='new-password'
-                                    fullWidth
-                                />
-                                <TextField
-                                    label='Confirm password'
-                                    type='password'
-                                    value={confirm}
-                                    onChange={e => setConfirm(e.target.value)}
-                                    autoComplete='new-password'
-                                    fullWidth
-                                />
-                                {error && <Typography color='error' variant='body2'>{error}</Typography>}
-                                <Button type='submit' variant='contained' size='large' disabled={busy}>
-                                    {busy ? 'Creating your account…' : 'Create account'}
-                                </Button>
-                            </Stack>
-                        </form>
-                    )}
-                </Box>
-            </Box>
-        </Page>
+        <KhyloAuthPage id='khyloInvitePage' title={`Join ${serverName}`} lead='You’re invited. Pick a name and password: you’ll use them to sign in on every device.'>
+            <form onSubmit={onSubmit}>
+                <KhyloField label='Name' value={username} onChange={e => setUsername(e.target.value)} autoComplete='username' autoCapitalize='off' />
+                <KhyloField label='Password' type='password' help='At least 8 characters.' value={password} onChange={e => setPassword(e.target.value)} autoComplete='new-password' />
+                <KhyloField label='Password again' type='password' value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete='new-password' />
+                <p className='khylo-auth__error' role='alert'>{error}</p>
+                <KhyloButton type='submit' variant='primary' size='lg' className='khylo-auth__submit' fullWidth disabled={busy}>
+                    {busy ? 'Creating your account…' : 'Create account'}
+                </KhyloButton>
+            </form>
+        </KhyloAuthPage>
     );
 };
 

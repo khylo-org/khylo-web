@@ -1,17 +1,12 @@
 // Audiobook Now Playing page
-$abp-text: #f4f1ec;
-$abp-text-secondary: #b4aea7;
-$abp-text-muted: #858079;
-$abp-accent: #d97732;
-$abp-surface: #121314;
-$abp-border: rgba(255, 255, 255, 0.07);
+@use '../ui/tokens' as *;
 
 .khylo-abp {
     position: relative;
     max-width: 1120px;
     margin: 0 auto;
     padding: 56px 48px 96px;
-    color: $abp-text;
+    color: $text;
 
     &__back {
         position: absolute;
@@ -20,9 +15,9 @@ $abp-border: rgba(255, 255, 255, 0.07);
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        border: 1px solid $abp-border;
+        border: 0;
         background: transparent;
-        color: $abp-text-secondary;
+        color: $dim;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -30,7 +25,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         transition: color 150ms ease, background-color 150ms ease;
 
         &:hover {
-            color: $abp-text;
+            color: $text;
             background: rgba(255, 255, 255, 0.06);
         }
     }
@@ -49,7 +44,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         width: 100%;
         border-radius: 10px;
         overflow: hidden;
-        background: $abp-surface;
+        background: $surface;
         box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
 
         img {
@@ -66,7 +61,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: $abp-text-muted;
+        color: $dim;
 
         svg {
             font-size: 4rem;
@@ -87,36 +82,35 @@ $abp-border: rgba(255, 255, 255, 0.07);
     }
 
     &__kicker {
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: $abp-text-muted;
+        font-size: 14px;
+        color: $dim;
     }
 
     &__title {
         margin: 0;
-        font-size: 2.25rem;
-        font-weight: 700;
+        font-size: 34px;
+        font-weight: 600;
         line-height: 1.15;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
+        color: $text-name;
     }
 
     &__author {
         margin: 0;
         font-size: 1.05rem;
-        color: $abp-text-secondary;
+        color: $dim;
     }
 
     &__narrator {
         margin: 0;
         font-size: 0.88rem;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     // Position within the current part
     &__slider.MuiSlider-root {
-        color: $abp-accent;
+        color: $orange;
         height: 4px;
         padding: 12px 0;
 
@@ -132,7 +126,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         .MuiSlider-thumb {
             width: 14px;
             height: 14px;
-            background-color: $abp-text;
+            background-color: $text;
             transition: width 120ms ease, height 120ms ease;
 
             &::before {
@@ -142,7 +136,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
             &:hover,
             &.Mui-focusVisible,
             &.Mui-active {
-                box-shadow: 0 0 0 6px rgba(244, 241, 236, 0.12);
+                box-shadow: 0 0 0 6px rgba(232, 233, 235, 0.12);
             }
         }
     }
@@ -152,7 +146,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         justify-content: space-between;
         font-size: 0.82rem;
         font-variant-numeric: tabular-nums;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     // Speed | transport | spacer, so the transport stays centered
@@ -174,7 +168,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         border: none;
         border-radius: 50%;
         background: transparent;
-        color: $abp-text-secondary;
+        color: $dim;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -191,12 +185,12 @@ $abp-border: rgba(255, 255, 255, 0.07);
         }
 
         &:focus-visible {
-            outline: 2px solid $abp-accent;
+            outline: 2px solid $orange;
             outline-offset: 2px;
         }
 
         &:hover:not(:disabled) {
-            color: $abp-text;
+            color: $text;
             background: rgba(255, 255, 255, 0.06);
         }
     }
@@ -206,24 +200,24 @@ $abp-border: rgba(255, 255, 255, 0.07);
         height: 64px;
         border: none;
         border-radius: 50%;
-        background: $abp-text;
-        color: #0a0b0c;
+        background: $action;
+        color: $ink;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 120ms ease;
+        transition: background-color $fast ease;
 
         svg {
             font-size: 2.2rem;
         }
 
         &:hover {
-            transform: scale(1.04);
+            background: $action-hover;
         }
 
         &:active {
-            transform: scale(0.97);
+            background: $action-down;
         }
     }
 
@@ -235,10 +229,10 @@ $abp-border: rgba(255, 255, 255, 0.07);
     &__speed-btn {
         min-width: 56px;
         padding: 6px 12px;
-        border-radius: 8px;
-        border: 1px solid $abp-border;
-        background: transparent;
-        color: $abp-text-secondary;
+        border-radius: 18px;
+        border: 0;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
         font-family: inherit;
         font-size: 0.88rem;
         font-weight: 600;
@@ -246,8 +240,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         cursor: pointer;
 
         &:hover {
-            color: $abp-text;
-            border-color: rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.14);
         }
     }
 
@@ -260,9 +253,9 @@ $abp-border: rgba(255, 255, 255, 0.07);
         flex-direction: column;
         min-width: 88px;
         padding: 6px;
-        border-radius: 10px;
-        border: 1px solid $abp-border;
-        background: #18191a;
+        border-radius: $radius-menu;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: $flyout;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
 
@@ -271,7 +264,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         border: none;
         border-radius: 6px;
         background: transparent;
-        color: $abp-text-secondary;
+        color: $dim;
         font-family: inherit;
         font-size: 0.88rem;
         text-align: left;
@@ -279,11 +272,11 @@ $abp-border: rgba(255, 255, 255, 0.07);
 
         &:hover {
             background: rgba(255, 255, 255, 0.06);
-            color: $abp-text;
+            color: $text;
         }
 
         &--active {
-            color: $abp-accent;
+            color: $orange;
             font-weight: 600;
         }
     }
@@ -305,13 +298,13 @@ $abp-border: rgba(255, 255, 255, 0.07);
 
     &__book-fill {
         height: 100%;
-        background: $abp-text-muted;
+        background: $dim;
     }
 
     &__book-label {
         flex-shrink: 0;
         font-size: 0.8rem;
-        color: $abp-text-muted;
+        color: $dim;
         font-variant-numeric: tabular-nums;
     }
 
@@ -325,18 +318,18 @@ $abp-border: rgba(255, 255, 255, 0.07);
         align-items: baseline;
         justify-content: space-between;
         padding-bottom: 14px;
-        border-bottom: 1px solid $abp-border;
+        border-bottom: 1px solid $line;
     }
 
     &__parts-title {
         margin: 0;
-        font-size: 1.2rem;
-        font-weight: 700;
+        font-size: 20px;
+        font-weight: 600;
     }
 
     &__parts-count {
         font-size: 0.85rem;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     &__part-list {
@@ -350,13 +343,11 @@ $abp-border: rgba(255, 255, 255, 0.07);
         align-items: center;
         font-size: 0.85rem;
         font-variant-numeric: tabular-nums;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     &__part-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     &__part {
@@ -367,9 +358,9 @@ $abp-border: rgba(255, 255, 255, 0.07);
         gap: 16px;
         padding: 14px 12px;
         border: none;
-        border-bottom: 1px solid $abp-border;
+        border-bottom: 1px solid $line;
         background: transparent;
-        color: $abp-text-secondary;
+        color: $dim;
         font-family: inherit;
         font-size: 0.95rem;
         text-align: left;
@@ -378,20 +369,20 @@ $abp-border: rgba(255, 255, 255, 0.07);
 
         &:hover {
             background: rgba(255, 255, 255, 0.03);
-            color: $abp-text;
+            color: $text;
         }
 
         &--done {
-            color: $abp-text-muted;
+            color: $dim;
         }
 
         &--current {
-            color: $abp-text;
+            color: $text;
             background: rgba(255, 255, 255, 0.04);
 
             .khylo-abp__part-index,
             .khylo-abp__part-name {
-                color: $abp-accent;
+                color: $orange;
             }
 
             .khylo-abp__part-name {
@@ -403,13 +394,13 @@ $abp-border: rgba(255, 255, 255, 0.07);
     &__part-length {
         font-size: 0.85rem;
         font-variant-numeric: tabular-nums;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     &__part-state {
         display: flex;
         justify-content: flex-end;
-        color: $abp-text-muted;
+        color: $dim;
 
         svg {
             font-size: 1.1rem;
@@ -426,7 +417,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         i {
             width: 3px;
             height: 100%;
-            background: $abp-accent;
+            background: $orange;
             animation: khylo-abp-eq 900ms ease-in-out infinite;
 
             &:nth-child(2) {
@@ -452,7 +443,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
 
     &__empty-icon {
         font-size: 3rem !important;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     &__empty-title {
@@ -462,16 +453,16 @@ $abp-border: rgba(255, 255, 255, 0.07);
 
     &__empty-text {
         margin: 0;
-        color: $abp-text-muted;
+        color: $dim;
     }
 
     &__empty-btn {
         margin-top: 12px;
         padding: 10px 20px;
-        border-radius: 8px;
-        border: 1px solid $abp-border;
-        background: transparent;
-        color: $abp-text;
+        border-radius: $radius;
+        border: 0;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
         font-family: inherit;
         cursor: pointer;
 
@@ -486,7 +477,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
     &__part,
     &__back {
         &:focus-visible {
-            outline: 2px solid $abp-accent;
+            outline: 2px solid $orange;
             outline-offset: 2px;
         }
     }
@@ -538,7 +529,7 @@ $abp-border: rgba(255, 255, 255, 0.07);
         }
 
         &__title {
-            font-size: 1.6rem;
+            font-size: 26px;
         }
 
         // Speed moves below the transport so the row fits a phone

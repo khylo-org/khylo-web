@@ -1,27 +1,24 @@
-import loading from 'components/loading/loading';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import Dashboard from 'utils/dashboard';
+import { leaveStep, runStep } from '../../setupStep';
 
 import 'elements/khylo-button/khylo-button';
 import 'elements/khylo-checkbox/khylo-checkbox';
 import 'elements/khylo-select/khylo-select';
 
 function save(page) {
-    loading.show();
     const apiClient = ServerConnections.currentApiClient();
-    apiClient.getJSON(apiClient.getUrl('Startup/Configuration')).then(function (config) {
+    void runStep(page, async () => {
+        const config = await apiClient.getJSON(apiClient.getUrl('Startup/Configuration'));
         config.PreferredMetadataLanguage = page.querySelector('#selectLanguage').value;
         config.MetadataCountryCode = page.querySelector('#selectCountry').value;
-        apiClient.ajax({
+        await apiClient.ajax({
             type: 'POST',
             data: JSON.stringify(config),
             url: apiClient.getUrl('Startup/Configuration'),
             contentType: 'application/json'
-        }).then(function () {
-            loading.hide();
-            navigateToNextPage();
         });
-    });
+    }, navigateToNextPage);
 }
 
 function populateLanguages(select, languages) {
@@ -53,16 +50,15 @@ function reloadData(page, config, cultures, countries) {
     populateCountries(page.querySelector('#selectCountry'), countries);
     page.querySelector('#selectLanguage').value = config.PreferredMetadataLanguage;
     page.querySelector('#selectCountry').value = config.MetadataCountryCode;
-    loading.hide();
 }
 
 function reload(page) {
-    loading.show();
     const apiClient = ServerConnections.currentApiClient();
-    const promise1 = apiClient.getJSON(apiClient.getUrl('Startup/Configuration'));
-    const promise2 = apiClient.getCultures();
-    const promise3 = apiClient.getCountries();
-    Promise.all([promise1, promise2, promise3]).then(function (responses) {
+    void runStep(page, () => Promise.all([
+        apiClient.getJSON(apiClient.getUrl('Startup/Configuration')),
+        apiClient.getCultures(),
+        apiClient.getCountries()
+    ]), function (responses) {
         reloadData(page, responses[0], responses[1], responses[2]);
     });
 }
@@ -72,7 +68,10 @@ function navigateToNextPage() {
 }
 
 function onSubmit(e) {
-    save(this);
+    const page = this.closest('.page');
+    // Without the lists there is nothing chosen to save: get them first
+    if (page.querySelector('#selectLanguage').options.length) save(page);
+    else reload(page);
     e.preventDefault();
     return false;
 }
@@ -84,6 +83,7 @@ export default function (view) {
         reload(this);
     });
     view.addEventListener('viewhide', function () {
+        leaveStep(view);
         document.querySelector('.skinHeader').classList.remove('noHomeButtonHeader');
     });
 }

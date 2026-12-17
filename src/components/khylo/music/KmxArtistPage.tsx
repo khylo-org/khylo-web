@@ -1,11 +1,10 @@
-import React, { useMemo, useState, type FC } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import DOMPurify from 'dompurify';
 
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import SensorsIcon from '@mui/icons-material/Sensors';
 import ShuffleIcon from '@mui/icons-material/Shuffle';
 
@@ -17,16 +16,19 @@ import { SortOrder } from '@khylo/sdk/lib/generated-client/models/sort-order';
 import { getLibraryApi } from '@khylo/sdk/lib/utils/api/library-api';
 
 import { useApi } from 'hooks/useApi';
-import { KhyloButton } from '../ui/KhyloButton';
-import { playMediaItem } from '../media/mediaUtils';
-import { KmxArtistCard, KmxCard, KmxHero, KmxRail, KmxSection } from './KmxParts';
 import { KmxTrackTable } from './KmxTrackTable';
+import { MusicCard, MusicShelf } from './MusicCards';
+import { MusicChip, MusicCover, MusicIconButton, MusicPlayButton } from './MusicKit';
+import { openMusicMenu } from './MusicMenu';
+import { MusicActions, MusicEmpty, MusicHeader, MusicPage, MusicSection } from './MusicPage';
 import { getSimilarArtistsFor } from './khyloRadio';
-import { musicArtUrl, musicBackdropUrl } from './musicArt';
+import { musicArtUrl } from './musicArt';
+import { useStickyMusicTitle } from './musicBarTitle';
+import { albumPath, artistPath, useMusicGo } from './musicNav';
+import { isPlayingFrom, musicControls, playMusic, useMusicStatus } from './musicPlayer';
 import { useArtistRadio } from './useArtistRadio';
-import { useCoverTint } from './useCoverTint';
 import { useFavorites } from './useFavorites';
-import { useMusicNowPlaying } from './useMusicNowPlaying';
+import './MusicPages.scss';
 
 const FIELDS = [ ItemFields.PrimaryImageAspectRatio, ItemFields.Overview, ItemFields.Genres, ItemFields.ChildCount, ItemFields.DateCreated ];
 
@@ -36,21 +38,48 @@ const bioHtml = (text: string) => DOMPurify.sanitize(text.includes('<') ? text :
     ALLOWED_ATTR: []
 });
 
+/** The About tile: their photo and the biography, four lines with "Read more". */
+const AboutTile: FC<{ name: string; photo: string | null; overview: string }> = ({ name, photo, overview }) => {
+    const textRef = useRef<HTMLDivElement>(null);
+    const [ open, setOpen ] = useState(false);
+    const [ long, setLong ] = useState(false);
+
+    useLayoutEffect(() => {
+        const el = textRef.current;
+        if (el && !open) setLong(el.scrollHeight > el.clientHeight + 2);
+    }, [ overview, open ]);
+
+    return (
+        <div className='mk-about'>
+            <MusicCover src={photo} name={name} artist className='mk-about__photo' />
+            <div className='mk-about__body'>
+                <div ref={textRef} className={open ? 'mk-about__text is-open' : 'mk-about__text'} dangerouslySetInnerHTML={{ __html: bioHtml(overview) }} />
+                {(long || open) && (
+                    <button type='button' className='mk-textlink mk-about__more' onClick={() => setOpen(v => !v)}>{open ? 'Show less' : 'Read more'}</button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 export interface KmxArtistPageProps {
     artistId: string;
-    onBack: () => void;
-    onOpenArtist: (artistId: string) => void;
 }
 
-/** An artist: a banner with their picture, Play / Shuffle / Artist Radio, their most played songs, albums and similar artists. */
-export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId, onBack, onOpenArtist }) => {
+/** An artist: their colours behind a round portrait, Popular, Albums, Appears on, Similar artists and About. */
+export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId }) => {
     const { api, user } = useApi();
     const userId = user?.Id;
-    const navigate = useNavigate();
+    const go = useMusicGo();
     const favorites = useFavorites();
     const radio = useArtistRadio();
-    const now = useMusicNowPlaying();
+    const player = useMusicStatus();
     const [ showAllPopular, setShowAllPopular ] = useState(false);
+
+    useEffect(() => {
+        setShowAllPopular(false);
+        window.scrollTo({ top: 0 });
+    }, [ artistId ]);
 
     const { data: artist } = useQuery({
         queryKey: [ 'KhyloArtistDetails', artistId, userId ],
@@ -62,7 +91,22 @@ export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId, onBack, onOpen
         queryKey: [ 'KhyloArtistAlbums', artistId, userId ],
         queryFn: async () => (await getLibraryApi(api!).getItems({
             userId,
-            artistIds: [ artistId ],
+            albumArtistIds: [ artistId ],
+            includeItemTypes: [ BaseItemKind.MusicAlbum ],
+            recursive: true,
+            fields: FIELDS,
+            sortBy: [ ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName ],
+            sortOrder: [ SortOrder.Descending ]
+        })).data.Items ?? [],
+        enabled: Boolean(api)
+    });
+
+    // Albums by someone else that they sing or play on
+    const { data: appearsOn } = useQuery({
+        queryKey: [ 'KhyloArtistAppearsOn', artistId, userId ],
+        queryFn: async () => (await getLibraryApi(api!).getItems({
+            userId,
+            contributingArtistIds: [ artistId ],
             includeItemTypes: [ BaseItemKind.MusicAlbum ],
             recursive: true,
             fields: FIELDS,
@@ -94,130 +138,130 @@ export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId, onBack, onOpen
         staleTime: 5 * 60 * 1000
     });
 
-    // The banner picture: their own backdrop, else their photo, else the cover of their newest album (softened, never stretched)
-    const firstAlbum = albums?.[0];
-    const backdrop = artist ? musicBackdropUrl(api, artist, 1600) : null;
-    const photo = artist ? musicArtUrl(api, artist, 1000) : null;
-    const albumCover = firstAlbum ? musicArtUrl(api, firstAlbum, 1000) : null;
-    const heroImage = backdrop ?? photo ?? albumCover;
-    const soften = !backdrop && !photo;
-    const tint = useCoverTint(photo ?? albumCover);
+    const ownAlbumIds = useMemo(() => new Set((albums ?? []).map(a => a.Id)), [ albums ]);
+    const guestAlbums = useMemo(() => (appearsOn ?? []).filter(a => !ownAlbumIds.has(a.Id)), [ appearsOn, ownAlbumIds ]);
 
-    const meta = useMemo(() => {
-        const parts: string[] = [];
-        if (albums?.length) parts.push(`${albums.length} ${albums.length === 1 ? 'album' : 'albums'}`);
-        if (artist?.Genres?.length) parts.push(artist.Genres.slice(0, 3).join(', '));
-        return parts.join('  ·  ');
-    }, [ albums, artist ]);
+    // Their photo, or the cover of their newest album when they have none
+    const firstAlbum = albums?.[0];
+    const photo = artist ? musicArtUrl(api, artist, 600) : null;
+    const fallbackCover = firstAlbum ? musicArtUrl(api, firstAlbum, 600) : null;
+    const washSrc = (artist?.ImageTags?.Primary ? musicArtUrl(api, artist, 64) : null) ?? (firstAlbum ? musicArtUrl(api, firstAlbum, 64) : null);
+
+    const playingThis = isPlayingFrom(player, artist);
+    const playOrPause = () => {
+        if (!artist) return;
+        if (playingThis) musicControls.togglePlay();
+        else playMusic(artist);
+    };
+    useStickyMusicTitle(artist?.Name, playingThis && !player.isPaused, playOrPause);
 
     if (!artist) {
-        return <div className='kmx-page kmx-page--loading' aria-busy='true' />;
+        return <MusicPage busy><div className='mk-loading' /></MusicPage>;
     }
 
     const isFav = favorites.isFavorite(artist);
     const shownPopular = (popular ?? []).slice(0, showAllPopular ? 10 : 5);
+    const albumCount = albums?.length ?? 0;
+    const meta = [
+        albumCount ? `${albumCount} ${albumCount === 1 ? 'album' : 'albums'}` : null,
+        artist.Genres?.length ? artist.Genres.slice(0, 3).join(', ') : null
+    ].filter(Boolean).map((part, i) => <span key={part} className={i > 0 ? 'mk-dot' : undefined}>{part}</span>);
+
+    const albumCard = (album: BaseItemDto, subtitle: string) => {
+        const playing = isPlayingFrom(player, album);
+        return (
+            <MusicCard
+                key={album.Id}
+                title={album.Name ?? ''}
+                subtitle={subtitle}
+                src={musicArtUrl(api, album, 400)}
+                onOpen={() => go(albumPath(album.Id))}
+                onPlay={() => (playing ? musicControls.togglePlay() : playMusic(album))}
+                playing={playing && !player.isPaused}
+                onMenu={e => openMusicMenu(e, { item: album })}
+            />
+        );
+    };
 
     return (
-        <div className='kmx-page' style={{ '--kmx-tint': tint } as React.CSSProperties}>
-            <KmxHero
-                tall
-                image={heroImage}
-                soften={soften}
-                eyebrow='ARTIST'
-                title={artist.Name ?? ''}
-                meta={meta}
-                onBack={onBack}
-                backLabel='Back to artists'
-                actions={(
-                    <>
-                        <KhyloButton variant='primary' size='lg' icon={<PlayArrowIcon />} onClick={() => playMediaItem(artist)}>Play</KhyloButton>
-                        <KhyloButton variant='secondary' size='lg' icon={<ShuffleIcon />} onClick={() => playMediaItem(artist, { shuffle: true })}>Shuffle</KhyloButton>
-                        <KhyloButton
-                            variant='secondary'
-                            size='lg'
-                            icon={<SensorsIcon />}
-                            disabled={radio.busy}
-                            onClick={() => void radio.start(artist)}
-                            title='Their songs, mixed with artists who really sound like them'
-                        >
-                            {radio.busy ? 'Building radio…' : 'Artist Radio'}
-                        </KhyloButton>
-                        <button
-                            type='button'
-                            className='kmx-round-btn'
-                            aria-label={isFav ? 'Remove from favourites' : 'Add to favourites'}
-                            aria-pressed={isFav}
-                            onClick={() => void favorites.toggle(artist)}
-                        >
-                            {isFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
-                        </button>
-                    </>
-                )}
-            />
+        <MusicPage>
+            <MusicHeader label='Artist' title={artist.Name ?? ''} meta={meta} cover={photo ?? fallbackCover} washSrc={washSrc} artist />
 
-            <div className='kmx-body'>
-                {shownPopular.length > 0 && (
-                    <KmxSection
-                        title='Popular'
-                        action={(popular?.length ?? 0) > 5 ? (
-                            <button type='button' className='kmx-link-btn' onClick={() => setShowAllPopular(v => !v)}>{showAllPopular ? 'Show less' : 'Show more'}</button>
-                        ) : undefined}
-                    >
-                        <KmxTrackTable
-                            compact
-                            tracks={shownPopular}
-                            columns={{ art: true, album: true, plays: true }}
-                            currentId={now.item?.Id}
-                            paused={now.isPaused}
-                            favorites={favorites}
-                            onPlay={(track, index) => playMediaItem(track, { items: shownPopular, startIndex: index })}
-                            onOpenAlbum={id => navigate(`/details?id=${id}`)}
+            <MusicActions>
+                <MusicPlayButton
+                    size={58}
+                    label={`Play ${artist.Name ?? ''}`}
+                    playing={playingThis && !player.isPaused}
+                    buffering={playingThis && player.isBuffering}
+                    onClick={playOrPause}
+                />
+                <MusicIconButton size={42} glyph={24} label='Shuffle' onClick={() => playMusic(artist, { shuffle: true })}>
+                    <ShuffleIcon />
+                </MusicIconButton>
+                <MusicIconButton size={42} glyph={24} on={isFav} pressed={isFav} label={isFav ? 'Remove from favorites' : 'Add to favorites'} onClick={() => void favorites.toggle(artist)}>
+                    {isFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+                </MusicIconButton>
+                <MusicIconButton size={42} glyph={24} label={`More options for ${artist.Name ?? ''}`} onClick={e => openMusicMenu(e, { item: artist })}>
+                    <MoreHorizIcon />
+                </MusicIconButton>
+                <MusicChip icon={<SensorsIcon />} disabled={radio.busy} onClick={() => void radio.start(artist)} title='Their songs, mixed with artists who really sound like them'>
+                    {radio.busy ? 'Building radio…' : 'Artist radio'}
+                </MusicChip>
+            </MusicActions>
+
+            {shownPopular.length > 0 && (
+                <MusicSection
+                    title='Popular'
+                    action={(popular?.length ?? 0) > 5 ? (
+                        <button type='button' className='mk-textlink' onClick={() => setShowAllPopular(v => !v)}>{showAllPopular ? 'Show fewer' : 'See more'}</button>
+                    ) : undefined}
+                >
+                    <KmxTrackTable
+                        tracks={shownPopular}
+                        columns={{ art: true, album: true, plays: true }}
+                        pageArtist={artist.Name}
+                        from={artist.Name ?? undefined}
+                        favorites={favorites}
+                        onPlay={(_track, index) => playMusic(shownPopular[index], { items: shownPopular, startIndex: index }, { name: artist.Name, id: artist.Id })}
+                    />
+                </MusicSection>
+            )}
+
+            {albums && albums.length > 0 ? (
+                <MusicShelf title='Albums'>
+                    {albums.map(album => albumCard(album, [ album.ProductionYear, 'Album' ].filter(Boolean).join(' · ')))}
+                </MusicShelf>
+            ) : (albums && guestAlbums.length === 0 && <MusicSection title='Albums'><MusicEmpty>No albums for this artist yet.</MusicEmpty></MusicSection>)}
+
+            {guestAlbums.length > 0 && (
+                <MusicShelf title='Appears on'>
+                    {guestAlbums.map(album => albumCard(album, [ album.ProductionYear, album.AlbumArtist ].filter(Boolean).join(' · ')))}
+                </MusicShelf>
+            )}
+
+            {similar && similar.length > 0 && (
+                <MusicShelf title='Similar artists'>
+                    {similar.map(other => (
+                        <MusicCard
+                            key={other.Id}
+                            artist
+                            title={other.Name ?? ''}
+                            subtitle='Artist'
+                            src={musicArtUrl(api, other, 300)}
+                            onOpen={() => go(artistPath(other.Id))}
+                            onPlay={() => playMusic(other)}
+                            playing={isPlayingFrom(player, other) && !player.isPaused}
+                            onMenu={e => openMusicMenu(e, { item: other })}
                         />
-                    </KmxSection>
-                )}
+                    ))}
+                </MusicShelf>
+            )}
 
-                <KmxSection title='Albums'>
-                    {albums && albums.length > 0 ? (
-                        <div className='kmx-grid'>
-                            {albums.map(album => (
-                                <KmxCard
-                                    key={album.Id}
-                                    title={album.Name ?? ''}
-                                    subtitle={[ album.ProductionYear, 'Album' ].filter(Boolean).join(' · ')}
-                                    src={musicArtUrl(api, album, 400)}
-                                    onOpen={() => navigate(`/details?id=${album.Id}`)}
-                                    onPlay={() => playMediaItem(album)}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <p className='kmx-empty'>No albums for this artist yet.</p>
-                    )}
-                </KmxSection>
-
-                {similar && similar.length > 0 && (
-                    <KmxSection title='Similar artists'>
-                        <KmxRail label='Similar artists'>
-                            {similar.map(other => (
-                                <KmxArtistCard
-                                    key={other.Id}
-                                    name={other.Name ?? ''}
-                                    src={musicArtUrl(api, other, 300)}
-                                    onOpen={() => onOpenArtist(other.Id!)}
-                                />
-                            ))}
-                        </KmxRail>
-                    </KmxSection>
-                )}
-
-                {artist.Overview && (
-                    <KmxSection title='About'>
-                        <div className='kmx-about'>
-                            <div className='kmx-about__text' dangerouslySetInnerHTML={{ __html: bioHtml(artist.Overview) }} />
-                        </div>
-                    </KmxSection>
-                )}
-            </div>
-        </div>
+            {artist.Overview && (
+                <MusicSection title='About'>
+                    <AboutTile name={artist.Name ?? ''} photo={photo} overview={artist.Overview} />
+                </MusicSection>
+            )}
+        </MusicPage>
     );
 };

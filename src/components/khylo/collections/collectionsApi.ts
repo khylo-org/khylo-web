@@ -15,6 +15,7 @@ export interface EditableCollection {
 export const COLLECTION_QUERY_KEYS = [
     'KhyloEditableCollections',
     'KhyloLibraryAllItems',
+    'KhyloLibraryCollections',
     'KhyloCollectionChildren',
     'KhyloItemDetails'
 ];

@@ -166,7 +166,7 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                bgcolor: KHYLO_COLORS.surfacePrimary,
+                bgcolor: 'rgba(14, 15, 18, 0.97)',
                 borderRight: `1px solid ${KHYLO_COLORS.borderDefault}`,
                 userSelect: 'none'
             }}
@@ -240,8 +240,7 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                             transition: 'all 0.15s ease',
                             '&:hover': {
                                 bgcolor: KHYLO_COLORS.surfaceHover,
-                                borderColor: KHYLO_COLORS.accent,
-                                color: KHYLO_COLORS.accent
+                                borderColor: KHYLO_COLORS.borderStrong
                             }
                         }}
                     >
@@ -263,9 +262,9 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                                 mb: 0.5,
                                 display: 'block',
                                 color: KHYLO_COLORS.textMuted,
-                                fontWeight: 700,
-                                fontSize: '0.65rem',
-                                letterSpacing: '0.08em',
+                                fontWeight: 600,
+                                fontSize: '11px',
+                                letterSpacing: '1.6px',
                                 textTransform: 'uppercase'
                             }}
                         >
@@ -286,22 +285,32 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 gap: 1.5,
+                                                position: 'relative',
+                                                minHeight: 36,
                                                 px: 1.5,
-                                                py: 0.75,
-                                                borderRadius: '6px',
+                                                borderRadius: '8px',
                                                 bgcolor: active ? KHYLO_COLORS.surfaceActive : 'transparent',
-                                                color: active ? KHYLO_COLORS.accent : KHYLO_COLORS.textSecondary,
-                                                borderLeft: active ? `3px solid ${KHYLO_COLORS.accent}` : '3px solid transparent',
+                                                color: active ? KHYLO_COLORS.textPrimary : KHYLO_COLORS.textSecondary,
+                                                // Where you are: a short orange bar, the same as the main app's sidebar
+                                                '&::before': active ? {
+                                                    content: '""',
+                                                    position: 'absolute',
+                                                    left: 0,
+                                                    width: 3,
+                                                    height: 18,
+                                                    borderRadius: 2,
+                                                    bgcolor: KHYLO_COLORS.accent
+                                                } : undefined,
                                                 transition: 'all 0.15s ease',
                                                 '&:hover': {
                                                     bgcolor: active ? KHYLO_COLORS.surfaceActive : KHYLO_COLORS.surfaceHover,
-                                                    color: active ? KHYLO_COLORS.accent : KHYLO_COLORS.textPrimary
+                                                    color: KHYLO_COLORS.textPrimary
                                                 }
                                             }}
                                         >
                                             <Box
                                                 sx={{
-                                                    color: active ? KHYLO_COLORS.accent : KHYLO_COLORS.textMuted,
+                                                    color: active ? KHYLO_COLORS.textPrimary : KHYLO_COLORS.textMuted,
                                                     display: 'flex',
                                                     alignItems: 'center'
                                                 }}
@@ -367,7 +376,7 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                             py: 0.25,
                             px: 1,
                             minWidth: 'auto',
-                            '&:hover': { color: KHYLO_COLORS.accent }
+                            '&:hover': { color: KHYLO_COLORS.textPrimary }
                         }}
                     >
                         Log Out
@@ -572,7 +581,7 @@ export const KhyloAdminShell: FC<KhyloAdminShellProps> = ({ children }) => {
                             onClick={() => setIsRestartConfirmOpen(true)}
                             sx={{
                                 color: KHYLO_COLORS.textSecondary,
-                                '&:hover': { color: KHYLO_COLORS.accent, bgcolor: KHYLO_COLORS.surfaceHover }
+                                '&:hover': { color: KHYLO_COLORS.textPrimary, bgcolor: KHYLO_COLORS.surfaceHover }
                             }}
                         >
                             <RestartAltIcon sx={{ fontSize: 18 }} />

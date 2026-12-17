@@ -1,0 +1,19 @@
+@use './tokens' as *;
+
+.khylo-segment {
+    @include segment;
+
+    &__option {
+        @include segment-option;
+
+        &--on,
+        &--on:hover {
+            @include segment-option-on;
+        }
+    }
+
+    &__count {
+        opacity: 0.6;
+        font-variant-numeric: tabular-nums;
+    }
+}

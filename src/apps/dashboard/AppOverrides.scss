@@ -3,8 +3,8 @@
 // Eliminates legacy absolute positioning and drawer offsets.
 
 .dashboardDocument {
-    background-color: #0C0C0E !important;
-    color: #FAF8F5 !important;
+    background-color: #0B0C0E !important;
+    color: #E8E9EB !important;
     overflow-x: hidden !important;
 
     // Reset legacy Khylo absolute full-screen page styles
@@ -35,12 +35,12 @@
 
     .skinBody {
         position: static !important;
-        background-color: #0C0C0E !important;
+        background-color: #0B0C0E !important;
     }
 
     // Clean inputs
     .MuiOutlinedInput-root {
-        background-color: #1C1C22;
+        background-color: #202124;
         border-radius: 6px;
 
         fieldset {
@@ -58,14 +58,14 @@
 
     // Clean select dropdowns
     .MuiMenu-paper {
-        background-color: #24242C !important;
+        background-color: #252529 !important;
         border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 8px !important;
     }
 
     // Clean dialogs
     .MuiDialog-paper {
-        background-color: #141418 !important;
+        background-color: #1B1B1F !important;
         border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 10px !important;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7) !important;

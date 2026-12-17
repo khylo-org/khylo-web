@@ -87,7 +87,7 @@ export const KhyloChannelDrawer: FC<KhyloChannelDrawerProps> = ({ channel, now, 
                     </button>
                     <div className='khylo-channel-drawer__heading'>
                         <KhyloChannelEmblem channel={channel} size='lg' className='khylo-channel-drawer__emblem' />
-                        <span className='khylo-channel-drawer__kicker'>{`CH ${channel.Number} · ${channel.Category}`}</span>
+                        <span className='khylo-channel-drawer__kicker'>{`${channel.Number}  ·  ${channel.Category}`}</span>
                         <h2 className='khylo-channel-drawer__name'>{channel.Name}</h2>
                         <p className='khylo-channel-drawer__description'>{channel.Description}</p>
                     </div>
@@ -95,7 +95,7 @@ export const KhyloChannelDrawer: FC<KhyloChannelDrawerProps> = ({ channel, now, 
 
                 <div className='khylo-channel-drawer__body'>
                     <KhyloButton variant='primary' size='lg' icon={<PlayArrowIcon />} onClick={onWatch} disabled={isTuning} fullWidth>
-                        {isTuning ? 'TUNING IN…' : 'WATCH LIVE'}
+                        {isTuning ? 'Tuning in…' : `Watch ${channel.Name}`}
                     </KhyloButton>
 
                     {current && (

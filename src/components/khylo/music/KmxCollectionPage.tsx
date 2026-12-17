@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState, type CSSProperties, type FC } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState, type FC } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import AddIcon from '@mui/icons-material/Add';
@@ -8,10 +7,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import SearchIcon from '@mui/icons-material/Search';
-import SensorsIcon from '@mui/icons-material/Sensors';
 import ShuffleIcon from '@mui/icons-material/Shuffle';
 
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
@@ -21,12 +17,16 @@ import { ItemSortBy } from '@khylo/sdk/lib/generated-client/models/item-sort-by'
 import { getLibraryApi } from '@khylo/sdk/lib/utils/api/library-api';
 
 import { useApi } from 'hooks/useApi';
-import { KhyloButton } from '../ui/KhyloButton';
-import { playMediaItem } from '../media/mediaUtils';
-import { KmxCard, KmxCover, KmxRail, KmxSection } from './KmxParts';
 import { KmxTrackTable } from './KmxTrackTable';
+import { MusicCard, MusicShelf } from './MusicCards';
+import { MusicChip, MusicCover, MusicIconButton, MusicPlayButton } from './MusicKit';
+import { openMusicMenu } from './MusicMenu';
+import { MusicActions, MusicEmpty, MusicHeader, MusicPage } from './MusicPage';
 import { musicArtUrl, totalTime } from './musicArt';
-import { openPlaylistDialog, openPlaylistPicker, showMusicToast } from './musicUi';
+import { useStickyMusicTitle } from './musicBarTitle';
+import { albumKind, albumPath, artistPath, useMusicGo } from './musicNav';
+import { isPlayingFrom, musicControls, playMusic, useMusicStatus } from './musicPlayer';
+import { openPlaylistDialog, showMusicToast } from './musicUi';
 import {
     PLAYLIST_SONGS_QUERY_KEY,
     addSongs,
@@ -38,15 +38,13 @@ import {
     removeSongs
 } from './playlistApi';
 import { moveInList, songCountLabel } from './playlistRules';
-import { useArtistRadio } from './useArtistRadio';
-import { useCoverTint } from './useCoverTint';
 import { useFavorites } from './useFavorites';
-import { useMusicNowPlaying } from './useMusicNowPlaying';
+import './MusicPages.scss';
 
 const SONG_FIELDS = [ ItemFields.PrimaryImageAspectRatio, ItemFields.Genres, ItemFields.DateCreated, ItemFields.ParentId ];
 
 /** Songs found by a search, for adding to the playlist being edited. */
-const AddSongsPanel: FC<{ playlistId: string; inPlaylist: Set<string>; onAdded: () => void }> = ({ playlistId, inPlaylist, onAdded }) => {
+const AddSongsPanel: FC<{ playlistId: string; inPlaylist: Set<string> }> = ({ playlistId, inPlaylist }) => {
     const { api, user } = useApi();
     const userId = user?.Id;
     const queryClient = useQueryClient();
@@ -80,7 +78,6 @@ const AddSongsPanel: FC<{ playlistId: string; inPlaylist: Set<string>; onAdded: 
         try {
             await addSongs(api, userId, playlistId, [ song.Id ]);
             await refreshPlaylists(queryClient, playlistId);
-            onAdded();
         } catch (error) {
             showMusicToast(playlistErrorMessage(error), 'error');
         } finally {
@@ -89,32 +86,30 @@ const AddSongsPanel: FC<{ playlistId: string; inPlaylist: Set<string>; onAdded: 
     };
 
     return (
-        <section className='kmx-add' aria-label='Add songs to this playlist'>
-            <h2>Add to this playlist</h2>
-            <label className='kmx-add__find'>
+        <section className='mk-add' aria-label='Add songs to this playlist'>
+            <h2>Find something for your playlist</h2>
+            <label className='mk-add__find'>
                 <SearchIcon />
-                <input value={text} onChange={e => setText(e.target.value)} placeholder='Search songs, albums or artists' aria-label='Search for songs to add' />
+                <input value={text} onChange={e => setText(e.target.value)} placeholder='Search for songs, albums or artists' aria-label='Search for songs to add' />
             </label>
-            {term.length > 1 && (results ?? []).length === 0 && !isFetching && <p className='kmx-empty'>No songs found for “{term}”.</p>}
-            <div className='kmx-add__list'>
+            {term.length > 1 && (results ?? []).length === 0 && !isFetching && <MusicEmpty>No songs found for “{term}”.</MusicEmpty>}
+            <div className='mk-add__list'>
                 {(results ?? []).map(song => {
                     const added = Boolean(song.Id && inPlaylist.has(song.Id));
                     return (
-                        <div className='kmx-add__row' key={song.Id}>
-                            <KmxCover src={musicArtUrl(api, song, 96)} className='kmx-add__cover' />
-                            <span className='kmx-add__text'>
-                                <span className='kmx-add__name'>{song.Name}</span>
-                                <span className='kmx-add__sub'>{[ song.Artists?.[0], song.Album ].filter(Boolean).join(' · ')}</span>
+                        <div className='mk-add__row' key={song.Id}>
+                            <MusicCover src={musicArtUrl(api, song, 96)} name={song.Album ?? song.Name} className='mk-add__cover' />
+                            <span className='mk-add__text'>
+                                <span className='mk-add__name'>{song.Name}</span>
+                                <span className='mk-add__sub'>{[ song.Artists?.[0], song.Album ].filter(Boolean).join(' · ')}</span>
                             </span>
-                            <KhyloButton
-                                variant={added ? 'ghost' : 'secondary'}
-                                size='sm'
+                            <MusicChip
                                 icon={added ? <CheckIcon /> : <AddIcon />}
                                 disabled={added || busyId === song.Id}
                                 onClick={() => void add(song)}
                             >
                                 {added ? 'Added' : 'Add'}
-                            </KhyloButton>
+                            </MusicChip>
                         </div>
                     );
                 })}
@@ -128,25 +123,25 @@ export interface KmxCollectionPageProps {
     item: BaseItemDto;
 }
 
-/** An album or a playlist: its cover, Play / Shuffle (/ Artist Radio), its songs, and for your own playlists, editing. */
+/** An album or a playlist: the washed header, the big play button, its songs, and for your own playlists, editing. */
 export const KmxCollectionPage: FC<KmxCollectionPageProps> = ({ item }) => {
     const { api, user } = useApi();
     const userId = user?.Id;
-    const navigate = useNavigate();
+    const go = useMusicGo();
     const queryClient = useQueryClient();
     const favorites = useFavorites();
-    const radio = useArtistRadio();
-    const now = useMusicNowPlaying();
+    const player = useMusicStatus();
     const isPlaylist = item.Type === BaseItemKind.Playlist;
     const itemId = item.Id!;
     const [ editing, setEditing ] = useState(false);
     // The "add songs" panel: opened by its button, by Edit, or because the playlist is empty; once open it stays while songs go in
     const [ adding, setAdding ] = useState(false);
 
-    // Leaving for another playlist or album ends editing
+    // Leaving for another playlist or album ends editing and starts at the top
     useEffect(() => {
         setEditing(false);
         setAdding(false);
+        window.scrollTo({ top: 0 });
     }, [ itemId ]);
 
     const { data: tracks } = useQuery({
@@ -177,40 +172,41 @@ export const KmxCollectionPage: FC<KmxCollectionPageProps> = ({ item }) => {
         if (emptyPlaylist && canEdit) setAdding(true);
     }, [ emptyPlaylist, canEdit ]);
 
-    const albumArtist = !isPlaylist ? item.AlbumArtists?.[0] : undefined;
+    const albumArtist = !isPlaylist ? (item.AlbumArtists?.[0] ?? item.ArtistItems?.[0]) : undefined;
     const { data: moreByArtist } = useQuery({
         queryKey: [ 'KhyloMoreByArtist', albumArtist?.Id, userId ],
         queryFn: async () => ((await getLibraryApi(api!).getItems({
             userId,
-            artistIds: [ albumArtist!.Id! ],
+            albumArtistIds: [ albumArtist!.Id! ],
             includeItemTypes: [ BaseItemKind.MusicAlbum ],
             recursive: true,
             fields: [ ItemFields.PrimaryImageAspectRatio ],
-            sortBy: [ ItemSortBy.PremiereDate, ItemSortBy.SortName ]
+            sortBy: [ ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName ]
         })).data.Items ?? []).filter(album => album.Id !== itemId),
         enabled: Boolean(api && albumArtist?.Id)
     });
 
-    const cover = musicArtUrl(api, item, 600);
-    const tint = useCoverTint(cover);
     const list = useMemo(() => tracks ?? [], [ tracks ]);
     const inPlaylist = useMemo(() => new Set(list.map(track => track.Id).filter((id): id is string => Boolean(id))), [ list ]);
-
     const totalTicks = list.reduce((sum, track) => sum + (track.RunTimeTicks ?? 0), 0);
-    const variousArtists = !isPlaylist && new Set(list.map(track => track.Artists?.[0] ?? '')).size > 1;
     const key = [ PLAYLIST_SONGS_QUERY_KEY, itemId, userId ];
+    const from = { name: item.Name, id: itemId };
 
+    const playingThis = isPlayingFrom(player, item);
     const play = (index = 0, shuffle = false) => {
         if (list.length === 0) return;
-        playMediaItem(list[index], { items: list, startIndex: shuffle ? undefined : index, shuffle });
+        playMusic(list[index], { items: list, startIndex: shuffle ? undefined : index, shuffle }, from);
     };
+    const playOrPause = () => (playingThis ? musicControls.togglePlay() : play(0));
+
+    useStickyMusicTitle(item.Name, playingThis && !player.isPaused, playOrPause);
 
     // Reordering: the list moves at once, then the server is told; a refusal puts it back
-    const move = async (from: number, to: number) => {
-        if (!api || !isPlaylist || from === to) return;
-        const song = list[from];
+    const move = async (fromIndex: number, to: number) => {
+        if (!api || !isPlaylist || fromIndex === to) return;
+        const song = list[fromIndex];
         if (!song?.PlaylistItemId) return;
-        queryClient.setQueryData(key, moveInList(list, from, to));
+        queryClient.setQueryData(key, moveInList(list, fromIndex, to));
         try {
             await moveSong(api, itemId, song.PlaylistItemId, to);
         } catch (error) {
@@ -233,122 +229,109 @@ export const KmxCollectionPage: FC<KmxCollectionPageProps> = ({ item }) => {
         }
     };
 
-    const artistLine = isPlaylist ? (
-        <span>{user?.Name && access?.canEdit ? 'Made by you' : 'Playlist'}</span>
-    ) : albumArtist ? (
-        <button type='button' className='kmx-link-btn kmx-link-btn--strong' onClick={() => navigate(`/music?artistId=${albumArtist.Id}`)}>{albumArtist.Name}</button>
-    ) : (
-        <span>{item.AlbumArtist}</span>
+    const meta = (
+        <>
+            {isPlaylist ? (
+                <span className='mk-head__by'>{canEdit ? 'Made by you' : 'Playlist'}</span>
+            ) : albumArtist?.Id ? (
+                <button type='button' className='mk-head__artist' onClick={() => go(artistPath(albumArtist.Id))}>
+                    <MusicCover src={api ? `${api.basePath}/Items/${albumArtist.Id}/Images/Primary?maxWidth=64` : null} name={albumArtist.Name} artist />
+                    <span>{albumArtist.Name}</span>
+                </button>
+            ) : (item.AlbumArtist ? <span className='mk-head__by'>{item.AlbumArtist}</span> : null)}
+            {!isPlaylist && item.ProductionYear ? <span className='mk-dot'>{item.ProductionYear}</span> : null}
+            {tracks && <span className='mk-dot'>{songCountLabel(list.length)}</span>}
+            {totalTicks > 0 && <span className='mk-dot'>{totalTime(totalTicks)}</span>}
+        </>
     );
     const isFav = favorites.isFavorite(item);
 
     return (
-        <div className='kmx-page' style={{ '--kmx-tint': tint } as CSSProperties}>
-            <header className='kmx-head'>
-                <KmxCover src={cover} className='kmx-head__cover' />
-                <div className='kmx-head__info'>
-                    <div className='kmx-hero__eyebrow'>{isPlaylist ? 'PLAYLIST' : 'ALBUM'}</div>
-                    <h1 title={item.Name ?? ''}>{item.Name}</h1>
-                    <div className='kmx-head__meta'>
-                        {artistLine}
-                        {!isPlaylist && item.ProductionYear ? <span>{item.ProductionYear}</span> : null}
-                        {tracks && <span>{songCountLabel(list.length)}</span>}
-                        {totalTicks > 0 && <span>{totalTime(totalTicks)}</span>}
-                    </div>
-                    <div className='kmx-head__actions'>
-                        <KhyloButton variant='primary' size='lg' icon={<PlayArrowIcon />} disabled={list.length === 0} onClick={() => play(0)}>Play</KhyloButton>
-                        <KhyloButton variant='secondary' size='lg' icon={<ShuffleIcon />} disabled={list.length === 0} onClick={() => play(0, true)}>Shuffle</KhyloButton>
-                        {albumArtist && (
-                            <KhyloButton
-                                variant='secondary'
-                                size='lg'
-                                icon={<SensorsIcon />}
-                                disabled={radio.busy}
-                                onClick={() => void radio.start({ Id: albumArtist.Id, Name: albumArtist.Name } as BaseItemDto)}
-                                title='Their songs, mixed with artists who really sound like them'
-                            >
-                                {radio.busy ? 'Building radio…' : 'Artist Radio'}
-                            </KhyloButton>
-                        )}
-                        {!isPlaylist && (
-                            <button type='button' className='kmx-round-btn' aria-label={isFav ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={isFav} onClick={() => void favorites.toggle(item)}>
-                                {isFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
-                            </button>
-                        )}
-                        {!isPlaylist && list.length > 0 && (
-                            <button
-                                type='button'
-                                className='kmx-round-btn'
-                                aria-label='Add this album to a playlist'
-                                title='Add the whole album to a playlist'
-                                onClick={e => openPlaylistPicker(list.map(t => t.Id!).filter(Boolean), { label: `${item.Name} · ${songCountLabel(list.length)}`, anchor: e.currentTarget })}
-                            >
-                                <PlaylistAddIcon />
-                            </button>
-                        )}
-                        {canEdit && !editing && (
-                            <KhyloButton variant={adding ? 'primary' : 'secondary'} size='lg' icon={<AddIcon />} onClick={() => setAdding(v => emptyPlaylist || !v)}>Add songs</KhyloButton>
-                        )}
-                        {canEdit && (
-                            <KhyloButton
-                                variant={editing ? 'primary' : 'secondary'}
-                                size='lg'
-                                icon={editing ? <CheckIcon /> : <EditOutlinedIcon />}
-                                onClick={() => setEditing(v => !v)}
-                            >
-                                {editing ? 'Done' : 'Edit'}
-                            </KhyloButton>
-                        )}
-                        {isPlaylist && (
-                            <button type='button' className='kmx-round-btn' aria-label='Playlist details' title='Rename, who can see it, delete' onClick={() => openPlaylistDialog({ playlistId: itemId })}>
-                                <MoreHorizIcon />
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </header>
+        <MusicPage busy={!tracks}>
+            <MusicHeader
+                label={isPlaylist ? 'Playlist' : albumKind(tracks ? list.length : item.ChildCount)}
+                title={item.Name ?? ''}
+                meta={meta}
+                cover={musicArtUrl(api, item, 600)}
+                washSrc={musicArtUrl(api, item, 64)}
+            />
 
-            <div className='kmx-body'>
-                {editing && <p className='kmx-edit-hint'>Drag a song by its handle to reorder, or focus the handle and use the arrow keys. The minus button takes a song out of this playlist (it stays in your library).</p>}
+            <MusicActions>
+                <MusicPlayButton
+                    size={58}
+                    label={`Play ${item.Name ?? ''}`}
+                    playing={playingThis && !player.isPaused}
+                    buffering={playingThis && player.isBuffering}
+                    disabled={list.length === 0}
+                    onClick={playOrPause}
+                />
+                <MusicIconButton size={42} glyph={24} label='Shuffle' disabled={list.length === 0} onClick={() => play(0, true)}>
+                    <ShuffleIcon />
+                </MusicIconButton>
+                {!isPlaylist && (
+                    <MusicIconButton size={42} glyph={24} on={isFav} pressed={isFav} label={isFav ? 'Remove from favorites' : 'Add to favorites'} onClick={() => void favorites.toggle(item)}>
+                        {isFav ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+                    </MusicIconButton>
+                )}
+                <MusicIconButton
+                    size={42}
+                    glyph={24}
+                    label={isPlaylist && canEdit ? 'Playlist details' : `More options for ${item.Name ?? ''}`}
+                    onClick={e => (isPlaylist && canEdit ? openPlaylistDialog({ playlistId: itemId }) : openMusicMenu(e, { item, from: item.Name ?? undefined }))}
+                >
+                    <MoreHorizIcon />
+                </MusicIconButton>
+                {canEdit && !editing && (
+                    <MusicChip selected={adding} icon={<AddIcon />} onClick={() => setAdding(v => emptyPlaylist || !v)}>Add songs</MusicChip>
+                )}
+                {canEdit && (
+                    <MusicChip selected={editing} icon={editing ? <CheckIcon /> : <EditOutlinedIcon />} onClick={() => setEditing(v => !v)}>
+                        {editing ? 'Done' : 'Edit'}
+                    </MusicChip>
+                )}
+            </MusicActions>
+
+            <div className='mk-page__list'>
+                {editing && <p className='mk-hint'>Drag a song by its handle to reorder, or focus the handle and use the arrow keys. The minus button takes a song out of this playlist (it stays in your library).</p>}
 
                 {tracks && list.length === 0 ? (
-                    <p className='kmx-empty'>
+                    <MusicEmpty>
                         {isPlaylist ? (canEdit ? 'Nothing in this playlist yet. Search below to add songs.' : 'Nothing in this playlist yet.') : 'No songs found for this album.'}
-                    </p>
+                    </MusicEmpty>
                 ) : (
                     <KmxTrackTable
                         tracks={list}
-                        columns={{ art: isPlaylist, artist: isPlaylist || variousArtists, album: isPlaylist, plays: !isPlaylist }}
-                        currentId={now.item?.Id}
-                        paused={now.isPaused}
+                        header
+                        discs={!isPlaylist}
+                        from={item.Name ?? undefined}
+                        pageArtist={albumArtist?.Name ?? item.AlbumArtist}
+                        columns={{ art: isPlaylist, album: isPlaylist, plays: !isPlaylist }}
                         favorites={favorites}
                         onPlay={(_track, index) => play(index)}
-                        onOpenAlbum={id => navigate(`/details?id=${id}`)}
-                        edit={editing && canEdit ? { onMove: (from, to) => void move(from, to), onRemove: (song, index) => void remove(song, index) } : undefined}
+                        edit={editing && canEdit ? { onMove: (a, b) => void move(a, b), onRemove: (song, index) => void remove(song, index) } : undefined}
+                        onRemoveFromPlaylist={canEdit ? (song, index) => void remove(song, index) : undefined}
                     />
                 )}
-
-                {isPlaylist && canEdit && (editing || adding) && (
-                    <AddSongsPanel playlistId={itemId} inPlaylist={inPlaylist} onAdded={() => undefined} />
-                )}
-
-                {!isPlaylist && albumArtist && moreByArtist && moreByArtist.length > 0 && (
-                    <KmxSection title={`More by ${albumArtist.Name}`}>
-                        <KmxRail label={`More by ${albumArtist.Name}`}>
-                            {moreByArtist.map(album => (
-                                <KmxCard
-                                    key={album.Id}
-                                    title={album.Name ?? ''}
-                                    subtitle={[ album.ProductionYear, 'Album' ].filter(Boolean).join(' · ')}
-                                    src={musicArtUrl(api, album, 400)}
-                                    onOpen={() => navigate(`/details?id=${album.Id}`)}
-                                    onPlay={() => playMediaItem(album)}
-                                />
-                            ))}
-                        </KmxRail>
-                    </KmxSection>
-                )}
             </div>
-        </div>
+
+            {isPlaylist && canEdit && (editing || adding) && <AddSongsPanel playlistId={itemId} inPlaylist={inPlaylist} />}
+
+            {!isPlaylist && albumArtist && moreByArtist && moreByArtist.length > 0 && (
+                <MusicShelf title={`More by ${albumArtist.Name ?? ''}`}>
+                    {moreByArtist.map(album => (
+                        <MusicCard
+                            key={album.Id}
+                            title={album.Name ?? ''}
+                            subtitle={[ album.ProductionYear, 'Album' ].filter(Boolean).join(' · ')}
+                            src={musicArtUrl(api, album, 400)}
+                            onOpen={() => go(albumPath(album.Id))}
+                            onPlay={() => (isPlayingFrom(player, album) ? musicControls.togglePlay() : playMusic(album))}
+                            playing={isPlayingFrom(player, album) && !player.isPaused}
+                            onMenu={e => openMusicMenu(e, { item: album })}
+                        />
+                    ))}
+                </MusicShelf>
+            )}
+        </MusicPage>
     );
 };

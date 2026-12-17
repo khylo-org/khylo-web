@@ -3,9 +3,8 @@ import React, { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import alert from 'components/alert';
-import Page from 'components/Page';
-import Button from 'elements/khylo-button/Button';
-import Input from 'elements/khylo-input/Input';
+import { KhyloAuthPage, KhyloField } from 'components/khylo/signin/KhyloAuthPage';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import globalize from 'lib/globalize';
 import ServerConnections from 'lib/khylo-apiclient/ServerConnections';
 import Dashboard from 'utils/dashboard';
@@ -44,7 +43,7 @@ const SERVER_PIN_HELP = '<div style="text-align:left;line-height:1.6;">'
 // The SDK has no calls for these yet, so they go through its HTTP client with the app's Authorization header
 const request = async <T, >(method: 'get' | 'post', path: string, body?: unknown): Promise<T> => {
     const api = ServerConnections.getApi();
-    if (!api) throw new Error('The server isn\'t connected.');
+    if (!api) throw new Error('The server isn’t connected.');
     const response = await api.axiosInstance.request<T>({
         method,
         url: `${api.basePath}${path}`,
@@ -110,7 +109,7 @@ export const ForgotPasswordPage = () => {
             const start = await request<ResetStart>('post', '/Khylo/PasswordReset', { UserName: name });
             setStep({ kind: 'waiting', code: start.Code, secret: start.Secret, expiresAt: Date.now() + start.ExpiresInSeconds * 1000 });
         } catch (err) {
-            setError(errorText(err, 'Couldn\'t ask the server for a reset. Try again.'));
+            setError(errorText(err, 'Couldn’t ask the server for a reset. Try again.'));
         } finally {
             setBusy(false);
         }
@@ -120,7 +119,7 @@ export const ForgotPasswordPage = () => {
         e.preventDefault();
         if (step.kind !== 'approved' || busy) return;
         if (password !== confirm) {
-            setError('The two passwords aren\'t the same.');
+            setError('The two passwords aren’t the same.');
             return;
         }
         setBusy(true);
@@ -142,7 +141,7 @@ export const ForgotPasswordPage = () => {
             Dashboard.onServerChanged(result.User.Id, result.AccessToken, apiClient);
             void Dashboard.navigate(result.User.Policy?.IsAdministrator ? 'dashboard' : 'home');
         } catch (err) {
-            setError(errorText(err, 'Couldn\'t set the new password. Try again.'));
+            setError(errorText(err, 'Couldn’t set the new password. Try again.'));
         } finally {
             setBusy(false);
         }
@@ -173,98 +172,87 @@ export const ForgotPasswordPage = () => {
                 await alert({ title: globalize.translate('ButtonForgotPassword'), text: globalize.translate('MessageForgotPasswordInNetworkRequired') });
             }
         } catch {
-            setError('Couldn\'t reach the server. Try again.');
+            setError('Couldn’t reach the server. Try again.');
         }
     }, [ username, navigate ]);
 
     const serverOption = (
-        <p className='fieldDescription' style={{ marginTop: '1.5em' }}>
+        <p className='khylo-auth__note'>
             Nobody can approve it?{' '}
-            <button
-                type='button'
-                onClick={() => { void resetOnServer(); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
-            >
+            <button type='button' className='khylo-auth__link khylo-auth__link--inline' onClick={() => { void resetOnServer(); }}>
                 Reset it on the server itself
             </button>
-            {' '}(from your home network, with access to the server&apos;s files).
+            {' '}(from your home network, with access to the server’s files).
         </p>
     );
+    const errorLine = <p className='khylo-auth__error' role='alert'>{error}</p>;
+    const name = username.trim();
+
+    if (step.kind === 'waiting') {
+        return (
+            <KhyloAuthPage id='forgotPasswordPage' title='Your code' lead='Give this code only to the person helping you.'>
+                <div className='khylo-auth__code' role='img' aria-label={`Code ${step.code.split('').join(' ')}`}>
+                    {/* eslint-disable-next-line react/no-array-index-key */}
+                    {step.code.split('').map((letter, i) => <span key={i} aria-hidden='true'>{letter}</span>)}
+                </div>
+                <p className='khylo-auth__waiting'>
+                    <span className='khylo-spinner' aria-hidden='true' />
+                    {`Waiting for approval. The code works for ${minutesAndSeconds((step.expiresAt - now) / 1000)}.`}
+                </p>
+                <p className='khylo-auth__text'>{`Approve it on a device that’s still signed in as ${name}:`}</p>
+                <ul className='khylo-auth__text'>
+                    <li>on your TV: <b>Settings</b>, <b>Approve a code</b></li>
+                    <li>on an iPhone or iPad: <b>Account</b>, <b>Add a Device</b></li>
+                    <li>in a web browser: <b>Settings</b>, <b>Add a device</b></li>
+                </ul>
+                <p className='khylo-auth__text'>Or read the code to someone who manages this server. They approve it in the dashboard under <b>Users</b>.</p>
+                <KhyloButton size='lg' fullWidth onClick={() => setStep({ kind: 'name' })}>Start again</KhyloButton>
+                {errorLine}
+                {serverOption}
+            </KhyloAuthPage>
+        );
+    }
+
+    if (step.kind === 'approved') {
+        return (
+            <KhyloAuthPage id='forgotPasswordPage' title='Choose a new password' lead={`Approved. This is the new password for ${name}.`}>
+                <form onSubmit={e => { void choosePassword(e); }}>
+                    <KhyloField type='password' id='txtNewPassword' label='New password' autoComplete='new-password' value={password} onChange={e => setPassword(e.target.value)} />
+                    <KhyloField type='password' id='txtNewPasswordConfirm' label='New password again' autoComplete='new-password' value={confirm} onChange={e => setConfirm(e.target.value)} />
+                    {errorLine}
+                    <KhyloButton type='submit' variant='primary' size='lg' className='khylo-auth__submit' fullWidth disabled={busy}>{busy ? 'Saving…' : 'Save and sign in'}</KhyloButton>
+                </form>
+            </KhyloAuthPage>
+        );
+    }
+
+    if (step.kind === 'expired') {
+        return (
+            <KhyloAuthPage id='forgotPasswordPage' title='That code ran out' lead='It wasn’t approved in time, or it was turned down.'>
+                <KhyloButton variant='primary' size='lg' fullWidth onClick={() => setStep({ kind: 'name' })}>Start again</KhyloButton>
+                {errorLine}
+                {serverOption}
+            </KhyloAuthPage>
+        );
+    }
 
     return (
-        <Page id='forgotPasswordPage' className='standalonePage forgotPasswordPage mainAnimatedPage' shouldAutoFocus>
-            <div className='padded-left padded-right padded-bottom-page'>
-                <div style={{ textAlign: 'left', maxWidth: '34em', margin: '0 auto' }}>
-                    <h1>{globalize.translate('ButtonForgotPassword')}</h1>
-
-                    {step.kind === 'name' && (
-                        <form onSubmit={e => { void askForCode(e); }}>
-                            <div className='inputContainer'>
-                                <Input
-                                    type='text'
-                                    id='txtName'
-                                    label={globalize.translate('LabelUser')}
-                                    autoComplete='username'
-                                    value={username}
-                                    onChange={e => setUsername(e.target.value)}
-                                />
-                                <div className='fieldDescription'>
-                                    You&apos;ll get a code. Approve it on a device that&apos;s still signed in as you, or ask someone who manages
-                                    this server to approve it. Then you choose a new password here.
-                                </div>
-                            </div>
-                            {error && <p className='fieldDescription' style={{ color: '#ef8f8f' }}>{error}</p>}
-                            <Button type='submit' id='btnSubmit' className='raised submit block' title={busy ? 'Asking…' : 'Get a code'} />
-                            <Button type='button' id='btnCancel' className='raised cancel block btnCancel' title={globalize.translate('ButtonCancel')} onClick={() => navigate(-1)} />
-                            {serverOption}
-                        </form>
-                    )}
-
-                    {step.kind === 'waiting' && (
-                        <div>
-                            <p>Your code:</p>
-                            <p style={{ fontSize: '2.4em', fontWeight: 700, letterSpacing: '0.25em', margin: '0.2em 0 0.4em' }} aria-live='polite'>{step.code}</p>
-                            <p className='fieldDescription'>
-                                {`Expires in ${minutesAndSeconds((step.expiresAt - now) / 1000)}. `}
-                                Give this code only to the person helping you.
-                            </p>
-                            <p>Approve it on a device that&apos;s still signed in as {username.trim()}:</p>
-                            <ul>
-                                <li>on your TV: <b>Settings</b>, <b>Approve a code</b></li>
-                                <li>on an iPhone or iPad: <b>Account</b>, <b>Add a Device</b></li>
-                                <li>in a web browser: <b>Settings</b>, <b>Add a device</b> (Quick Connect)</li>
-                            </ul>
-                            <p>Or read the code to someone who manages this server. They approve it in the dashboard under <b>Users</b>.</p>
-                            <p className='fieldDescription'>Waiting for approval…</p>
-                            <Button type='button' className='raised cancel block' title='Start again' onClick={() => setStep({ kind: 'name' })} />
-                            {serverOption}
-                        </div>
-                    )}
-
-                    {step.kind === 'approved' && (
-                        <form onSubmit={e => { void choosePassword(e); }}>
-                            <p>Approved. Choose a new password for {username.trim()}.</p>
-                            <div className='inputContainer'>
-                                <Input type='password' id='txtNewPassword' label='New password' autoComplete='new-password' value={password} onChange={e => setPassword(e.target.value)} />
-                            </div>
-                            <div className='inputContainer'>
-                                <Input type='password' id='txtNewPasswordConfirm' label='New password again' autoComplete='new-password' value={confirm} onChange={e => setConfirm(e.target.value)} />
-                            </div>
-                            {error && <p className='fieldDescription' style={{ color: '#ef8f8f' }}>{error}</p>}
-                            <Button type='submit' className='raised submit block' title={busy ? 'Saving…' : 'Save and sign in'} />
-                        </form>
-                    )}
-
-                    {step.kind === 'expired' && (
-                        <div>
-                            <p>That code ran out before it was approved, or it was turned down.</p>
-                            <Button type='button' className='raised submit block' title='Start again' onClick={() => setStep({ kind: 'name' })} />
-                            {serverOption}
-                        </div>
-                    )}
+        <KhyloAuthPage
+            id='forgotPasswordPage'
+            title={globalize.translate('ButtonForgotPassword')}
+            lead='You’ll get a code. Approve it on a device that’s still signed in as you, or ask someone who manages this server to approve it. Then you choose a new password here.'
+            shouldAutoFocus
+        >
+            <form onSubmit={e => { void askForCode(e); }}>
+                <KhyloField id='txtName' label={globalize.translate('LabelUser')} autoComplete='username' autoCapitalize='off' value={username} onChange={e => setUsername(e.target.value)} />
+                {errorLine}
+                <KhyloButton type='submit' id='btnSubmit' variant='primary' size='lg' className='khylo-auth__submit' fullWidth disabled={busy}>{busy ? 'Asking…' : 'Get a code'}</KhyloButton>
+                <div className='khylo-auth__links'>
+                    <button type='button' id='btnCancel' className='khylo-auth__link' onClick={() => navigate(-1)}>{globalize.translate('ButtonCancel')}</button>
                 </div>
-            </div>
-        </Page>
+                {serverOption}
+            </form>
+        </KhyloAuthPage>
     );
 };
 

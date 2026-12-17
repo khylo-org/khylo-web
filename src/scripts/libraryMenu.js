@@ -345,12 +345,7 @@ function refreshLibraryInfoInDrawer(user) {
         html += globalize.translate('HeaderUser');
         html += '</h3>';
 
-        if (appHost.supports(AppFeature.MultiServer)) {
-            html += `<a is="khylo-linkbutton" class="navMenuOption lnkMediaFolder btnSelectServer" data-itemid="selectserver" href="#"><span class="material-icons navMenuOptionIcon storage" aria-hidden="true"></span><span class="navMenuOptionText">${globalize.translate('SelectServer')}</span></a>`;
-        }
-
         html += `<a is="khylo-linkbutton" class="navMenuOption lnkMediaFolder btnSettings" data-itemid="settings" href="#"><span class="material-icons navMenuOptionIcon settings" aria-hidden="true"></span><span class="navMenuOptionText">${globalize.translate('Settings')}</span></a>`;
-        html += `<a is="khylo-linkbutton" class="navMenuOption lnkMediaFolder btnLogout" data-itemid="logout" href="#"><span class="material-icons navMenuOptionIcon exit_to_app" aria-hidden="true"></span><span class="navMenuOptionText">${globalize.translate('ButtonSignOut')}</span></a>`;
 
         if (appHost.supports(AppFeature.ExitMenu)) {
             html += `<a is="khylo-linkbutton" class="navMenuOption lnkMediaFolder exitApp" data-itemid="exitapp" href="#"><span class="material-icons navMenuOptionIcon close" aria-hidden="true"></span><span class="navMenuOptionText">${globalize.translate('ButtonExitApp')}</span></a>`;
@@ -362,11 +357,6 @@ function refreshLibraryInfoInDrawer(user) {
     // add buttons to navigation drawer
     navDrawerScrollContainer.innerHTML = html;
 
-    const btnSelectServer = navDrawerScrollContainer.querySelector('.btnSelectServer');
-    if (btnSelectServer) {
-        btnSelectServer.addEventListener('click', onSelectServerClick);
-    }
-
     const btnSettings = navDrawerScrollContainer.querySelector('.btnSettings');
     if (btnSettings) {
         btnSettings.addEventListener('click', onSettingsClick);
@@ -377,10 +367,6 @@ function refreshLibraryInfoInDrawer(user) {
         btnExit.addEventListener('click', onExitAppClick);
     }
 
-    const btnLogout = navDrawerScrollContainer.querySelector('.btnLogout');
-    if (btnLogout) {
-        btnLogout.addEventListener('click', onLogoutClick);
-    }
 }
 
 function onSidebarLinkClick() {
@@ -500,20 +486,12 @@ function onMainDrawerClick(e) {
     }
 }
 
-function onSelectServerClick() {
-    Dashboard.selectServer();
-}
-
 function onSettingsClick() {
     Dashboard.navigate('mypreferencesmenu');
 }
 
 function onExitAppClick() {
     appHost.exit();
-}
-
-function onLogoutClick() {
-    Dashboard.logout();
 }
 
 function updateCastIcon() {

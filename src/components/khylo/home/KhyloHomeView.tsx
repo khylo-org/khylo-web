@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useEffect, type FC } from 'react';
+import React, { useState, useMemo, useEffect, type FC, type ReactNode } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
 
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
@@ -16,12 +16,16 @@ import { SortOrder } from '@khylo/sdk/lib/generated-client/models/sort-order';
 import { ItemFields } from '@khylo/sdk/lib/generated-client/models/item-fields';
 
 import { useApi } from 'hooks/useApi';
-import { KhyloHero } from './KhyloHero';
+import { KhyloHero, type HeroFeature } from './KhyloHero';
+import { KhyloTvNowRow } from './KhyloTvNowRow';
 import { KhyloContentRail } from '../media/KhyloContentRail';
 import { KhyloMediaCard } from '../media/KhyloMediaCard';
 import { KhyloSkeleton } from '../ui/KhyloSkeleton';
 import { KhyloButton } from '../ui/KhyloButton';
+import { KhyloSegment } from '../ui/KhyloSegment';
+import { getLibraryRoute, useUserLibraries } from '../shell/places';
 import {
+    getHeroImageUrl,
     getHiddenContinueItemIds,
     isEbookMediaItem,
     isAudiobookMediaItem,
@@ -43,6 +47,9 @@ const HERO_ITEM_FIELDS = [
     ItemFields.MediaSources
 ];
 
+// More than this and Home gets long; every library is a click away in the sidebar
+const MAX_LIBRARY_ROWS = 4;
+
 type WatchlistFilter = 'all' | 'movies' | 'shows';
 type ContinueTab = 'watching' | 'listening' | 'reading';
 
@@ -50,6 +57,18 @@ const CONTINUE_TABS: { id: ContinueTab; label: string }[] = [
     { id: 'watching', label: 'Watching' },
     { id: 'listening', label: 'Listening' },
     { id: 'reading', label: 'Reading' }
+];
+
+const CONTINUE_EMPTY: Record<ContinueTab, string> = {
+    watching: 'Movies and episodes you start show up here, so you can pick up where you left off.',
+    listening: 'Audiobooks you start listening to show up here.',
+    reading: 'Books you start reading show up here.'
+};
+
+const WATCHLIST_FILTERS: { id: WatchlistFilter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'movies', label: 'Movies' },
+    { id: 'shows', label: 'TV shows' }
 ];
 
 /** Most recent activity for a book or audiobook: server play date, or the local reader's last-read date. */
@@ -155,46 +174,60 @@ export const KhyloHomeView: FC = () => {
         enabled: Boolean(api && userId && !isWatchlist && !isHistory)
     });
 
-    // 3. Recently Added in TV Shows
-    const { data: latestShowsData, isLoading: isLatestShowsLoading } = useQuery({
-        queryKey: ['KhyloHome', 'LatestShows', userId],
+    const isHome = !isWatchlist && !isHistory && !isContinuePage;
+
+    // 3. Recently added: films, and shows with their new episodes grouped. Not music, which has its own pages.
+    const { data: latestData, isLoading: isLatestLoading } = useQuery({
+        queryKey: ['KhyloHome', 'Latest', userId],
         queryFn: async () => {
-            if (!api || !userId) return [];
-            const res = await getLibraryApi(api).getItems({
+            const res = await getLibraryApi(api!).getLatestMedia({
                 userId,
-                includeItemTypes: [BaseItemKind.Series],
-                sortBy: [ItemSortBy.DateCreated],
-                sortOrder: [SortOrder.Descending],
-                recursive: true,
-                limit: 16,
+                includeItemTypes: [BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo],
+                limit: 20,
                 fields: HERO_ITEM_FIELDS
             });
-            return res.data.Items || [];
+            return res.data;
         },
-        enabled: Boolean(api && userId && !isWatchlist && !isHistory && !isContinuePage)
+        enabled: Boolean(api && userId && isHome)
     });
 
-    // 4. Recently Added in Movies
-    const { data: latestMoviesData, isLoading: isLatestMoviesLoading } = useQuery({
-        queryKey: ['KhyloHome', 'LatestMovies', userId],
+    // 4. The newest in each film and show library. Built from the library list, so a new library gets its row by itself.
+    const { data: userLibraries } = useUserLibraries();
+    const rowLibraries = useMemo(() => (userLibraries ?? [])
+        .filter(v => v.CollectionType === 'movies' || v.CollectionType === 'tvshows')
+        .slice(0, MAX_LIBRARY_ROWS), [userLibraries]);
+    const libraryRows = useQueries({
+        queries: rowLibraries.map(library => ({
+            queryKey: ['KhyloHome', 'NewIn', userId, library.Id],
+            queryFn: async () => {
+                const res = await getLibraryApi(api!).getLatestMedia({ userId, parentId: library.Id, limit: 18, fields: HERO_ITEM_FIELDS });
+                return res.data;
+            },
+            enabled: Boolean(api && userId && isHome)
+        }))
+    });
+
+    // Your favorites (the same list as the Watchlist page)
+    const { data: favoritesData } = useQuery({
+        queryKey: ['KhyloHome', 'Favorites', userId],
         queryFn: async () => {
-            if (!api || !userId) return [];
-            const res = await getLibraryApi(api).getItems({
+            const res = await getLibraryApi(api!).getItems({
                 userId,
-                includeItemTypes: [BaseItemKind.Movie],
-                sortBy: [ItemSortBy.DateCreated],
-                sortOrder: [SortOrder.Descending],
+                isFavorite: true,
                 recursive: true,
+                includeItemTypes: [BaseItemKind.Movie, BaseItemKind.Series],
+                sortBy: [ItemSortBy.DatePlayed, ItemSortBy.SortName],
+                sortOrder: [SortOrder.Descending],
                 limit: 16,
                 fields: HERO_ITEM_FIELDS
             });
             return res.data.Items || [];
         },
-        enabled: Boolean(api && userId && !isWatchlist && !isHistory && !isContinuePage)
+        enabled: Boolean(api && userId && isHome)
     });
 
     // 5. Recommended / Popular on Server (Highest Community Rating)
-    const { data: recommendedData, isLoading: isRecommendedLoading } = useQuery({
+    const { data: recommendedData } = useQuery({
         queryKey: ['KhyloHome', 'Recommended', userId],
         queryFn: async () => {
             if (!api || !userId) return [];
@@ -209,11 +242,11 @@ export const KhyloHomeView: FC = () => {
             });
             return (res.data.Items || []).filter(item => item.CommunityRating && item.CommunityRating > 0);
         },
-        enabled: Boolean(api && userId && !isWatchlist && !isHistory && !isContinuePage)
+        enabled: Boolean(api && userId && isHome)
     });
 
     // 6. Collections / BoxSets (Home)
-    const { data: collectionsData, isLoading: isCollectionsLoading } = useQuery({
+    const { data: collectionsData } = useQuery({
         queryKey: ['KhyloHome', 'Collections', userId],
         queryFn: async () => {
             if (!api || !userId) return [];
@@ -230,7 +263,7 @@ export const KhyloHomeView: FC = () => {
             });
             return res.data.Items || [];
         },
-        enabled: Boolean(api && userId && !isWatchlist && !isHistory && !isContinuePage)
+        enabled: Boolean(api && userId && isHome)
     });
 
     // 7. Watchlist Data (Favorites)
@@ -280,8 +313,9 @@ export const KhyloHomeView: FC = () => {
     // 1. Movies & TV Shows Continue Watching Queue (Strictly Video media only)
     // Strictly shows only ONE episode per series (the left-off episode, or next if finished)
     // Explicit Rule: Strictly Episode, Movie, or Video. NEVER Series or Season containers.
-    const continueWatchingItems = useMemo(() => {
-        const items: BaseItemDto[] = [];
+    const { inProgressItems, nextUpItems } = useMemo(() => {
+        const inProgress: BaseItemDto[] = [];
+        const upNext: BaseItemDto[] = [];
         const seenIds = new Set<string>();
         const seenSeries = new Set<string>();
 
@@ -346,14 +380,14 @@ export const KhyloHomeView: FC = () => {
             if (seriesKey && seenSeries.has(seriesKey)) continue;
             if (hiddenContinueIds.has(item.Id) || (item.SeriesId && hiddenContinueIds.has(item.SeriesId))) continue;
 
-            items.push(item);
+            inProgress.push(item);
             seenIds.add(item.Id);
             if (seriesKey) {
                 seenSeries.add(seriesKey);
             }
         }
 
-        // 3. Supplement with Next Up episodes for series not already active in resume - exactly 1 per series
+        // 3. Next up: the next episode of every show that isn't already in progress - exactly 1 per series
         if (nextUpData && nextUpData.length > 0) {
             for (const item of nextUpData) {
                 if (!item.Id || seenIds.has(item.Id)) continue;
@@ -364,7 +398,7 @@ export const KhyloHomeView: FC = () => {
                 if (seriesKey && seenSeries.has(seriesKey)) continue;
                 if (hiddenContinueIds.has(item.Id) || (item.SeriesId && hiddenContinueIds.has(item.SeriesId))) continue;
 
-                items.push(item);
+                upNext.push(item);
                 seenIds.add(item.Id);
                 if (seriesKey) {
                     seenSeries.add(seriesKey);
@@ -372,8 +406,11 @@ export const KhyloHomeView: FC = () => {
             }
         }
 
-        return items;
+        return { inProgressItems: inProgress, nextUpItems: upNext };
     }, [resumeData, nextUpData, hiddenContinueIds]);
+
+    // The Continue page shows both together
+    const continueWatchingItems = useMemo(() => [ ...inProgressItems, ...nextUpItems ], [ inProgressItems, nextUpItems ]);
 
     // 2. Dedicated Continue Listening Queue (Audiobooks only, collapsed multi-parts)
     const continueListeningItems = useMemo(() => {
@@ -476,25 +513,26 @@ export const KhyloHomeView: FC = () => {
         void queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'Books'] });
     };
 
-    // Hero billboard: Spotlight/Featured from newest additions
-    const heroItems = useMemo(() => {
-        const pool = [ ...(latestMoviesData || []), ...(latestShowsData || []) ];
-        if (pool.length > 0) {
-            const withBackdrops = pool.filter(item =>
-                (item.BackdropImageTags && item.BackdropImageTags.length > 0) ||
-                (item.ParentBackdropImageTags && item.ParentBackdropImageTags.length > 0) ||
-                (item.ImageTags?.Thumb)
-            );
-            if (withBackdrops.length > 0) {
-                return withBackdrops.slice(0, 5);
+    // The top: a few things to carry on with, then what's new. Each needs a wide picture to fill it.
+    const features = useMemo(() => {
+        const seen = new Set<string>();
+        const out: HeroFeature[] = [];
+        const add = (items: BaseItemDto[], why: string, max: number) => {
+            let added = 0;
+            for (const item of items) {
+                const key = item.SeriesId || item.Id;
+                if (added === max) return;
+                if (!key || seen.has(key) || !getHeroImageUrl(api, item)) continue;
+                seen.add(key);
+                out.push({ item, why });
+                added++;
             }
-            return pool.slice(0, 5);
-        }
-        if (continueWatchingItems.length > 0) {
-            return continueWatchingItems.slice(0, 5);
-        }
-        return [];
-    }, [latestMoviesData, latestShowsData, continueWatchingItems]);
+        };
+        add(inProgressItems, 'Continue watching', 2);
+        add(nextUpItems, 'Up next', 1);
+        add(latestData ?? [], 'Recently added', 4);
+        return out;
+    }, [ api, inProgressItems, nextUpItems, latestData ]);
 
     // Chronological grouping for History
     const historyGroups = useMemo(() => {
@@ -508,8 +546,8 @@ export const KhyloHomeView: FC = () => {
         const groups: { label: string; items: BaseItemDto[] }[] = [
             { label: 'Today', items: [] },
             { label: 'Yesterday', items: [] },
-            { label: 'This Week', items: [] },
-            { label: 'Earlier This Month', items: [] },
+            { label: 'This week', items: [] },
+            { label: 'Earlier this month', items: [] },
             { label: 'Older', items: [] }
         ];
 
@@ -533,377 +571,167 @@ export const KhyloHomeView: FC = () => {
         return groups.filter(g => g.items.length > 0);
     }, [historyData]);
 
-    // --- Sub-View: Continue (Watching / Listening / Reading) ---
+    // --- Continue, Watchlist and History: a title, what's in it, then a grid ---
     if (isContinuePage) {
         const isVideoTab = continueTab === 'watching';
-        let tabItems = continueReadingItems;
-        if (isVideoTab) {
-            tabItems = continueWatchingItems;
-        } else if (continueTab === 'listening') {
-            tabItems = continueListeningItems;
-        }
-        const isTabLoading = isResumeLoading || (isVideoTab && isNextUpLoading);
-        const emptyText = {
-            watching: 'Movies and episodes you start will show up here so you can pick up where you left off.',
-            listening: 'Audiobooks you start listening to will show up here.',
-            reading: 'Books you start reading will show up here.'
-        }[continueTab];
-        const gridClassName = classNames('khylo-subview__grid', isVideoTab ? 'khylo-subview__grid--wide' : 'khylo-subview__grid--books');
-
+        const tabItems = { watching: continueWatchingItems, listening: continueListeningItems, reading: continueReadingItems }[continueTab];
         return (
-            <div className='khylo-subview'>
-                <div className='khylo-subview__header'>
-                    <div className='khylo-subview__title-row'>
-                        <div className='khylo-subview__heading-group'>
-                            <h1 className='khylo-subview__title'>Continue</h1>
-                            {tabItems.length > 0 && (
-                                <span className='khylo-subview__count-pill'>
-                                    {tabItems.length} {tabItems.length === 1 ? 'Title' : 'Titles'}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <p className='khylo-subview__subtitle'>
-                        Everything you have started, in one place
-                    </p>
-
-                    <div className='khylo-subview__filters' role='tablist'>
-                        {CONTINUE_TABS.map(tab => (
-                            <button
-                                key={tab.id}
-                                type='button'
-                                role='tab'
-                                aria-selected={continueTab === tab.id}
-                                className={classNames('khylo-subview__filter-btn', {
-                                    'khylo-subview__filter-btn--active': continueTab === tab.id
-                                })}
-                                onClick={() => setSearchParams({ tab: 'continue', type: tab.id }, { replace: true })}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className='khylo-subview__content'>
-                    {isTabLoading && tabItems.length === 0 && (
-                        <div className={gridClassName}>
-                            {Array.from({ length: 8 }).map((_, idx) => (
-                                <div key={idx} className='khylo-subview__card-wrap'>
-                                    <KhyloSkeleton variant='card' aspectRatio={isVideoTab ? '16:9' : '2:3'} />
-                                    <div style={{ marginTop: 10 }}>
-                                        <KhyloSkeleton variant='text' width='80%' />
-                                        <KhyloSkeleton variant='text' width='45%' />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {tabItems.length > 0 && (
-                        <div className={gridClassName}>
-                            {tabItems.map(item => (
-                                <div key={item.Id} className='khylo-subview__card-wrap'>
-                                    <KhyloMediaCard
-                                        item={item}
-                                        variant={isVideoTab ? 'continue' : 'book'}
-                                        onRemoveFromContinue={isVideoTab ? handleRemoveContinueWatching : handleRemoveContinueBook}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {!isTabLoading && tabItems.length === 0 && (
-                        <div className='khylo-subview__empty'>
-                            <div className='khylo-subview__empty-icon'>
-                                <PlayCircleOutlineIcon />
-                            </div>
-                            <h3 className='khylo-subview__empty-title'>Nothing in progress</h3>
-                            <p className='khylo-subview__empty-desc'>{emptyText}</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+            <MyStuffPage
+                title='Continue'
+                count={tabItems.length}
+                isLoading={isResumeLoading || (isVideoTab && isNextUpLoading)}
+                shape={isVideoTab ? 'wide' : 'book'}
+                toolbar={
+                    <KhyloSegment
+                        label='What to continue'
+                        options={CONTINUE_TABS}
+                        value={continueTab}
+                        onChange={type => setSearchParams({ tab: 'continue', type }, { replace: true })}
+                    />
+                }
+                emptyIcon={<PlayCircleOutlineIcon />}
+                emptyTitle='Nothing in progress'
+                emptyText={CONTINUE_EMPTY[continueTab]}
+            >
+                {tabItems.map(item => (
+                    <KhyloMediaCard
+                        key={item.Id}
+                        item={item}
+                        variant={isVideoTab ? 'continue' : 'book'}
+                        onRemoveFromContinue={isVideoTab ? handleRemoveContinueWatching : handleRemoveContinueBook}
+                    />
+                ))}
+            </MyStuffPage>
         );
     }
 
-    // --- Sub-View: Watchlist (Spec 103, 106) ---
     if (isWatchlist) {
-        const savedItems = watchlistData || [];
         return (
-            <div className='khylo-subview'>
-                <div className='khylo-subview__header'>
-                    <div className='khylo-subview__title-row'>
-                        <div className='khylo-subview__heading-group'>
-                            <h1 className='khylo-subview__title'>My Watchlist</h1>
-                            {savedItems.length > 0 && (
-                                <span className='khylo-subview__count-pill'>
-                                    {savedItems.length} {savedItems.length === 1 ? 'Title' : 'Titles'} Saved
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <p className='khylo-subview__subtitle'>
-                        Your curated queue of movies and series to watch next
-                    </p>
-
-                    {/* Filter Bar */}
-                    <div className='khylo-subview__filters'>
-                        <button
-                            type='button'
-                            className={classNames('khylo-subview__filter-btn', {
-                                'khylo-subview__filter-btn--active': watchlistFilter === 'all'
-                            })}
-                            onClick={() => setWatchlistFilter('all')}
-                        >
-                            All Titles
-                        </button>
-                        <button
-                            type='button'
-                            className={classNames('khylo-subview__filter-btn', {
-                                'khylo-subview__filter-btn--active': watchlistFilter === 'movies'
-                            })}
-                            onClick={() => setWatchlistFilter('movies')}
-                        >
-                            Movies
-                        </button>
-                        <button
-                            type='button'
-                            className={classNames('khylo-subview__filter-btn', {
-                                'khylo-subview__filter-btn--active': watchlistFilter === 'shows'
-                            })}
-                            onClick={() => setWatchlistFilter('shows')}
-                        >
-                            TV Shows
-                        </button>
-                    </div>
-                </div>
-
-                <div className='khylo-subview__content'>
-                    {isWatchlistLoading ? (
-                        <div className='khylo-subview__grid'>
-                            {Array.from({ length: 12 }).map((_, idx) => (
-                                <div key={idx} className='khylo-subview__card-wrap'>
-                                    <KhyloSkeleton variant='card' aspectRatio='2:3' />
-                                    <div style={{ marginTop: 10 }}>
-                                        <KhyloSkeleton variant='text' width='80%' />
-                                        <KhyloSkeleton variant='text' width='45%' />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : savedItems.length > 0 ? (
-                        <div className='khylo-subview__grid'>
-                            {savedItems.map(item => (
-                                <div key={item.Id} className='khylo-subview__card-wrap'>
-                                    <KhyloMediaCard item={item} variant='poster' />
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className='khylo-subview__empty'>
-                            <div className='khylo-subview__empty-icon'>
-                                <BookmarkBorderIcon />
-                            </div>
-                            <h3 className='khylo-subview__empty-title'>Your Watchlist is Empty</h3>
-                            <p className='khylo-subview__empty-desc'>
-                                Click the &ldquo;Add to List&rdquo; button on any movie or TV show to save it to your personal queue.
-                            </p>
-                            <KhyloButton
-                                variant='primary'
-                                onClick={() => {
-                                    setSearchParams({});
-                                    navigate('/home');
-                                }}
-                            >
-                                Browse Featured Titles
-                            </KhyloButton>
-                        </div>
-                    )}
-                </div>
-            </div>
+            <MyStuffPage
+                title='Watchlist'
+                count={watchlistData?.length ?? 0}
+                isLoading={isWatchlistLoading}
+                toolbar={<KhyloSegment label='What to show' options={WATCHLIST_FILTERS} value={watchlistFilter} onChange={setWatchlistFilter} />}
+                emptyIcon={<BookmarkBorderIcon />}
+                emptyTitle='Nothing saved yet'
+                emptyText='Add a movie or show to your watchlist from its page, or by right-clicking it, and it waits for you here.'
+                emptyAction={<KhyloButton variant='primary' onClick={() => navigate('/home')}>Find something to watch</KhyloButton>}
+            >
+                {watchlistData?.map(item => <KhyloMediaCard key={item.Id} item={item} />)}
+            </MyStuffPage>
         );
     }
 
-    // --- Sub-View: Watch History (Spec 103, 107) ---
     if (isHistory) {
         return (
-            <div className='khylo-subview'>
-                <div className='khylo-subview__header'>
-                    <div className='khylo-subview__title-row'>
-                        <div className='khylo-subview__heading-group'>
-                            <h1 className='khylo-subview__title'>Watch History</h1>
-                            {historyData && historyData.length > 0 && (
-                                <span className='khylo-subview__count-pill'>
-                                    {historyData.length} {historyData.length === 1 ? 'Title' : 'Titles'}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <p className='khylo-subview__subtitle'>
-                        Titles and episodes you have streamed across your Khylo media library
-                    </p>
-                </div>
-
-                <div className='khylo-subview__content'>
-                    {isHistoryLoading ? (
-                        <div className='khylo-subview__grid'>
-                            {Array.from({ length: 12 }).map((_, idx) => (
-                                <div key={idx} className='khylo-subview__card-wrap'>
-                                    <KhyloSkeleton variant='card' aspectRatio='2:3' />
-                                    <div style={{ marginTop: 10 }}>
-                                        <KhyloSkeleton variant='text' width='80%' />
-                                        <KhyloSkeleton variant='text' width='45%' />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : historyGroups.length > 0 ? (
-                        <div className='khylo-subview__history-groups'>
-                            {historyGroups.map(group => (
-                                <section key={group.label} className='khylo-subview__history-group'>
-                                    <h2 className='khylo-subview__group-title'>{group.label}</h2>
-                                    <div className='khylo-subview__grid'>
-                                        {group.items.map(item => (
-                                            <div key={item.Id} className='khylo-subview__card-wrap'>
-                                                <KhyloMediaCard item={item} variant='poster' />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className='khylo-subview__empty'>
-                            <div className='khylo-subview__empty-icon'>
-                                <HistoryIcon />
-                            </div>
-                            <h3 className='khylo-subview__empty-title'>No Watch History Yet</h3>
-                            <p className='khylo-subview__empty-desc'>
-                                As you stream movies and shows on Khylo, your playback history and completed titles will appear here.
-                            </p>
-                            <KhyloButton
-                                variant='primary'
-                                onClick={() => {
-                                    navigate('/home');
-                                }}
-                            >
-                                Discover Movies &amp; Shows
-                            </KhyloButton>
-                        </div>
-                    )}
-                </div>
-            </div>
+            <MyStuffPage
+                title='History'
+                count={historyData?.length ?? 0}
+                isLoading={isHistoryLoading}
+                emptyIcon={<HistoryIcon />}
+                emptyTitle='Nothing watched yet'
+                emptyText='Movies and episodes you finish are listed here, newest first.'
+                emptyAction={<KhyloButton variant='primary' onClick={() => navigate('/home')}>Find something to watch</KhyloButton>}
+                groups={historyGroups.map(group => ({
+                    label: group.label,
+                    children: group.items.map(item => <KhyloMediaCard key={item.Id} item={item} />)
+                }))}
+            />
         );
     }
 
-    // --- Default View: Cinematic Home Dashboard ---
-    const isHeroLoading = isLatestMoviesLoading && isLatestShowsLoading && isResumeLoading;
-    const isContinueLoading = isResumeLoading || isNextUpLoading;
+    // --- Home ---
+    const isContinueLoading = isResumeLoading && inProgressItems.length === 0;
 
     return (
         <div className='khylo-home'>
-            {/* 1. Cinematic Hero Billboard (Featured Spotlight) */}
-            {(heroItems.length > 0 || isHeroLoading) && (
-                <KhyloHero
-                    items={heroItems}
-                    contextTag='Featured'
-                    isLoading={isHeroLoading}
-                />
-            )}
+            <KhyloHero features={features} isLoading={isResumeLoading || isLatestLoading} />
 
-            {/* 2. Unified Continue Watching Rail (Movies & TV Shows only) */}
-            {(isContinueLoading || continueWatchingItems.length > 0) && (
+            <div className={classNames('khylo-home__rows', { 'khylo-home__rows--first': features.length === 0 && !isResumeLoading && !isLatestLoading })}>
                 <KhyloContentRail
                     id='continue-watching'
-                    title='Continue Watching'
-                    subtitle='Pick up where you left off'
-                    items={continueWatchingItems}
+                    title='Continue watching'
+                    items={inProgressItems}
                     variant='continue'
-                    isLoading={isContinueLoading && continueWatchingItems.length === 0}
-                    headerAction={
-                        <button
-                            type='button'
-                            className='khylo-home__see-all'
-                            onClick={() => navigate('/home?tab=continue')}
-                        >
-                            See all
-                        </button>
-                    }
+                    isLoading={isContinueLoading}
+                    onShowAll={() => navigate('/home?tab=continue')}
                     onRemoveFromContinue={handleRemoveContinueWatching}
                 />
-            )}
-
-            {/* 3. Combined Continue Reading & Listening Rail (audiobooks and books, smaller than Continue Watching) */}
-            {continueBooksItems.length > 0 && (
+                <KhyloContentRail id='next-up' title='Next up' items={nextUpItems} variant='continue' onRemoveFromContinue={handleRemoveContinueWatching} />
                 <KhyloContentRail
                     id='continue-books'
-                    title='Continue Reading & Listening'
-                    subtitle='Pick up where you left off in your books and audiobooks'
-                    className='khylo-rail--compact'
+                    title='Continue reading and listening'
+                    className='khylo-row--compact'
                     items={continueBooksItems}
                     variant='book'
                     showMediaTypeBadge
-                    headerAction={
-                        <button
-                            type='button'
-                            className='khylo-home__see-all'
-                            onClick={() => navigate(`/home?tab=continue&type=${isAudiobookMediaItem(continueBooksItems[0]) ? 'listening' : 'reading'}`)}
-                        >
-                            See all
-                        </button>
-                    }
+                    onShowAll={() => navigate(`/home?tab=continue&type=${isAudiobookMediaItem(continueBooksItems[0]) ? 'listening' : 'reading'}`)}
                     onRemoveFromContinue={handleRemoveContinueBook}
                 />
-            )}
+                <KhyloContentRail id='favorites' title='Your favorites' items={favoritesData} onShowAll={() => navigate('/home?tab=watchlist')} />
+                <KhyloTvNowRow />
+                <KhyloContentRail id='recently-added' title='Recently added' items={latestData} isLoading={isLatestLoading} />
+                {rowLibraries.map((library, i) => (
+                    <KhyloContentRail
+                        key={library.Id}
+                        title={`New in ${library.Name}`}
+                        items={libraryRows[i]?.data}
+                        onShowAll={() => navigate(getLibraryRoute(library))}
+                    />
+                ))}
+                <KhyloContentRail id='recommended-for-you' title='Highest rated' items={recommendedData} />
+                <KhyloContentRail id='collections' title='Collections' items={collectionsData} variant='collection' onShowAll={() => navigate('/boxsets')} />
+            </div>
+        </div>
+    );
+};
 
-            {/* 4. Recently Added in TV Shows */}
-            {(isLatestShowsLoading || (latestShowsData && latestShowsData.length > 0)) && (
-                <KhyloContentRail
-                    id='recently-added-tv'
-                    title='Recently Added TV Shows'
-                    subtitle='New series and seasons on your server'
-                    items={latestShowsData}
-                    variant='poster'
-                    isLoading={isLatestShowsLoading}
-                />
-            )}
+interface MyStuffPageProps {
+    title: string;
+    count: number;
+    isLoading: boolean;
+    shape?: 'poster' | 'wide' | 'book';
+    toolbar?: ReactNode;
+    emptyIcon: ReactNode;
+    emptyTitle: string;
+    emptyText: string;
+    emptyAction?: ReactNode;
+    children?: ReactNode;
+    groups?: { label: string; children: ReactNode }[];
+}
 
-            {/* 5. Recently Added in Movies */}
-            {(isLatestMoviesLoading || (latestMoviesData && latestMoviesData.length > 0)) && (
-                <KhyloContentRail
-                    id='recently-added-movies'
-                    title='Recently Added Movies'
-                    subtitle='Fresh cinema added to your collection'
-                    items={latestMoviesData}
-                    variant='poster'
-                    isLoading={isLatestMoviesLoading}
-                />
-            )}
+const SKELETONS = Array.from({ length: 12 }, (_, i) => i);
 
-            {/* 6. Recommended for You (Based on top community ratings and viewer favorites) */}
-            {(isRecommendedLoading || (recommendedData && recommendedData.length > 0)) && (
-                <KhyloContentRail
-                    id='recommended-for-you'
-                    title='Recommended for You'
-                    subtitle='Top rated titles based on server viewer favorites'
-                    items={recommendedData}
-                    variant='poster'
-                    isLoading={isRecommendedLoading}
-                />
-            )}
+/** Continue, Watchlist and History share one page: a title with its count, a choice, and a grid of cards. */
+const MyStuffPage: FC<MyStuffPageProps> = ({ title, count, isLoading, shape = 'poster', toolbar, emptyIcon, emptyTitle, emptyText, emptyAction, children, groups }) => {
+    const grid = `khylo-subview__grid khylo-subview__grid--${shape}`;
+    return (
+        <div className='khylo-subview'>
+            <header className='khylo-subview__header'>
+                <h1>{title}</h1>
+                {count > 0 && <span className='khylo-subview__count'>{`${count} ${count === 1 ? 'title' : 'titles'}`}</span>}
+                {toolbar && <div className='khylo-subview__toolbar'>{toolbar}</div>}
+            </header>
 
-            {/* 7. Collections & Boxsets (Spec 42: wide cards) */}
-            {(isCollectionsLoading || (collectionsData && collectionsData.length > 0)) && (
-                <KhyloContentRail
-                    id='collections'
-                    title='Curated Franchises &amp; Collections'
-                    subtitle='Series and boxset anthologies'
-                    items={collectionsData}
-                    variant='collection'
-                    isLoading={isCollectionsLoading}
-                />
+            {isLoading && count === 0 && (
+                <div className={grid}>
+                    {SKELETONS.map(n => <KhyloSkeleton key={n} variant='card' aspectRatio={shape === 'wide' ? '16:9' : '2:3'} />)}
+                </div>
+            )}
+            {count > 0 && !groups && <div className={grid}>{children}</div>}
+            {groups?.map(group => (
+                <section key={group.label} className='khylo-subview__group' aria-label={group.label}>
+                    <h2>{group.label}</h2>
+                    <div className={grid}>{group.children}</div>
+                </section>
+            ))}
+            {!isLoading && count === 0 && (
+                <div className='khylo-subview__empty'>
+                    {emptyIcon}
+                    <h2>{emptyTitle}</h2>
+                    <p>{emptyText}</p>
+                    {emptyAction}
+                </div>
             )}
         </div>
     );

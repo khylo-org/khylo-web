@@ -233,11 +233,11 @@ export const Component: FC = () => {
                                         size='small'
                                         startIcon={<UploadIcon />}
                                         sx={{
-                                            bgcolor: KHYLO_COLORS.accent,
+                                            bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                             textTransform: 'none',
                                             fontWeight: 600,
                                             fontSize: '0.8rem',
-                                            '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                            '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                         }}
                                     >
                                         Upload Image

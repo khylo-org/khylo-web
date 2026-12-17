@@ -1,4 +1,5 @@
 @use '../../styles/mixins' as *;
+@use '../khylo/ui/tokens' as *;
 
 .toastContainer {
     position: fixed;
@@ -25,13 +26,16 @@
 .toast {
     min-width: 20em;
     box-sizing: border-box;
-    box-shadow: 0 0.0725em 0.29em 0 rgba(0, 0, 0, 0.37);
-    border-radius: 0.15em;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: $radius-menu;
+    background: $flyout !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    color: $text !important;
     cursor: default;
     transition: transform 0.3s ease-out;
     min-height: initial;
-    padding: 1em 1.5em;
-    font-size: 110%;
+    padding: 12px 18px;
+    font-size: 14px;
     margin: 0.25em 0;
     margin-right: auto;
     pointer-events: initial;

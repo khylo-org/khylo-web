@@ -5,28 +5,28 @@
 
 export const KHYLO_COLORS = {
     // Surface & Depth System (Specs 7-8, 130-135)
-    bgFoundation: '#090A0B',
-    bgPrimary: '#090A0B',
-    bgSecondary: '#0E0F10',
-    bgSurface2: '#121314',
-    bgElevated: '#151516',
-    bgSurface3: '#171819',
+    bgFoundation: '#0B0C0E',
+    bgPrimary: '#0B0C0E',
+    bgSecondary: '#101114',
+    bgSurface2: '#17181B',
+    bgElevated: '#17181B',
+    bgSurface3: '#1B1C1F',
 
     // Liquid Glass Formula (Specs 8, 9, 11)
-    bgGlass: 'rgba(18, 19, 20, 0.55)',
+    bgGlass: 'rgba(23, 24, 27, 0.55)',
     bgGlassFilter: 'blur(24px) saturate(120%)',
     bgGlassBorder: '1px solid rgba(255, 255, 255, 0.07)',
     bgGlassShadow: '0 12px 40px rgba(0, 0, 0, 0.28)',
 
     // Gradients & Ambient Dissolves (Specs 35, 83)
-    bgCardOverlay: 'linear-gradient(180deg, rgba(9, 10, 11, 0) 0%, rgba(9, 10, 11, 0.85) 100%)',
-    bgHeroGradient: 'linear-gradient(90deg, rgba(9, 10, 11, 0.96) 0%, rgba(9, 10, 11, 0.72) 45%, rgba(9, 10, 11, 0) 85%)',
-    bgHeroBottomFade: 'linear-gradient(180deg, rgba(9, 10, 11, 0) 0%, rgba(9, 10, 11, 0.85) 60%, #090A0B 100%)',
+    bgCardOverlay: 'linear-gradient(180deg, rgba(11, 12, 14, 0) 0%, rgba(11, 12, 14, 0.85) 100%)',
+    bgHeroGradient: 'linear-gradient(90deg, rgba(11, 12, 14, 0.96) 0%, rgba(11, 12, 14, 0.72) 45%, rgba(11, 12, 14, 0) 85%)',
+    bgHeroBottomFade: 'linear-gradient(180deg, rgba(11, 12, 14, 0) 0%, rgba(11, 12, 14, 0.85) 60%, #0B0C0E 100%)',
 
     // Calico Typography (Specs 6, 134)
-    textPrimary: '#F4F1EC',
-    textSecondary: '#B4AEA7',
-    textMuted: '#858079',
+    textPrimary: '#E8E9EB',
+    textSecondary: '#A4A8AE',
+    textMuted: '#7C8087',
 
     // Signature Orange (Restrained per Spec 6)
     orange: '#D97732',
@@ -49,7 +49,7 @@ export const KHYLO_COLORS = {
 } as const;
 
 export const KHYLO_LIQUID_GLASS = {
-    background: 'rgba(18, 19, 20, 0.55)',
+    background: 'rgba(23, 24, 27, 0.55)',
     backdropFilter: 'blur(24px) saturate(120%)',
     WebkitBackdropFilter: 'blur(24px) saturate(120%)',
     border: '1px solid rgba(255, 255, 255, 0.07)',

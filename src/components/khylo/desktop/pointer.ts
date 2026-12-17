@@ -1,7 +1,10 @@
-// Khylo Windows app: what the mouse is resting on. The window takes its colour from it, and Home's big title shows it.
-// A tiny shared store, so any card can set it and the backdrop and hero can follow it without passing props around.
+// What the mouse is resting on. The page behind takes a soft colour from it.
+// A tiny shared store, so any card can set it and the colour can follow it without passing props around.
 import { useEffect, useState } from 'react';
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
+
+/** A real mouse or trackpad: previews and right-click menus are for those, never for a finger. */
+export const hasMouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 type Listener<T> = (value: T) => void;
 
@@ -49,6 +52,6 @@ export function letGoSoon(delayMs = 1400): void {
 
 export const usePointedItem = pointed.use;
 
-/** A page's own artwork (a title page's backdrop), used for the window colour when nothing is pointed at. */
+/** A page's own artwork (a title page's backdrop), used for the colour behind the page when nothing is pointed at. */
 export const setPageArt = (url: string | null) => pageArt.set(url);
 export const usePageArt = pageArt.use;

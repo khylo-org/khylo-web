@@ -54,8 +54,8 @@ export const KhyloTabs: FC<KhyloTabsProps> = ({ tabs, activeTab, onChange }) => 
                                             height: 18,
                                             fontSize: '0.68rem',
                                             fontWeight: 600,
-                                            bgcolor: activeTab === tab.id ? KHYLO_COLORS.accentMuted : KHYLO_COLORS.surfaceSecondary,
-                                            color: activeTab === tab.id ? KHYLO_COLORS.accent : KHYLO_COLORS.textMuted
+                                            bgcolor: KHYLO_COLORS.surfaceSecondary,
+                                            color: activeTab === tab.id ? KHYLO_COLORS.textPrimary : KHYLO_COLORS.textMuted
                                         }}
                                     />
                                 )}

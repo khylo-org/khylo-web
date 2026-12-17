@@ -264,12 +264,11 @@ export const Component: FC = () => {
                             startIcon={<AddIcon />}
                             onClick={() => setIsCreateDialogOpen(true)}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
-                                color: KHYLO_COLORS.textPrimary,
+                                bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 fontSize: '0.82rem',
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Register Webhook
@@ -288,10 +287,10 @@ export const Component: FC = () => {
                                 startIcon={<AddIcon />}
                                 onClick={() => setIsCreateDialogOpen(true)}
                                 sx={{
-                                    bgcolor: KHYLO_COLORS.accent,
+                                    bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                     textTransform: 'none',
                                     fontWeight: 600,
-                                    '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                    '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                                 }}
                             >
                                 Register First Webhook
@@ -388,10 +387,10 @@ export const Component: FC = () => {
                             disabled={!name.trim() || !url.trim()}
                             onClick={() => void onCreateSubmit()}
                             sx={{
-                                bgcolor: KHYLO_COLORS.accent,
+                                bgcolor: KHYLO_COLORS.action, color: KHYLO_COLORS.actionText,
                                 textTransform: 'none',
                                 fontWeight: 600,
-                                '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+                                '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
                             }}
                         >
                             Register

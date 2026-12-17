@@ -2,10 +2,10 @@ import DOMPurify from 'dompurify';
 import React, { FC, useCallback, useEffect, useState } from 'react';
 
 import { appHost } from 'components/apphost';
-import Page from 'components/Page';
+import { KhyloAuthPage } from 'components/khylo/signin/KhyloAuthPage';
+import { KhyloButton } from 'components/khylo/ui/KhyloButton';
 import toast from 'components/toast/toast';
 import { AppFeature } from 'constants/appFeature';
-import LinkButton from 'elements/khylo-button/LinkButton';
 import globalize from 'lib/globalize';
 import { ConnectionState, ServerConnections } from 'lib/khylo-apiclient';
 
@@ -60,45 +60,22 @@ const ConnectionErrorPage: FC<ConnectionErrorPageProps> = ({
     if (!title) return;
 
     return (
-        <Page
-            id='connectionErrorPage'
-            className='mainAnimatedPage standalonePage'
-            isBackButtonEnabled={false}
-            shouldAutoFocus
-        >
-            <div className='padded-left padded-right'>
-                <h1>{title}</h1>
-                {htmlMessage && (
-                    <p
-                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlMessage) }}
-                        style={{ maxWidth: '80ch' }}
-                    />
-                )}
-                {message && (
-                    <p style={{ maxWidth: '80ch' }}>
-                        {message}
-                    </p>
-                )}
-
+        <KhyloAuthPage id='connectionErrorPage' title={title} lead={message} shouldAutoFocus>
+            {htmlMessage && <p className='khylo-auth__text' dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlMessage) }} />}
+            <KhyloButton variant='primary' size='lg' fullWidth onClick={() => window.location.reload()}>Try again</KhyloButton>
+            <div className='khylo-auth__links'>
                 {appHost.supports(AppFeature.MultiServer) && (
-                    <LinkButton
-                        className='raised'
-                        href='/selectserver'
-                    >
+                    <button type='button' className='khylo-auth__link' onClick={() => { window.location.hash = '#/selectserver'; }}>
                         {globalize.translate('ButtonChangeServer')}
-                    </LinkButton>
+                    </button>
                 )}
-
                 {state === ConnectionState.ServerMismatch && (
-                    <LinkButton
-                        onClick={onForceConnect}
-                        style={ isConnectDisabled ? { pointerEvents: 'none' } : undefined }
-                    >
+                    <button type='button' className='khylo-auth__link' onClick={() => { void onForceConnect(); }} disabled={isConnectDisabled}>
                         {globalize.translate('ConnectAnyway')}
-                    </LinkButton>
+                    </button>
                 )}
             </div>
-        </Page>
+        </KhyloAuthPage>
     );
 };
 

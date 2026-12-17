@@ -4,10 +4,7 @@ import { MediaType } from '@khylo/sdk/lib/generated-client/models/media-type';
 
 import { openPlaylistDialog, openPlaylistPicker } from './musicUi';
 
-/**
- * Albums, artists, songs and audio playlists belong to the music section,
- * so their pages keep the music sidebar.
- */
+/** Albums, artists, songs and audio playlists belong to the music section. */
 export const isMusicItem = (item?: BaseItemDto | null): boolean => {
     if (!item) return false;
     if (item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.MusicArtist || item.Type === BaseItemKind.Audio) {
@@ -28,9 +25,4 @@ export const openPlaylistEditor = (options: { items: string[]; id?: string; serv
     } else {
         openPlaylistDialog();
     }
-};
-
-/** The music section scrolls inside its main panel, not the window; jump that panel back to the top. */
-export const scrollMusicPanelToTop = (): void => {
-    document.querySelector('.khylo-music__content')?.scrollTo({ top: 0 });
 };

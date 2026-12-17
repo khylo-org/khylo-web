@@ -11,7 +11,6 @@
         background: #D97732;
         border-radius: 9999px;
         transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        box-shadow: 0 0 8px rgba(217, 119, 50, 0.5);
     }
 
     &--thick {
@@ -24,6 +23,5 @@
 
     &--green &__fill {
         background: #3F7D58;
-        box-shadow: 0 0 8px rgba(63, 125, 88, 0.5);
     }
 }

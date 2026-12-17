@@ -4,7 +4,12 @@ import { ConnectionState, ServerConnections } from 'lib/khylo-apiclient';
 import appSettings from 'scripts/settings/appSettings';
 import Dashboard from 'utils/dashboard';
 
-import 'elements/khylo-button/khylo-button';
+import 'components/khylo/ui/KhyloButton.scss';
+import 'components/khylo/signin/auth.scss';
+
+function showError(page, text) {
+    page.querySelector('.khylo-auth__error').textContent = text;
+}
 
 function handleConnectionResult(page, result) {
     loading.hide();
@@ -26,19 +31,15 @@ function handleConnectionResult(page, result) {
             Dashboard.navigate('selectserver', false, 'none');
             break;
         case ConnectionState.ServerUpdateNeeded:
-            Dashboard.alert({
-                message: globalize.translate('ServerUpdateNeeded', 'Khylo')
-            });
+            showError(page, globalize.translate('ServerUpdateNeeded', 'Khylo'));
             break;
         case ConnectionState.Unavailable:
-            Dashboard.alert({
-                message: globalize.translate('MessageUnableToConnectToServer'),
-                title: globalize.translate('HeaderConnectionFailure')
-            });
+            showError(page, globalize.translate('MessageUnableToConnectToServer'));
     }
 }
 
 function submitServer(page) {
+    showError(page, '');
     loading.show();
     // eslint-disable-next-line sonarjs/slow-regex
     const host = page.querySelector('#txtServerHost').value.replace(/\/+$/, '');

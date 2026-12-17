@@ -40,11 +40,11 @@ const CONFIG_KEY = 'livetv';
 
 const primaryButtonSx = {
     textTransform: 'none',
-    bgcolor: KHYLO_COLORS.accent,
-    color: '#fff',
+    bgcolor: KHYLO_COLORS.action,
+    color: KHYLO_COLORS.actionText,
     fontSize: '0.82rem',
     fontWeight: 600,
-    '&:hover': { bgcolor: KHYLO_COLORS.accentHover }
+    '&:hover': { bgcolor: KHYLO_COLORS.actionHover }
 } as const;
 
 const secondaryButtonSx = {

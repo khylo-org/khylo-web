@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import type { BaseItemDto } from '@khylo/sdk/lib/generated-client/models/base-item-dto';
 import { getUserDataApi } from '@khylo/sdk/lib/utils/api/user-data-api';
@@ -10,30 +10,51 @@ export interface Favorites {
     toggle: (item: BaseItemDto) => Promise<void>;
 }
 
-/** Hearts for songs, albums and artists: the change shows at once and is put back if the server refuses it. */
+// Hearts changed in this tab, shared by every screen: a heart lit in a menu, a row, the player bar or Now Playing shows
+// lit everywhere at once, before the lists come back from the server
+let overrides: Record<string, boolean> = {};
+const listeners = new Set<() => void>();
+
+const setOverride = (id: string, value: boolean) => {
+    overrides = { ...overrides, [id]: value };
+    listeners.forEach(listener => {
+        listener();
+    });
+};
+
+const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+};
+
+const getSnapshot = () => overrides;
+
+/** Hearts for songs, albums, artists and playlists: the change shows at once and is put back if the server refuses it. */
 export function useFavorites(): Favorites {
     const { api, user } = useApi();
     const userId = user?.Id;
-    const [ overrides, setOverrides ] = useState<Record<string, boolean>>({});
+    const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
     const isFavorite = useCallback((item: BaseItemDto) => {
         const id = item.Id;
-        if (id && id in overrides) return overrides[id];
+        if (id && id in current) return current[id];
         return Boolean(item.UserData?.IsFavorite);
-    }, [ overrides ]);
+    }, [ current ]);
 
     const toggle = useCallback(async (item: BaseItemDto) => {
         const id = item.Id;
         if (!api || !userId || !id) return;
         const now = id in overrides ? overrides[id] : Boolean(item.UserData?.IsFavorite);
-        setOverrides(prev => ({ ...prev, [id]: !now }));
+        setOverride(id, !now);
         try {
             if (now) await getUserDataApi(api).unmarkFavoriteItem({ userId, itemId: id });
             else await getUserDataApi(api).markFavoriteItem({ userId, itemId: id });
         } catch {
-            setOverrides(prev => ({ ...prev, [id]: now }));
+            setOverride(id, now);
         }
-    }, [ api, userId, overrides ]);
+    }, [ api, userId ]);
 
     return { isFavorite, toggle };
 }

@@ -18,6 +18,7 @@ import imageLoader from '../images/imageLoader';
 import layoutManager from '../layoutManager';
 import itemShortcuts from '../shortcuts';
 import dom from '../../utils/dom';
+import { shownChannelNumber } from '../../utils/channelNumber';
 
 import './guide.scss';
 import './programs.scss';
@@ -608,8 +609,9 @@ function Guide(options) {
             }
 
             const title = [];
-            if (channel.ChannelNumber) {
-                title.push(channel.ChannelNumber);
+            const channelNumber = shownChannelNumber(channel.ChannelNumber);
+            if (channelNumber) {
+                title.push(channelNumber);
             }
             if (channel.Name) {
                 title.push(channel.Name);
@@ -627,8 +629,8 @@ function Guide(options) {
                 html += '<div class="guideChannelImage lazy" data-src="' + url + '"></div>';
             }
 
-            if (channel.ChannelNumber) {
-                html += '<h3 class="guideChannelNumber">' + channel.ChannelNumber + '</h3>';
+            if (channelNumber) {
+                html += '<h3 class="guideChannelNumber">' + channelNumber + '</h3>';
             }
 
             if (!hasChannelImage && channel.Name) {

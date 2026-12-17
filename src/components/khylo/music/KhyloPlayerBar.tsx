@@ -60,7 +60,7 @@ export const KhyloPlayerBar: FC = () => {
             role='region'
             aria-label='Music player'
             aria-hidden={nowPlayingOpen || undefined}
-            onContextMenu={e => openMusicMenu(e, { item, from: player.playingFrom ?? undefined })}
+            onContextMenu={e => openMusicMenu(e, { item, from: player.playingFrom ?? undefined, isPlayingNow: true })}
         >
             <div className='kpb__grid'>
                 <div className='kpb__left'>

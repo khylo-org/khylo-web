@@ -26,6 +26,7 @@ import { musicArtUrl } from './musicArt';
 import { useStickyMusicTitle } from './musicBarTitle';
 import { albumPath, artistPath, useMusicGo } from './musicNav';
 import { isPlayingFrom, musicControls, playMusic, useMusicStatus } from './musicPlayer';
+import { popularOrder } from './musicRules';
 import { useArtistRadio } from './useArtistRadio';
 import { useFavorites } from './useFavorites';
 import './MusicPages.scss';
@@ -118,7 +119,7 @@ export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId }) => {
 
     const { data: popular } = useQuery({
         queryKey: [ 'KhyloArtistTopTracks', artistId, userId ],
-        queryFn: async () => (await getLibraryApi(api!).getItems({
+        queryFn: async () => popularOrder((await getLibraryApi(api!).getItems({
             userId,
             artistIds: [ artistId ],
             includeItemTypes: [ BaseItemKind.Audio ],
@@ -126,8 +127,8 @@ export const KmxArtistPage: FC<KmxArtistPageProps> = ({ artistId }) => {
             fields: FIELDS,
             sortBy: [ ItemSortBy.PlayCount, ItemSortBy.SortName ],
             sortOrder: [ SortOrder.Descending ],
-            limit: 10
-        })).data.Items ?? [],
+            limit: 40
+        })).data.Items ?? []).slice(0, 10),
         enabled: Boolean(api)
     });
 

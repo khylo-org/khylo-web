@@ -24,7 +24,8 @@ import { openMusicMenu } from './MusicMenu';
 import { MusicActions, MusicEmpty, MusicHeader, MusicPage } from './MusicPage';
 import { musicArtUrl, totalTime } from './musicArt';
 import { useStickyMusicTitle } from './musicBarTitle';
-import { albumKind, albumPath, artistPath, useMusicGo } from './musicNav';
+import { albumPath, artistPath, useMusicGo } from './musicNav';
+import { albumKind } from './musicRules';
 import { isPlayingFrom, musicControls, playMusic, useMusicStatus } from './musicPlayer';
 import { openPlaylistDialog, showMusicToast } from './musicUi';
 import {
@@ -245,11 +246,12 @@ export const KmxCollectionPage: FC<KmxCollectionPageProps> = ({ item }) => {
         </>
     );
     const isFav = favorites.isFavorite(item);
+    const kind = tracks ? albumKind(item.Name, list.length, totalTicks) : albumKind(item.Name, item.ChildCount, item.RunTimeTicks);
 
     return (
         <MusicPage busy={!tracks}>
             <MusicHeader
-                label={isPlaylist ? 'Playlist' : albumKind(tracks ? list.length : item.ChildCount)}
+                label={isPlaylist ? 'Playlist' : kind}
                 title={item.Name ?? ''}
                 meta={meta}
                 cover={musicArtUrl(api, item, 600)}

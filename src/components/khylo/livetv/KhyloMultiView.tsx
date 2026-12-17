@@ -17,6 +17,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 
 import { useApi } from 'hooks/useApi';
 import { hlsWorkerPath } from 'utils/hlsWorker';
+import { shownChannelNumber } from 'utils/channelNumber';
 import { KhyloButton } from '../ui/KhyloButton';
 import { stopMusic } from '../music/musicPlayer';
 import { getChannelLogoUrl, getChannels } from './liveTvApi';
@@ -112,7 +113,7 @@ const MultiViewTile: FC<TileProps> = ({ channel, hasAudio, isSpotlight, onSelect
                 <button type='button' className='khylo-multiview__label' onClick={onSelectAudio} aria-label={`Listen to ${channel.Name ?? 'this channel'}`}>
                     {hasAudio ? <VolumeUpIcon /> : <VolumeOffIcon />}
                     {logo && <img src={logo} alt='' />}
-                    <span>{channel.ChannelNumber ? `${channel.ChannelNumber} · ${channel.Name ?? ''}` : channel.Name}</span>
+                    <span>{[ shownChannelNumber(channel.ChannelNumber), channel.Name ].filter(Boolean).join(' · ')}</span>
                 </button>
                 <div className='khylo-multiview__tile-actions'>
                     <button type='button' className='khylo-multiview__change' onClick={onChange} aria-label={`Change ${channel.Name ?? 'channel'} to another channel`}>
@@ -166,7 +167,7 @@ const ChannelChooser: FC<{ title: string; excludeIds: string[]; onChoose: (chann
                     const logo = getChannelLogoUrl(api, channel, 48);
                     return (
                         <button key={channel.Id} type='button' className='khylo-multiview__chooser-item' onClick={() => onChoose(channel)}>
-                            <span className='khylo-multiview__chooser-number'>{channel.ChannelNumber}</span>
+                            <span className='khylo-multiview__chooser-number'>{shownChannelNumber(channel.ChannelNumber)}</span>
                             <span className='khylo-multiview__chooser-logo'>{logo && <img src={logo} alt='' loading='lazy' />}</span>
                             <span className='khylo-multiview__chooser-name'>{channel.Name}</span>
                         </button>

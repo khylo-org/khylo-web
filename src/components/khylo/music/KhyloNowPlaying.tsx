@@ -363,7 +363,7 @@ export const KhyloNowPlaying: FC = () => {
                     <span className='knp__from-label'>Playing from</span>
                     <span className='knp__from-name'>{player.playingFrom ?? item.Album ?? 'Your library'}</span>
                 </div>
-                <MusicIconButton size={42} glyph={24} label={`More options for ${item.Name ?? ''}`} onClick={e => openMusicMenu(e, { item, from: player.playingFrom ?? undefined })}>
+                <MusicIconButton size={42} glyph={24} label={`More options for ${item.Name ?? ''}`} onClick={e => openMusicMenu(e, { item, from: player.playingFrom ?? undefined, isPlayingNow: true })}>
                     <MoreHorizIcon />
                 </MusicIconButton>
             </div>

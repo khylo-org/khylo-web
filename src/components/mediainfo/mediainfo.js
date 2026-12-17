@@ -9,6 +9,7 @@ import './mediainfo.scss';
 import '../guide/programs.scss';
 import '../../elements/khylo-button/khylo-button';
 import * as userSettings from '../../scripts/settings/userSettings';
+import { shownChannelNumber } from '../../utils/channelNumber';
 
 function getTimerIndicator(item) {
     let status;
@@ -64,8 +65,8 @@ function getProgramInfoHtml(item, options) {
         }
     }
 
-    if (item.ChannelNumber) {
-        miscInfo.push(`CH ${item.ChannelNumber}`);
+    if (shownChannelNumber(item.ChannelNumber)) {
+        miscInfo.push(`CH ${shownChannelNumber(item.ChannelNumber)}`);
     }
 
     if (item.ChannelName) {

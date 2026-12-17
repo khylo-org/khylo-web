@@ -29,6 +29,7 @@ export interface KmxTrackColumns {
     /** The artist under the title. Default on. */
     artist?: boolean;
     album?: boolean;
+    /** Shows only when at least one of the songs has been played. */
     plays?: boolean;
 }
 
@@ -68,13 +69,15 @@ export const KmxTrackTable: FC<KmxTrackTableProps> = ({
     const [ dropAt, setDropAt ] = useState<number | null>(null);
 
     const showArt = Boolean(columns.art);
+    // An empty column under a heading looks broken: only once something here has been played
+    const showPlays = Boolean(columns.plays) && tracks.some(track => (track.UserData?.PlayCount ?? 0) > 0);
     const columnsFor = (narrow: boolean) => [
         edit ? '24px' : null,
         '32px',
         showArt ? '40px' : null,
         'minmax(0, 1fr)',
         columns.album && !narrow ? 'clamp(150px, 26%, 280px)' : null,
-        columns.plays && !narrow ? '80px' : null,
+        showPlays && !narrow ? '80px' : null,
         '32px',
         '48px',
         edit ? '32px' : null,
@@ -108,7 +111,7 @@ export const KmxTrackTable: FC<KmxTrackTableProps> = ({
                     {showArt && <span />}
                     <span role='columnheader'>Title</span>
                     {columns.album && <span className='mk-tracks__wide' role='columnheader'>Album</span>}
-                    {columns.plays && <span className='mk-tracks__right mk-tracks__wide' role='columnheader'>Plays</span>}
+                    {showPlays && <span className='mk-tracks__right mk-tracks__wide' role='columnheader'>Plays</span>}
                     <span />
                     <span className='mk-tracks__right' role='columnheader' aria-label='Length'><AccessTimeIcon /></span>
                     {edit && <span />}
@@ -234,7 +237,7 @@ export const KmxTrackTable: FC<KmxTrackTableProps> = ({
                                 </span>
                             )}
 
-                            {columns.plays && <span className='mk-row__plays'>{plays > 0 ? plays.toLocaleString() : ''}</span>}
+                            {showPlays && <span className='mk-row__plays'>{plays > 0 ? plays.toLocaleString() : ''}</span>}
 
                             <button
                                 type='button'

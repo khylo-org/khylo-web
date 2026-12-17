@@ -22,14 +22,6 @@ export function albumSubtitle(album: BaseItemDto): string {
     return [ album.ProductionYear, album.AlbumArtist ?? album.Artists?.[0] ].filter(Boolean).join(' · ') || 'Album';
 }
 
-/** "Album", "Single" (3 songs or fewer) or "EP" (4 to 6). */
-export function albumKind(songCount?: number | null): string {
-    if (!songCount) return 'Album';
-    if (songCount <= 3) return 'Single';
-    if (songCount <= 6) return 'EP';
-    return 'Album';
-}
-
 const hash = (text: string) => {
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) {

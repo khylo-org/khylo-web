@@ -24,6 +24,7 @@ import { useApi } from 'hooks/useApi';
 import { useHeadOfHousehold } from 'hooks/useHeadOfHousehold';
 import { playMediaItem } from '../media/mediaUtils';
 import { MY_STUFF, usePlaces } from './places';
+import { orderGroups, orderResults } from './searchOrder';
 import { openShellDialog, takeSearchText } from './shellDialogs';
 import './KhyloSearchPalette.scss';
 
@@ -35,13 +36,14 @@ const DEBOUNCE_MS = 220;
 const GROUPS: { title: string; types: BaseItemKind[]; limit: number }[] = [
     { title: 'Movies', types: [ BaseItemKind.Movie ], limit: 30 },
     { title: 'TV shows', types: [ BaseItemKind.Series ], limit: 15 },
-    { title: 'Episodes', types: [ BaseItemKind.Episode ], limit: 12 },
+    { title: 'Artists', types: [ BaseItemKind.MusicArtist ], limit: 8 },
+    { title: 'Albums', types: [ BaseItemKind.MusicAlbum ], limit: 8 },
+    { title: 'Songs', types: [ BaseItemKind.Audio ], limit: 12 },
+    { title: 'Playlists', types: [ BaseItemKind.Playlist ], limit: 8 },
     { title: 'Collections', types: [ BaseItemKind.BoxSet ], limit: 6 },
     { title: 'Videos', types: [ BaseItemKind.Video, BaseItemKind.MusicVideo ], limit: 8 },
-    { title: 'Artists', types: [ BaseItemKind.MusicArtist ], limit: 8 },
-    { title: 'Albums and songs', types: [ BaseItemKind.MusicAlbum, BaseItemKind.Audio ], limit: 12 },
-    { title: 'Playlists', types: [ BaseItemKind.Playlist ], limit: 8 },
-    { title: 'Books and audiobooks', types: [ BaseItemKind.Book, BaseItemKind.AudioBook ], limit: 10 }
+    { title: 'Books and audiobooks', types: [ BaseItemKind.Book, BaseItemKind.AudioBook ], limit: 10 },
+    { title: 'Episodes', types: [ BaseItemKind.Episode ], limit: 12 }
 ];
 
 const KIND_NAMES: Partial<Record<BaseItemKind, string>> = {
@@ -78,17 +80,6 @@ interface Row {
     command?: Command;
 }
 
-/**
- * Titles that start with the search come first (so "Scream" lists the whole franchise), then titles that only contain it;
- * each group in release order.
- */
-function rankResults(items: BaseItemDto[], term: string): BaseItemDto[] {
-    const lower = term.toLowerCase();
-    const rank = (item: BaseItemDto) => ((item.Name ?? '').toLowerCase().startsWith(lower) ? 0 : 1);
-    const year = (item: BaseItemDto) => item.ProductionYear ?? Number.MAX_SAFE_INTEGER;
-    return [ ...items ].sort((a, b) => rank(a) - rank(b) || year(a) - year(b));
-}
-
 function describe(item: BaseItemDto): string {
     const bits: (string | number)[] = [ KIND_NAMES[item.Type!] ?? '' ];
     if (item.Type === BaseItemKind.Episode) {
@@ -96,7 +87,7 @@ function describe(item: BaseItemDto): string {
     } else if (item.Type === BaseItemKind.Audio || item.Type === BaseItemKind.MusicAlbum) {
         const artist = item.AlbumArtist || item.Artists?.[0];
         if (artist) bits.push(artist);
-    } else if (item.ProductionYear) {
+    } else if (item.ProductionYear && item.Type !== BaseItemKind.MusicArtist && item.Type !== BaseItemKind.Playlist) {
         bits.push(item.ProductionYear);
     }
     return bits.filter(Boolean).join(' · ');
@@ -194,14 +185,14 @@ export const KhyloSearchPalette: FC<{ onClose: () => void }> = ({ onClose }) => 
                         await getLibraryApi(api).getItems({ ...request, recursive: true, includeItemTypes: group.types });
                     // Only music playlists belong here: a playlist of films isn't a page of its own
                     const items = (response.data.Items || []).filter(i => i.Type !== BaseItemKind.Playlist || i.MediaType === 'Audio');
-                    return rankResults(items, term).map(item => ({ id: item.Id!, group: group.title, item }));
+                    return { title: group.title, items: orderResults(items, term) };
                 } catch (err) {
                     console.error('[KhyloSearch] search failed', group.title, err);
-                    return [];
+                    return { title: group.title, items: [] };
                 }
             }));
             if (!isCurrent) return;
-            setResults(found.flat());
+            setResults(orderGroups(found, term).flatMap(group => group.items.map(item => ({ id: item.Id!, group: group.title, item }))));
             setSearchedFor(term);
             setCurrent(0);
         }, DEBOUNCE_MS);

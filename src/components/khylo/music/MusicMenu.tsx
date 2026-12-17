@@ -29,6 +29,8 @@ export interface MusicMenuRequest {
     onRemoveFromPlaylist?: () => void;
     /** Where the queue comes from, for Now Playing. */
     from?: string;
+    /** The song playing now, from the player itself: it can't be played or played next again. */
+    isPlayingNow?: boolean;
     /** At the pointer, or under a button. */
     x: number;
     y: number;
@@ -165,16 +167,18 @@ export const MusicMenuHost: FC = () => {
     const groups: Entry[][] = [];
     const play: Entry[] = [];
     // A row or a genre brings its own play (it knows the list it belongs to); anything else plays from itself
-    play.push({
-        label: 'Play',
-        run: () => {
-            if (request.play) {
-                request.play();
-            } else if (item) {
-                playMusic(item, undefined, { name: isSong ? (request.from ?? item.Name) : item.Name, id: isSong ? null : item.Id });
+    if (!request.isPlayingNow) {
+        play.push({
+            label: 'Play',
+            run: () => {
+                if (request.play) {
+                    request.play();
+                } else if (item) {
+                    playMusic(item, undefined, { name: isSong ? (request.from ?? item.Name) : item.Name, id: isSong ? null : item.Id });
+                }
             }
-        }
-    });
+        });
+    }
     if (!isSong && (request.shuffle || item)) {
         play.push({
             label: 'Shuffle',
@@ -185,7 +189,7 @@ export const MusicMenuHost: FC = () => {
         });
     }
     if (item && !isArtist) {
-        play.push({ label: 'Play next', run: () => queueNext([ item ]) });
+        if (!request.isPlayingNow) play.push({ label: 'Play next', run: () => queueNext([ item ]) });
         play.push({ label: 'Add to queue', run: () => queueLast([ item ]) });
     }
     groups.push(play);

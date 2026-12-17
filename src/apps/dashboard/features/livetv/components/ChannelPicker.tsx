@@ -23,6 +23,7 @@ import {
     toggleChannel,
     toggleGroup
 } from '../utils/channelSelection';
+import { shownChannelNumber } from 'utils/channelNumber';
 import { KHYLO_COLORS } from '../../../components/ui';
 
 // Groups with thousands of channels render a slice until asked for more
@@ -46,7 +47,7 @@ const ChannelRow: FC<ChannelRowProps> = ({ channel, checked, showGroup, onToggle
             {channel.LogoUrl && <img src={channel.LogoUrl} alt='' loading='lazy' referrerPolicy='no-referrer' style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />}
         </Box>
         <Typography sx={{ width: 48, flexShrink: 0, fontSize: '0.75rem', color: KHYLO_COLORS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
-            {channel.Number}
+            {shownChannelNumber(channel.Number)}
         </Typography>
         <Typography sx={{ flex: 1, minWidth: 0, fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {channel.Name}

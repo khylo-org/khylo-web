@@ -19,10 +19,11 @@
     right: 0;
     position: fixed;
     z-index: 100 !important;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    // Dark enough behind the controls to read on a white picture
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.5) 35%, rgba(0, 0, 0, 0.88));
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-    padding-top: 56px;
+    padding-top: 72px;
     display: flex;
     flex-direction: row;
     justify-content: center;
@@ -45,11 +46,23 @@
     transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
     z-index: 101 !important;
-    background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
+    background: none;
     backdrop-filter: none;
     color: #E8E9EB;
     height: 6.5em;
     pointer-events: none;
+    contain: layout style;
+
+    // The shade reaches below the bar, where a click still belongs to the picture
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: 130px;
+        background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45) 50%, transparent);
+        pointer-events: none;
+    }
 }
 
 .osdHeader-hidden {

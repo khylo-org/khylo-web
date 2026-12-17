@@ -9,6 +9,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import GridViewIcon from '@mui/icons-material/GridView';
 
 import { useApi } from 'hooks/useApi';
+import { shownChannelNumber } from 'utils/channelNumber';
 import { playMediaItem } from '../media/mediaUtils';
 import { KhyloButton } from '../ui/KhyloButton';
 import { KhyloSegment } from '../ui/KhyloSegment';
@@ -179,7 +180,7 @@ export const KhyloLiveTvView: FC = () => {
 
     const rows = useMemo<GuideRow[]>(() => pageChannels.map(channel => ({
         id: channel.Id!,
-        number: channel.ChannelNumber ?? channel.Number ?? '',
+        number: shownChannelNumber(channel.ChannelNumber ?? channel.Number),
         name: channel.Name ?? '',
         logo: <ChannelLogo channel={channel} />,
         isFavorite: Boolean(channel.UserData?.IsFavorite),

@@ -8,6 +8,7 @@ import { getPlaylistApi } from '@khylo/sdk/lib/utils/api/playlist-api';
 import { appHost } from './apphost';
 import { AppFeature } from 'constants/appFeature';
 import globalize from 'lib/globalize';
+import { shownChannelNumber } from 'utils/channelNumber';
 import { ServerConnections } from 'lib/khylo-apiclient';
 
 export function getDisplayName(item, options = {}) {
@@ -22,10 +23,7 @@ export function getDisplayName(item, options = {}) {
     let name = ((item.Type === 'Program' || item.Type === 'Recording') && (item.IsSeries || item.EpisodeTitle) ? item.EpisodeTitle : item.Name) || '';
 
     if (item.Type === 'TvChannel') {
-        if (item.ChannelNumber) {
-            return item.ChannelNumber + ' ' + name;
-        }
-        return name;
+        return [ shownChannelNumber(item.ChannelNumber), name ].filter(Boolean).join(' ');
     }
     if (item.Type === 'Episode' && item.ParentIndexNumber === 0) {
         name = globalize.translate('ValueSpecialEpisodeName', name);

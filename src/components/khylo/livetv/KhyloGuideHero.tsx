@@ -5,6 +5,7 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 
 import { useApi } from 'hooks/useApi';
+import { shownChannelNumber } from 'utils/channelNumber';
 import { KhyloButton } from '../ui/KhyloButton';
 import { formatClock, getChannelLogoUrl, getProgramImageUrl, getProgramSubtitle, isAiring } from './liveTvApi';
 
@@ -43,7 +44,7 @@ export const KhyloGuideHero: FC<KhyloGuideHeroProps> = ({ channel, program, now,
                     {isOn && <span className='khylo-guide-hero__chip'>On now</span>}
                     {program && startMs > now && <span className='khylo-guide-hero__chip khylo-guide-hero__chip--later'>Coming up</span>}
                     {logo && <img src={logo} alt='' />}
-                    <span>{[ channel.ChannelNumber ?? channel.Number, channel.Name ].filter(Boolean).join('  ')}</span>
+                    <span>{[ shownChannelNumber(channel.ChannelNumber ?? channel.Number), channel.Name ].filter(Boolean).join('  ')}</span>
                 </div>
                 <h2>{program?.Name ?? 'No guide information'}</h2>
                 {program && (

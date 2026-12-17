@@ -4,6 +4,7 @@ import type { NullableString } from 'types/base/common/shared/types';
 import type { ItemDto } from 'types/base/models/item-dto';
 import type { MiscInfo } from 'types/mediaInfoItem';
 import { ItemKind } from 'types/base/models/item-kind';
+import { shownChannelNumber } from 'utils/channelNumber';
 import type { SecondaryInfoOpts } from './type';
 
 function addProgramTime(
@@ -47,9 +48,9 @@ function addChannelNumber(
     itemChannelNumber: NullableString,
     addMiscInfo: (val: MiscInfo) => void
 ): void {
-    if (showChannelNumberInfo && itemChannelNumber) {
+    if (showChannelNumberInfo && shownChannelNumber(itemChannelNumber)) {
         addMiscInfo({
-            text: `CH ${itemChannelNumber}`
+            text: `CH ${shownChannelNumber(itemChannelNumber)}`
         });
     }
 }

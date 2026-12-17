@@ -22,6 +22,7 @@ import {
     isEbookMediaItem,
     isAudiobookMediaItem
 } from './mediaUtils';
+import { shouldShowWhole } from './pictureFit';
 import { hasMouse, letGoSoon, pointAt } from '../desktop/pointer';
 import { cancelPreviewSoon, closePreview, schedulePreview } from '../desktop/KhyloHoverPreview';
 import { openCardMenu } from '../desktop/KhyloCardMenu';
@@ -74,6 +75,7 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     const navigate = useNavigate();
     const [ isImageLoaded, setIsImageLoaded ] = useState(false);
     const [ hasImageFailed, setHasImageFailed ] = useState(false);
+    const [ isShownWhole, setIsShownWhole ] = useState(false);
     const [ isConfirmingRemove, setIsConfirmingRemove ] = useState(false);
     const [ isRemoved, setIsRemoved ] = useState(false);
 
@@ -177,8 +179,12 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
                     <img
                         src={imageUrl}
                         alt=''
-                        className={classNames('khylo-card__image', { 'khylo-card__image--loaded': isImageLoaded })}
-                        onLoad={() => setIsImageLoaded(true)}
+                        className={classNames('khylo-card__image', { 'khylo-card__image--loaded': isImageLoaded, 'khylo-card__image--whole': isShownWhole })}
+                        onLoad={e => {
+                            const image = e.currentTarget;
+                            setIsShownWhole(shouldShowWhole(image.naturalWidth, image.naturalHeight, image.clientWidth, image.clientHeight));
+                            setIsImageLoaded(true);
+                        }}
                         onError={() => setHasImageFailed(true)}
                         loading='lazy'
                     />

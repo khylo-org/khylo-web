@@ -46,6 +46,7 @@ import { KhyloButton } from '../ui/KhyloButton';
 import { setPageArt } from '../desktop/pointer';
 import { KhyloContentRail } from '../media/KhyloContentRail';
 import { KhyloMediaCard } from '../media/KhyloMediaCard';
+import { orderSeasons, seasonToOpen } from './seasonOrder';
 import { EpisodeRow, PeopleRow, SeasonPicker, TitleFacts, describeResolution } from './TitleSections';
 import { ServerConnections } from 'lib/khylo-apiclient';
 import {
@@ -235,17 +236,8 @@ export const KhyloDetailsView: FC = () => {
         enabled: Boolean(api && userId && itemId && isSeries)
     });
 
-    // Numbered seasons first; Specials (season 0) and unnumbered folders such as "DVD Extras" last
-    const seasons = useMemo(() => {
-        if (!rawSeasons) return rawSeasons;
-        const isRegular = (season: BaseItemDto) => (season.IndexNumber ?? 0) > 0;
-        return [ ...rawSeasons.filter(isRegular), ...rawSeasons.filter(season => !isRegular(season)) ];
-    }, [rawSeasons]);
-
-    // Default season: the numbered season holding the next / in-progress episode, otherwise the first numbered season
-    const nextUpSeasonId = seriesNextUp?.SeasonId;
-    const hasNextUpSeason = Boolean(nextUpSeasonId && seasons?.some(season => season.Id === nextUpSeasonId && (season.IndexNumber ?? 0) > 0));
-    const defaultSeasonId = hasNextUpSeason ? nextUpSeasonId : seasons?.[0]?.Id;
+    const seasons = useMemo(() => rawSeasons && orderSeasons(rawSeasons), [rawSeasons]);
+    const defaultSeasonId = seasons && seasonToOpen(seasons, seriesNextUp)?.Id;
     const activeSeasonId = selectedSeasonId || defaultSeasonId || '';
 
     // 3. Fetch Episodes for selected season

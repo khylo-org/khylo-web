@@ -1,0 +1,30 @@
+<div id="wizardSettingsPage" data-role="page" class="page standalonePage wizardPage">
+    <div class="padded-left padded-right padded-top">
+        <div class="ui-corner-all ui-shadow wizardContent">
+            <form class="wizardSettingsForm">
+                <h1>${HeaderConfigureRemoteAccess}</h1>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label>
+                        <input type="checkbox" is="khylo-checkbox" id="chkRemoteAccess" checked />
+                        <span>${AllowRemoteAccess}</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">${AllowRemoteAccessHelp}</div>
+                </div>
+                <div class="khyloHomeAddress fieldDescription" style="margin-top:1.5em;line-height:1.6;" hidden>
+                    <b>Using Khylo at home?</b> Phones, TVs and other computers on your home network can connect to <b class="khyloLocalAddress"></b>. This is the address of this computer on your network.
+                </div>
+                <div class="wizardNavigation">
+                    <button is="khylo-button" type="button" class="raised button-cancel" onclick="history.back();">
+                        <span class="material-icons arrow_back" aria-hidden="true"></span>
+                        <span>${Previous}</span>
+                    </button>
+                    <button is="khylo-button" type="submit" class="raised button-submit">
+                        <span>${Next}</span>
+                        <span class="material-icons arrow_forward" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

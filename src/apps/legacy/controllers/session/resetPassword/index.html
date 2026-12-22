@@ -1,0 +1,22 @@
+<div data-role="page" class="page standalonePage forgotPasswordPinPage">
+    <div class="khylo-auth">
+        <div class="khylo-auth__sheet">
+            <form class="khylo-auth__main forgotPasswordPinForm">
+                <span class="khylo-auth__mark" role="img" aria-label="Khylo"></span>
+                <h1>${HeaderPasswordReset}</h1>
+                <p class="khylo-auth__lead">Type the one-time PIN from your server.</p>
+                <label class="khylo-field">
+                    <span>${LabelPasswordRecoveryPinCode}</span>
+                    <input type="text" id="txtPin" autocomplete="off" required="required" />
+                </label>
+                <p class="khylo-auth__error" role="alert"></p>
+                <button type="submit" class="khylo-btn khylo-btn--primary khylo-btn--lg khylo-btn--full-width khylo-auth__submit">
+                    <span>${ButtonSubmit}</span>
+                </button>
+                <div class="khylo-auth__links">
+                    <button type="button" class="khylo-auth__link btnCancel">${ButtonCancel}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

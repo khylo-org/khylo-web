@@ -1,0 +1,672 @@
+@use '../ui/tokens' as *;
+
+// ---- The sections, down the left ----
+.khylo-settings-nav {
+    position: fixed;
+    top: $topbar;
+    bottom: 0;
+    left: calc(var(--khylo-rail-w) + 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 270px;
+    padding: 12px 0 24px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transition: left $normal $arrive;
+
+    h1 {
+        @include page-title;
+        margin: 0 0 18px 14px;
+    }
+
+    &__item {
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 44px;
+        padding: 6px 12px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        font-size: 14px;
+        text-decoration: none;
+        color: $dim;
+        transition: background-color $fast ease, color $fast ease;
+
+        svg {
+            font-size: 20px;
+        }
+
+        &:hover {
+            background: $hover;
+            color: $text;
+        }
+
+        &--on,
+        &--on:hover {
+            background: rgba(255, 255, 255, 0.09);
+            font-weight: 600;
+            color: $text;
+
+            &::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 0;
+                width: 3px;
+                height: 18px;
+                margin-top: -9px;
+                border-radius: 1.5px;
+                background: $orange;
+            }
+        }
+
+        @include focus-ring(-2px);
+    }
+}
+
+.khylo-shell__content--settings {
+    padding-left: 318px;
+}
+
+// ---- The page ----
+.khylo-settings-page {
+    max-width: 820px;
+    padding: 18px 32px 48px 0;
+    box-sizing: border-box;
+    color: $text;
+
+    &__title {
+        margin: 0 0 20px;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+        color: $text-name;
+    }
+
+    &__lead {
+        max-width: 640px;
+        margin: -12px 0 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: $dim;
+    }
+
+    &__heading {
+        margin: 30px 0 12px;
+        font-size: 17px;
+        font-weight: 600;
+        color: $text-shelf;
+    }
+
+    // A form inside a card
+    &__form {
+        max-width: 440px;
+
+        .khylo-btn {
+            margin-top: 6px;
+        }
+    }
+}
+
+.khylo-settings-back-link {
+    display: none;
+}
+
+// One setting to a card
+.khylo-set {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 72px;
+    margin-bottom: 6px;
+    padding: 16px 20px;
+    box-sizing: border-box;
+    border: 1px solid $line;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+
+    &__words {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        strong {
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.35;
+            color: $text;
+        }
+
+        span {
+            font-size: 13px;
+            line-height: 1.45;
+            color: $dim;
+        }
+    }
+
+    &__control {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+
+        .khylo-btn {
+            border-radius: 18px;
+            height: 36px;
+            font-size: 13px;
+        }
+
+        .khylo-btn--secondary {
+            background: rgba(255, 255, 255, 0.08);
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.14);
+            }
+        }
+    }
+
+    // Holds more than a line: a form, a code
+    &--tall {
+        display: block;
+        padding: 24px;
+    }
+
+    &__face {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        background-position: center;
+        background-size: cover;
+        font-size: 26px;
+        font-weight: 600;
+        color: #fff;
+
+        &--large {
+            width: 88px;
+            height: 88px;
+            border-radius: 20px;
+            font-size: 36px;
+        }
+    }
+}
+
+// ---- Lists and number boxes ----
+.khylo-set-select,
+.khylo-set-number {
+    height: 38px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: $radius;
+    outline: 0;
+    background-color: rgba(255, 255, 255, 0.06);
+    font: inherit;
+    font-size: 13px;
+    color: $text;
+    transition: background-color $fast ease, border-color $fast ease;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.09);
+    }
+
+    &:focus {
+        border-color: $orange;
+        box-shadow: 0 0 0 3px rgba(217, 119, 50, 0.2);
+    }
+}
+
+@mixin chevron {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a4a8ae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+
+    option {
+        background: $flyout;
+        color: $text;
+    }
+}
+
+.khylo-set-select {
+    @include chevron;
+    width: 240px;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+.khylo-set-number {
+    width: 88px;
+    text-align: center;
+}
+
+// ---- On or off ----
+@mixin switch-track {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 10px;
+    background: transparent;
+    transition: background-color $fast ease, border-color $fast ease;
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.8);
+        transition: transform $fast $arrive;
+    }
+}
+
+@mixin switch-track-on {
+    border-color: $orange;
+    background: $orange;
+
+    &::after {
+        background: #1a1a1a;
+        transform: translateX(20px);
+    }
+}
+
+.khylo-set-switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    span {
+        @include switch-track;
+        pointer-events: none;
+    }
+
+    input:checked + span {
+        @include switch-track-on;
+    }
+
+    input:focus-visible + span {
+        outline: 2px solid $orange;
+        outline-offset: 3px;
+    }
+}
+
+// Saving is its own step on some pages: the bar stays in view at the bottom
+.khylo-set-save {
+    position: sticky;
+    bottom: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    padding: 12px 14px 12px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: #252529;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    font-size: 13px;
+    color: $dim;
+}
+
+.khylo-shell--player .khylo-set-save {
+    bottom: $player-space + 8px;
+}
+
+// ---- The pages still drawn the older way (playback, subtitles, home, controls), in the same cards ----
+.userPreferencesPage {
+    max-width: 820px;
+    padding: 18px 32px 48px 0;
+    box-sizing: border-box;
+    color: $text;
+
+    .padded-left,
+    .padded-right,
+    .settingsContainer,
+    .homeScreenSettingsContainer {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    form {
+        max-width: none !important;
+        margin: 0 !important;
+    }
+
+    .verticalSection {
+        margin: 0 0 30px !important;
+        padding: 0 !important;
+    }
+
+    .sectionTitle,
+    h2,
+    h3 {
+        margin: 0 0 12px !important;
+        font-size: 17px !important;
+        font-weight: 600 !important;
+        color: $text-shelf;
+    }
+
+    // The page's name, as large as on the other pages
+    form > a + .verticalSection > .sectionTitle:first-child {
+        margin-bottom: 20px !important;
+        font-size: 28px !important;
+        letter-spacing: -0.5px;
+        color: $text-name;
+    }
+
+    // One setting to a card: its name and explanation on the left, the list or switch on the right
+    .selectContainer,
+    .inputContainer,
+    .checkboxContainer {
+        position: relative;
+        min-height: 64px;
+        margin: 0 0 6px !important;
+        padding: 14px 20px;
+        box-sizing: border-box;
+        border: 1px solid $line;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+
+        &.hide {
+            display: none !important;
+        }
+    }
+
+    .selectContainer,
+    .inputContainer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 240px;
+        align-content: center;
+        align-items: center;
+        gap: 3px 24px;
+        max-width: none !important;
+
+        > label {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.35;
+            color: $text !important;
+        }
+
+        > select,
+        > input {
+            grid-column: 2;
+            grid-row: 1 / span 6;
+            height: 38px;
+            min-width: 0;
+            padding: 0 12px !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: $radius !important;
+            background-color: rgba(255, 255, 255, 0.06) !important;
+            font-size: 13px;
+            color: $text !important;
+
+            &:hover {
+                background-color: rgba(255, 255, 255, 0.09) !important;
+            }
+
+            &:focus {
+                border-color: $orange !important;
+                box-shadow: 0 0 0 3px rgba(217, 119, 50, 0.2) !important;
+            }
+        }
+
+        > select {
+            @include chevron;
+            padding-right: 34px !important;
+        }
+    }
+
+    .selectArrowContainer {
+        display: none;
+    }
+
+    .fieldDescription {
+        grid-column: 1;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 13px;
+        line-height: 1.45;
+        color: $dim;
+    }
+
+    .checkboxContainer {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+
+        .fieldDescription {
+            padding-right: 64px !important;
+        }
+    }
+
+    // The tick box becomes a switch at the right end
+    .khylo-checkbox-label {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: auto;
+        min-height: 24px;
+        padding-left: 0;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .checkboxContainer .khylo-checkbox-label {
+        position: static;
+        padding-right: 64px;
+        box-sizing: border-box;
+    }
+
+    label.checkboxContainer {
+        padding-right: 84px !important;
+    }
+
+    .checkboxLabel {
+        line-height: 1.35;
+        color: $text;
+    }
+
+    .checkboxOutline {
+        @include switch-track;
+        position: absolute;
+        top: 50%;
+        right: 20px;
+        left: auto;
+        margin-top: -10px;
+        overflow: visible;
+    }
+
+    .checkboxIcon {
+        display: none !important;
+    }
+
+    .khylo-checkbox:checked + span + .checkboxOutline {
+        @include switch-track-on;
+    }
+
+    .khylo-checkbox:focus-visible + span + .checkboxOutline {
+        outline: 2px solid $orange;
+        outline-offset: 3px;
+    }
+
+    // Boxes in a plain list rather than in a card of their own
+    :not(.checkboxContainer) > .khylo-checkbox-label {
+        min-height: 44px;
+        padding-right: 64px;
+
+        .checkboxOutline {
+            right: 4px;
+        }
+    }
+
+    button.raised {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-height: 40px;
+        margin: 8px 0 0;
+        padding: 0 24px;
+        border-radius: $radius;
+        background: $action;
+        font-size: 14px;
+        font-weight: 600;
+        color: $ink;
+
+        &.hide {
+            display: none;
+        }
+
+        &:hover {
+            background: $action-hover;
+        }
+    }
+
+    .subtitleappearance-preview {
+        min-height: 130px;
+        border-radius: 10px;
+        border: 1px solid $line;
+        background: #000;
+    }
+}
+
+// Narrow windows and phones: the list is the first page, and each section has a way back to it
+@media (max-width: 1000px) {
+    .khylo-settings-nav {
+        display: none;
+
+        &--home {
+            position: static;
+            display: flex;
+            width: auto;
+            max-width: 820px;
+            padding: 12px $side-narrow 8px;
+            overflow: visible;
+
+            h1 {
+                margin-left: 0;
+            }
+
+            // The account itself is right below
+            .khylo-settings-nav__item--on {
+                display: none;
+            }
+        }
+    }
+
+    .khylo-shell__content--settings {
+        padding-left: 0;
+    }
+
+    .khylo-settings-page,
+    .userPreferencesPage {
+        padding: 12px $side-narrow 40px;
+    }
+
+    .khylo-settings-back-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        margin: 0 0 6px;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        color: $dim;
+
+        &:hover {
+            color: $text;
+        }
+    }
+}
+
+@media (max-width: 640px) {
+    .khylo-settings-nav--home,
+    .khylo-settings-page,
+    .userPreferencesPage {
+        padding-left: $side-phone;
+        padding-right: $side-phone;
+    }
+
+    // What it is on top, its list or button under it. A switch stays beside its words.
+    .khylo-set {
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        padding: 14px 16px;
+
+        &__words {
+            flex-basis: 60%;
+        }
+
+        &__control:has(.khylo-set-select) {
+            width: 100%;
+        }
+
+        &--tall {
+            padding: 18px 16px;
+        }
+    }
+
+    .khylo-set-select {
+        width: 100%;
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .khylo-set-number {
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .userPreferencesPage {
+        .selectContainer,
+        .inputContainer {
+            grid-template-columns: minmax(0, 1fr);
+
+            > select,
+            > input {
+                grid-column: 1;
+                grid-row: auto;
+                height: 44px;
+                margin: 6px 0;
+                font-size: 16px;
+            }
+        }
+    }
+}

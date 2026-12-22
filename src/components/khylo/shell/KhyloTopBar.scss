@@ -1,0 +1,193 @@
+@use '../ui/tokens' as *;
+
+.khylo-topbar {
+    --khylo-bar-solid: 1;
+    position: sticky;
+    top: 0;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: $topbar;
+    margin-bottom: -$topbar;
+    padding: 0 $side 0 20px;
+    box-sizing: border-box;
+    background: rgba(11, 12, 14, calc(0.96 * var(--khylo-bar-solid)));
+    border-bottom: 1px solid rgba(255, 255, 255, calc(0.07 * var(--khylo-bar-solid)));
+
+    // Over artwork: a soft shade, so the buttons read on any picture
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -32px;
+        z-index: -1;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%);
+        opacity: calc(1 - var(--khylo-bar-solid));
+        pointer-events: none;
+    }
+
+    &__steps {
+        display: flex;
+        gap: 2px;
+    }
+
+    &__space {
+        flex: 1;
+    }
+
+    &__btn {
+        @include reset-button;
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        color: $text;
+        transition: background-color $fast ease;
+
+        svg {
+            font-size: 20px;
+        }
+
+        &:hover,
+        &--open {
+            background: $pressed;
+        }
+
+        &:disabled {
+            color: rgba(255, 255, 255, 0.28);
+            background: none;
+            cursor: default;
+        }
+
+        @include focus-ring;
+    }
+
+    &__dot {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: $orange;
+    }
+
+    &__search {
+        @include reset-button;
+        flex: 0 1 276px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 38px;
+        height: 36px;
+        margin-right: 6px;
+        padding: 0 8px 0 14px;
+        box-sizing: border-box;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(20, 21, 24, 0.55);
+        font-size: 13px;
+        color: #c6c9ce;
+        text-align: left;
+        transition: background-color $fast ease, border-color $fast ease;
+
+        svg {
+            flex: none;
+            font-size: 18px;
+        }
+
+        span {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        kbd {
+            flex: none;
+            padding: 2px 7px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            font-family: inherit;
+            font-size: 11px;
+            color: $dim;
+        }
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(44, 45, 50, 0.7);
+        }
+
+        @include focus-ring;
+    }
+
+    &__pop {
+        position: relative;
+        flex: none;
+    }
+
+    &__person {
+        @include reset-button;
+        display: flex;
+        padding: 3px;
+        border-radius: 50%;
+
+        @include focus-ring;
+    }
+
+    &__menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+    }
+
+    // The old wrapped Windows app draws its own window buttons in the corner
+    &--windowed {
+        padding-right: 150px;
+    }
+}
+
+@media (max-width: 1100px) {
+    .khylo-topbar {
+        padding: 0 $side-narrow 0 16px;
+
+        // Icon only when there's no room for the words
+        &__search {
+            flex: none;
+            width: 38px;
+            height: 38px;
+            margin-right: 0;
+            padding: 0;
+            justify-content: center;
+            border-color: transparent;
+            background: none;
+            color: $text;
+
+            svg {
+                font-size: 20px;
+            }
+
+            span,
+            kbd {
+                display: none;
+            }
+        }
+    }
+}
+
+@media (max-width: 768px) {
+    .khylo-topbar {
+        gap: 4px;
+        padding: 0 10px 0 8px;
+
+        &__btn,
+        &__search {
+            width: 44px;
+            height: 44px;
+        }
+    }
+}

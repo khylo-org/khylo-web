@@ -1,0 +1,837 @@
+@use '../ui/tokens' as *;
+@use '../ui/hero' as *;
+
+// A title's page: film, show, episode, collection; and, with the cover beside the words, albums, books and podcasts
+.khylo-details {
+    position: relative;
+    padding-bottom: 40px;
+
+    &__art {
+        @include hero-art;
+        bottom: auto;
+        height: clamp(500px, 72vh, 780px);
+
+        img {
+            @include hero-picture;
+            animation: khylo-details-in $slow ease;
+        }
+    }
+
+    // ---- The top ----
+    &__top {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-height: calc(clamp(500px, 72vh, 780px) - 72px);
+        padding-top: $topbar + 20px;
+        padding-bottom: 28px;
+        box-sizing: border-box;
+        @include side-padding;
+    }
+
+    &__words {
+        @include hero-words;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        width: clamp(min(540px, 100%), 44%, 620px);
+        min-width: 0;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__parent {
+        @include reset-button;
+        font-size: 15px;
+        font-weight: 600;
+        text-align: left;
+        color: $text;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        @include focus-ring;
+    }
+
+    &__logo {
+        margin: 0;
+        line-height: 0;
+
+        img {
+            @include hero-logo(clamp(76px, 15vh, 150px));
+            max-width: min(480px, 100%);
+        }
+    }
+
+    &__title {
+        @include hero-title;
+        font-size: clamp(32px, 4vw, 52px);
+    }
+
+    &__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        font-size: 15px;
+        font-weight: 500;
+        color: #eceef1;
+
+        &--small {
+            gap: 6px 8px;
+            font-size: 13px;
+            font-weight: 400;
+            color: #cfd2d8;
+
+            .khylo-details__badge + span:not(.khylo-details__badge) {
+                margin-left: 6px;
+            }
+        }
+    }
+
+    &__dotted + &__dotted::before {
+        content: '•';
+        margin-right: 12px;
+    }
+
+    &__rating {
+        @include hero-rating;
+    }
+
+    &__badge {
+        padding: 2px 7px;
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    &__genres {
+        font-size: 14px;
+        font-weight: 500;
+        white-space: pre-wrap;
+        color: #dfe1e5;
+    }
+
+    &__next {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: $text-shelf;
+    }
+
+    &__tagline {
+        font-size: 15px;
+        font-style: italic;
+        color: #d0d3d9;
+    }
+
+    &__story {
+        width: 100%;
+
+        button {
+            @include reset-button;
+            margin-top: 4px;
+            padding: 4px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            text-shadow: inherit;
+
+            &:hover {
+                text-decoration: underline;
+            }
+
+            @include focus-ring;
+        }
+    }
+
+    &__overview {
+        @include clamp-lines(3);
+        font-size: 16px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+        color: #eceef1;
+
+        &--open {
+            display: block;
+            overflow: visible;
+        }
+
+        p {
+            margin: 0 0 0.6em;
+        }
+    }
+
+    &__credits {
+        font-size: 13px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        color: #b9bcc3;
+    }
+
+    // They wrap onto a second line on a narrow window instead of running off the edge
+    &__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 4px;
+        text-shadow: none;
+    }
+
+    &__progress {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        color: $dim;
+
+        > span {
+            display: block;
+            width: 220px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.2);
+
+            span {
+                display: block;
+                height: 100%;
+                border-radius: 2px;
+                background: $orange;
+            }
+        }
+    }
+
+    // ---- The sections ----
+    &__sections {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 44px;
+        padding-top: 12px;
+
+        .khylo-row {
+            margin-bottom: 0;
+        }
+    }
+
+    &__section {
+        @include side-padding;
+
+        > h2 {
+            @include row-heading;
+            margin-bottom: 16px;
+
+            small {
+                margin-left: 12px;
+                font-size: 13px;
+                font-weight: 400;
+                color: $faint;
+            }
+        }
+    }
+
+    &__season {
+        @include reset-button;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-width: 200px;
+        max-width: 100%;
+        min-height: 40px;
+        padding: 6px 12px 6px 16px;
+        box-sizing: border-box;
+        border-radius: $radius;
+        border: 1px solid $line-strong;
+        background: rgba(255, 255, 255, 0.07);
+        font-size: 15px;
+        font-weight: 600;
+        text-align: left;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        @include focus-ring;
+    }
+
+    &__season-only {
+        font-size: 15px;
+        font-weight: 600;
+        color: $dim;
+    }
+
+    &__episodes {
+        margin: 12px -10px 0;
+    }
+
+    &__empty {
+        margin: 12px 0 0;
+        font-size: 14px;
+        color: $dim;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 26px $gap + 4px;
+    }
+
+    &__member {
+        position: relative;
+
+        > button {
+            @include reset-button;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            opacity: 0;
+            transition: opacity $fast ease;
+
+            svg {
+                font-size: 17px;
+            }
+
+            &:focus-visible {
+                opacity: 1;
+            }
+
+            @include focus-ring;
+        }
+
+        &:hover > button {
+            opacity: 1;
+        }
+    }
+
+    &__facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 22px 48px;
+        margin: 0;
+    }
+
+    &__file {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px 36px;
+        margin: 28px 0 0;
+        padding: 22px;
+        border-radius: 10px;
+        border: 1px solid $line;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    dt {
+        margin-bottom: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.1px;
+        text-transform: uppercase;
+        color: $faint;
+    }
+
+    dd {
+        margin: 0 0 4px;
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: #d5d8dd;
+    }
+}
+
+// ---- One episode ----
+.khylo-episode {
+    display: grid;
+    grid-template-columns: 34px 208px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color $fast ease;
+
+    &:hover {
+        background: $hover;
+    }
+
+    @include focus-ring(-2px);
+
+    &__number {
+        font-size: 22px;
+        font-weight: 300;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: $faint;
+    }
+
+    &__still {
+        position: relative;
+        display: block;
+        aspect-ratio: 16 / 9;
+        border-radius: $radius;
+        overflow: hidden;
+        background: $raised;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    &__play {
+        position: absolute;
+        top: calc(50% - 23px);
+        left: calc(50% - 23px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.55);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+        color: #fff;
+        opacity: 0;
+        transform: scale(0.85);
+        transition: opacity $fast ease, transform $normal $arrive;
+    }
+
+    &:hover &__play {
+        opacity: 1;
+        transform: none;
+    }
+
+    &__progress {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: rgba(255, 255, 255, 0.35);
+
+        span {
+            display: block;
+            height: 100%;
+            border-radius: 1.5px;
+            background: $orange;
+        }
+    }
+
+    &__words {
+        min-width: 0;
+
+        p {
+            @include clamp-lines(3);
+            margin: 6px 0 0;
+            font-size: 14px;
+            line-height: 1.4;
+            color: $dim;
+        }
+    }
+
+    &__head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+
+        strong {
+            flex: 1;
+            min-width: 0;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+            color: $text;
+        }
+
+        span {
+            flex: none;
+            font-size: 13px;
+            color: $faint;
+        }
+
+        svg {
+            flex: none;
+            align-self: center;
+            font-size: 17px;
+            color: $orange;
+        }
+    }
+
+    &__tools {
+        display: flex;
+
+        button {
+            @include reset-button;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: $faint;
+
+            svg {
+                font-size: 20px;
+            }
+
+            &:hover {
+                color: #fff;
+                background: $pressed;
+            }
+
+            @include focus-ring;
+        }
+    }
+}
+
+// ---- The people ----
+.khylo-details__people {
+    --khylo-card-w: 132px;
+    --khylo-art-h: 116px;
+}
+
+.khylo-person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    &__face {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 116px;
+        height: 116px;
+        margin-bottom: 10px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: $raised;
+        font-size: 34px;
+        font-weight: 300;
+        color: $faint;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+        }
+    }
+
+    strong {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: $text;
+    }
+
+    > span:last-child {
+        margin-top: 2px;
+        font-size: 13px;
+        line-height: 1.3;
+        color: $dim;
+    }
+}
+
+// ---- Songs, chapters and podcast episodes ----
+.khylo-tracks {
+    margin: 0 -10px;
+
+    &__row {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) 36px 56px;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 6px 10px;
+        box-sizing: border-box;
+        border-radius: $radius;
+        cursor: pointer;
+
+        &:hover {
+            background: $hover;
+        }
+
+        @include focus-ring(-2px);
+    }
+
+    &__number {
+        display: flex;
+        justify-content: center;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+
+        svg {
+            display: none;
+            font-size: 22px;
+            color: #fff;
+        }
+    }
+
+    &__row:hover &__number {
+        span {
+            display: none;
+        }
+
+        svg {
+            display: block;
+        }
+    }
+
+    &__name {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        strong {
+            font-size: 15px;
+            font-weight: 500;
+            color: $text;
+        }
+
+        small {
+            font-size: 13px;
+            color: $dim;
+        }
+    }
+
+    &__like {
+        @include reset-button;
+        display: flex;
+        justify-content: center;
+        padding: 8px;
+        border-radius: 50%;
+        color: $faint;
+        opacity: 0;
+
+        svg {
+            font-size: 19px;
+        }
+
+        &--on {
+            color: $orange;
+            opacity: 1;
+        }
+
+        &:hover {
+            color: #fff;
+        }
+
+        &:focus-visible {
+            opacity: 1;
+        }
+
+        @include focus-ring(-2px);
+    }
+
+    &__row:hover &__like {
+        opacity: 1;
+    }
+
+    &__time {
+        font-size: 14px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+}
+
+// ---- The cover beside the words ----
+.khylo-details--compact {
+    .khylo-details__top {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: flex-start;
+        gap: 32px;
+        min-height: 0;
+        padding-top: $topbar + 32px;
+        padding-bottom: 36px;
+    }
+
+    .khylo-details__words {
+        flex: 1;
+        width: auto;
+        max-width: 760px;
+        text-shadow: none;
+    }
+}
+
+.khylo-details__cover {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 232px;
+    aspect-ratio: 2 / 3;
+    border-radius: $radius-menu;
+    overflow: hidden;
+    background: $raised;
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
+
+    &--square {
+        aspect-ratio: 1;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    span {
+        padding: 18px;
+        font-size: 17px;
+        font-weight: 600;
+        text-align: center;
+        color: $dim;
+    }
+}
+
+.khylo-details-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 80vh;
+    padding: 24px;
+    text-align: center;
+
+    h1 {
+        @include row-heading;
+    }
+
+    p {
+        max-width: 420px;
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: $dim;
+    }
+}
+
+@keyframes khylo-details-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (pointer: coarse) {
+    .khylo-details__member > button,
+    .khylo-tracks__like {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .khylo-details {
+        &__art {
+            height: 62vh;
+        }
+
+        &__top {
+            min-height: 58vh;
+            padding-bottom: 20px;
+        }
+
+        &__words {
+            width: 100%;
+        }
+
+        &__logo img {
+            max-width: 74vw;
+            max-height: 96px;
+        }
+
+        &__sections {
+            gap: 34px;
+        }
+
+        &__season {
+            width: 100%;
+        }
+
+        &__grid {
+            grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+            gap: 18px $gap;
+        }
+
+        &__file {
+            padding: 16px;
+        }
+    }
+
+    // The still and the name side by side, the story underneath
+    .khylo-episode {
+        grid-template-columns: 128px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: start;
+
+        &__number {
+            display: none;
+        }
+
+        &__head {
+            flex-wrap: wrap;
+            gap: 2px 8px;
+
+            strong {
+                flex-basis: 100%;
+                font-size: 15px;
+            }
+        }
+
+        &__words p {
+            -webkit-line-clamp: 2;
+            font-size: 13px;
+        }
+    }
+
+    .khylo-details--compact {
+        .khylo-details__top {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 20px;
+            padding-top: $topbar + 12px;
+        }
+
+        .khylo-details__cover {
+            width: 168px;
+        }
+    }
+
+    .khylo-tracks__row {
+        grid-template-columns: 28px minmax(0, 1fr) 36px 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-details__art img {
+        animation: none;
+    }
+}

@@ -1,0 +1,288 @@
+@use '../ui/tokens' as *;
+
+.mk-tracks {
+    container-type: inline-size;
+    width: 100%;
+
+    &__head,
+    .mk-row {
+        display: grid;
+        grid-template-columns: var(--mk-cols);
+        align-items: center;
+        column-gap: 14px;
+        padding: 0 10px 0 14px;
+    }
+
+    &__head {
+        height: 38px;
+        margin-bottom: 8px;
+        box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: $faint;
+
+        svg {
+            width: 16px;
+            height: 16px;
+            vertical-align: middle;
+        }
+    }
+
+    &__num {
+        text-align: center;
+    }
+
+    &__right {
+        text-align: right;
+    }
+
+    &__disc {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        height: 44px;
+        padding: 0 14px 8px;
+        box-sizing: border-box;
+        font-size: 14px;
+        font-weight: 600;
+        color: $dim;
+
+        svg {
+            width: 15px;
+            height: 15px;
+            margin-bottom: 1px;
+        }
+    }
+}
+
+.mk-row {
+    position: relative;
+    height: 50px;
+    border-radius: 6px;
+    cursor: default;
+    color: $text;
+    transition: background-color $fast ease;
+    @include focus-ring(-2px);
+
+    .mk-tracks--art & {
+        height: 56px;
+    }
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.075);
+    }
+
+    &--current {
+        background: rgba(255, 255, 255, 0.07);
+    }
+
+    &--highlight {
+        box-shadow: inset 2px 0 0 $orange;
+    }
+
+    &--dragging {
+        opacity: 0.45;
+    }
+
+    &--drop-above {
+        box-shadow: inset 0 2px 0 $orange;
+    }
+
+    &--drop-below {
+        box-shadow: inset 0 -2px 0 $orange;
+    }
+
+    &__num {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    &__glyph {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+
+        svg {
+            width: 20px;
+            height: 20px;
+        }
+    }
+
+    &:hover &__glyph,
+    &:focus-visible &__glyph {
+        display: flex;
+    }
+
+    &:hover &__idx,
+    &:hover &__eq,
+    &:focus-visible &__idx,
+    &:focus-visible &__eq {
+        visibility: hidden;
+    }
+
+    &__cover.mk-cover {
+        width: 40px;
+        border-radius: 4px;
+    }
+
+    &__text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    &__name {
+        font-size: 15px;
+        line-height: 20px;
+        color: $text-name;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &--current &__name {
+        color: $orange;
+        font-weight: 600;
+    }
+
+    &__artist {
+        font-size: 13px;
+        line-height: 17px;
+        color: $dim;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__album {
+        min-width: 0;
+        font-size: 14px;
+        color: $dim;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__link {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+    }
+
+    &:hover &__artist,
+    &:hover &__album {
+        color: #c4c8ce;
+    }
+
+    &__plays {
+        text-align: right;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    &__time {
+        text-align: right;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    &__heart,
+    &__more,
+    &__remove,
+    &__grip {
+        @include reset-button;
+        @include focus-ring(0);
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: $icon-idle;
+        opacity: 0;
+        transition: opacity $fast ease, color $fast ease, transform $fast ease;
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        &:hover {
+            color: #fff;
+            transform: scale(1.07);
+        }
+
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+
+    &__heart.is-on {
+        opacity: 1;
+        color: $orange;
+
+        &:hover {
+            color: $orange-hover;
+        }
+    }
+
+    &__grip {
+        width: 24px;
+        cursor: grab;
+        opacity: 1;
+    }
+
+    &__remove {
+        opacity: 1;
+    }
+
+    &:hover &__heart,
+    &:hover &__more,
+    &:focus-within &__heart,
+    &:focus-within &__more {
+        opacity: 1;
+    }
+}
+
+// Narrow lists drop the album, then the plays
+@container (max-width: 640px) {
+    .mk-tracks__wide,
+    .mk-row__album,
+    .mk-row__plays {
+        display: none;
+    }
+
+    .mk-tracks__head,
+    .mk-row {
+        grid-template-columns: var(--mk-cols-narrow, var(--mk-cols));
+    }
+}
+
+@media (hover: none) {
+    .mk-row__heart,
+    .mk-row__more {
+        opacity: 1;
+    }
+
+    .mk-row__heart:not(.is-on) {
+        opacity: 0.6;
+    }
+}

@@ -1,0 +1,240 @@
+// First-time setup: the same sheet and backdrop as signing in. Short steps sit in the middle; a long one scrolls.
+@use '../../components/khylo/ui/tokens' as *;
+@use '../../components/khylo/signin/stage' as *;
+
+@keyframes khylo-setup-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+.page.wizardPage:not(.hide) {
+    @include stage;
+    position: fixed !important;
+    inset: 0;
+    z-index: 1250;
+    display: flex;
+    padding: 24px !important;
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    // The frame around the sheet
+    > div {
+        width: 100%;
+        max-width: 680px;
+        margin: auto;
+        padding: 0 !important;
+    }
+}
+
+.wizardPage .wizardContent {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding: 44px 48px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: $radius-sheet;
+    background: rgba(255, 255, 255, 0.045);
+    box-shadow: none;
+    color: $text;
+    animation: khylo-setup-arrive 460ms $arrive;
+
+    // A hairline of light along the top edge
+    &::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        right: 18px;
+        left: 18px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    }
+
+    h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+        color: $text;
+    }
+
+    h2 {
+        margin: 26px 0 8px;
+        font-size: 17px;
+        font-weight: 600;
+        color: $text-shelf;
+    }
+
+    p,
+    li {
+        font-size: 14px;
+        line-height: 1.6;
+        color: $dim;
+    }
+
+    b,
+    strong {
+        font-weight: 600;
+        color: $text;
+    }
+
+    a:not(.raised) {
+        color: $text;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .inputContainer,
+    .selectContainer {
+        margin: 0 0 18px;
+    }
+
+    .inputLabel,
+    .selectLabel {
+        margin-bottom: 7px;
+        font-size: 13px;
+        font-weight: 400;
+        color: $dim;
+    }
+
+    .khylo-input,
+    .khylo-select {
+        box-sizing: border-box;
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: $radius;
+        background-color: rgba(255, 255, 255, 0.06);
+        font-size: 16px;
+        color: $text;
+        transition: border-color $fast ease, background-color $fast ease;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.09);
+        }
+
+        &:focus {
+            border-color: $orange !important;
+            box-shadow: 0 0 0 3px rgba(217, 119, 50, 0.2);
+        }
+
+        option {
+            background: $flyout;
+            color: $text;
+        }
+    }
+
+    .fieldDescription {
+        margin-top: 7px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: $dim;
+    }
+
+    .wizardNavigation {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 30px;
+    }
+
+    .raised {
+        min-height: 44px;
+        margin: 0;
+        padding: 0 22px;
+        border: 0;
+        border-radius: $radius;
+        box-shadow: none;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    // White is the way on
+    .button-submit {
+        background: $action;
+        color: $ink;
+
+        &:hover {
+            background: $action-hover;
+        }
+    }
+
+    .button-cancel {
+        margin-right: auto;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+    }
+}
+
+// The welcome step's header: mark, title and a quiet link to the guide
+.wizardHeader {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.wizardHeaderText {
+    flex: 1;
+    min-width: 0;
+}
+
+.wizardPage .wizardHeaderText h1 {
+    margin: 0;
+}
+
+.wizardEyebrow {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: $dim;
+}
+
+.wizardPage .wizardContent a.wizardGuideLink {
+    flex-shrink: 0;
+    min-height: 0;
+    padding: 8px 0;
+    background: none;
+    font-size: 13px;
+    font-weight: 500;
+    color: $dim;
+
+    &:hover {
+        color: $text;
+    }
+}
+
+.wizardKhyloIcon {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    background: url('../../assets/img/khylo-icon.png') center / contain no-repeat;
+}
+
+@media (max-width: 640px) {
+    .page.wizardPage:not(.hide) {
+        padding: 12px !important;
+    }
+
+    .wizardPage .wizardContent {
+        padding: 28px 20px;
+    }
+
+    .wizardHeader {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wizardPage .wizardContent {
+        animation: none;
+    }
+}

@@ -1,0 +1,56 @@
+@use '../ui/tokens' as *;
+
+// The right-click menu on cards
+.khylo-card-menu {
+    @include flyout;
+    position: fixed;
+    z-index: 1350;
+    min-width: 240px;
+    max-width: 340px;
+    padding: 6px;
+    box-sizing: border-box;
+    color: $text;
+    animation: khylo-card-menu-in $fast ease-out;
+
+    &__item {
+        @include reset-button;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 12px;
+        box-sizing: border-box;
+        border-radius: 5px;
+        font-size: 13px;
+        text-align: left;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(255, 255, 255, 0.08);
+            outline: none;
+        }
+
+        &--danger {
+            color: $danger;
+        }
+    }
+
+    &__divider {
+        height: 1px;
+        margin: 6px;
+        background: $line;
+    }
+}
+
+@keyframes khylo-card-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-card-menu {
+        animation: none;
+    }
+}

@@ -1,0 +1,26 @@
+@use './tokens' as *;
+
+// Khylo's spinner: a faint ring with one orange arc
+.khylo-spinner {
+    flex: none;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-top-color: $orange;
+    animation: khylo-spin 850ms linear infinite;
+
+    &--lg {
+        width: 32px;
+        height: 32px;
+        border-width: 2.5px;
+    }
+}
+
+@keyframes khylo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

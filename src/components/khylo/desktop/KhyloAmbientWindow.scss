@@ -1,0 +1,31 @@
+@use '../ui/tokens' as *;
+
+// A blurred wash of the artwork you point at, behind every page
+.khylo-ambient-window {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: $page;
+    pointer-events: none;
+
+    &__art {
+        position: absolute;
+        inset: -120px;
+        background-size: cover;
+        background-position: center;
+        filter: blur(64px) saturate(1.3);
+        transition: opacity 700ms ease;
+    }
+
+    &__shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(11, 12, 14, 0.7) 0%, rgba(11, 12, 14, 0.91) 55%, $page 100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-ambient-window__art {
+        transition: none;
+    }
+}

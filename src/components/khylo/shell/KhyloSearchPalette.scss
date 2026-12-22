@@ -1,0 +1,323 @@
+@use '../ui/tokens' as *;
+
+.khylo-palette-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1400;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 14vh 40px 0;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.55);
+    animation: khylo-palette-scrim $fast ease;
+}
+
+.khylo-palette {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 720px;
+    max-height: 76vh;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid $line-strong;
+    background: rgba(22, 23, 27, 0.97);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    color: $text;
+    overflow: hidden;
+    animation: khylo-palette-in $normal $arrive;
+
+    kbd {
+        flex: none;
+        padding: 3px 7px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-family: inherit;
+        font-size: 11px;
+        color: $dim;
+    }
+
+    &__bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px 12px 20px;
+        border-bottom: 1px solid $line;
+
+        > svg {
+            flex: none;
+            font-size: 22px;
+            color: $dim;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            height: 40px;
+            padding: 0;
+            border: 0;
+            outline: none;
+            background: none;
+            font: inherit;
+            font-size: 18px;
+            color: #fff;
+
+            &::placeholder {
+                color: $faint;
+            }
+        }
+    }
+
+    &__esc {
+        @include reset-button;
+        display: flex;
+        border-radius: 5px;
+
+        svg {
+            display: none;
+        }
+
+        @include focus-ring;
+    }
+
+    &__list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0 8px 8px;
+    }
+
+    &__heading {
+        display: flex;
+        justify-content: space-between;
+        padding: 14px 12px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: $faint;
+
+        button {
+            @include reset-button;
+            font-size: 12px;
+            letter-spacing: 0;
+            color: $dim;
+
+            &:hover {
+                color: $text;
+            }
+
+            @include focus-ring;
+        }
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 2px 12px 6px;
+
+        button {
+            @include reset-button;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 14px 0 10px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.07);
+            font-size: 13px;
+
+            svg {
+                font-size: 16px;
+                color: $faint;
+            }
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.12);
+            }
+
+            @include focus-ring;
+        }
+    }
+
+    &__none {
+        margin: 0;
+        padding: 16px 12px 4px;
+        font-size: 13px;
+        color: $faint;
+    }
+
+    &__row {
+        @include reset-button;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 12px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        text-align: left;
+
+        &--title {
+            min-height: 62px;
+        }
+
+        &--current {
+            background: rgba(255, 255, 255, 0.09);
+
+            &::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 10px;
+                bottom: 10px;
+                width: 3px;
+                border-radius: 1.5px;
+                background: $orange;
+            }
+
+            .khylo-palette__icon {
+                color: #fff;
+            }
+        }
+    }
+
+    &__icon {
+        flex: none;
+        display: flex;
+        justify-content: center;
+        width: 32px;
+        color: $dim;
+
+        svg {
+            font-size: 20px;
+        }
+    }
+
+    &__art {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 48px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: $raised;
+        color: $faint;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        svg {
+            font-size: 18px;
+        }
+
+        &--wide {
+            width: 72px;
+            height: 40px;
+        }
+
+        &--square {
+            width: 44px;
+            height: 44px;
+        }
+
+        &--round {
+            border-radius: 50%;
+        }
+    }
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 14px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+
+        small {
+            font-size: 12px;
+            color: $faint;
+        }
+    }
+
+    &__hint {
+        flex: none;
+        font-size: 11px;
+        color: $faint;
+    }
+
+    &__foot {
+        flex: none;
+        display: flex;
+        gap: 22px;
+        padding: 10px 20px;
+        border-top: 1px solid $line;
+        font-size: 12px;
+        color: $faint;
+    }
+}
+
+@keyframes khylo-palette-scrim {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes khylo-palette-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .khylo-palette-scrim {
+        padding: 0;
+    }
+
+    .khylo-palette {
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+
+        &__foot,
+        &__hint,
+        &__row kbd,
+        &__esc kbd {
+            display: none;
+        }
+
+        &__esc {
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            color: $dim;
+
+            svg {
+                display: block;
+            }
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-palette,
+    .khylo-palette-scrim {
+        animation: none;
+    }
+}

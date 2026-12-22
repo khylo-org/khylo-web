@@ -1,0 +1,280 @@
+@use '../ui/tokens' as *;
+
+// The library: chips across the top, on the wash ------------------------------------------------------------------------
+.mk-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--mk-side)) 0;
+    padding: 2px var(--mk-side) 6px;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.mk-tabpanel {
+    padding-top: 26px;
+    animation: mk-fade-in 240ms ease;
+}
+
+@keyframes mk-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.mk-greeting {
+    margin: 0 0 18px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.8px;
+    line-height: 1.1;
+    color: #fff;
+}
+
+.mk-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+
+    &__count {
+        margin-left: 8px;
+        font-size: 13px;
+        color: $faint;
+    }
+
+    &__gap {
+        flex: 1;
+    }
+}
+
+.mk-sort {
+    position: relative;
+
+    &__menu.mk-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        width: 210px;
+    }
+
+    &__item {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+
+        svg {
+            width: 17px;
+            height: 17px;
+            color: $orange;
+        }
+    }
+}
+
+.mk-section--first {
+    margin-top: 0;
+}
+
+// Album and playlist pages --------------------------------------------------------------------------------------------
+.mk-page__list {
+    margin-top: 28px;
+}
+
+.mk-head__by {
+    font-weight: 700;
+    color: #fff;
+}
+
+.mk-hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: $dim;
+}
+
+.mk-loading {
+    height: 60vh;
+}
+
+// Adding songs to a playlist
+.mk-add {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid $line;
+    max-width: 860px;
+
+    h2 {
+        margin: 0 0 14px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
+        color: $text-shelf;
+    }
+
+    &__find {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 42px;
+        max-width: 420px;
+        padding: 0 14px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: $dim;
+
+        &:focus-within {
+            box-shadow: 0 0 0 2px $orange;
+        }
+
+        svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+        }
+    }
+
+    &__list {
+        margin-top: 14px;
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 56px;
+        padding: 0 10px;
+        border-radius: 6px;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.075);
+        }
+    }
+
+    &__cover.mk-cover {
+        flex: none;
+        width: 40px;
+        border-radius: 4px;
+    }
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__name {
+        font-size: 15px;
+        color: $text-name;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__sub {
+        font-size: 13px;
+        color: $dim;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+// The artist's About tile -------------------------------------------------------------------------------------------
+.mk-about {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    max-width: 860px;
+    box-sizing: border-box;
+    padding: 24px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+
+    &__photo.mk-cover {
+        flex: none;
+        width: 120px;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__text {
+        font-size: 15px;
+        line-height: 1.55;
+        color: $text;
+        @include clamp-lines(4);
+
+        p {
+            margin: 0 0 0.6em;
+        }
+
+        &.is-open {
+            display: block;
+            -webkit-line-clamp: unset;
+            overflow: visible;
+        }
+    }
+
+    // Beats .mk-textlink whichever stylesheet loads first
+    & &__more {
+        margin-top: 10px;
+        color: #fff;
+    }
+
+    @media (max-width: 599px) {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+}
+
+// Phones (more specific than the base rules in MusicCards.scss, so stylesheet order never matters)
+@media (max-width: 599px) {
+    .mk-page .mk-wall {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mk-page .mk-quicks {
+        --mk-quick-cols: 2 !important;
+        gap: 8px;
+    }
+
+    .mk-page .mk-genres {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mk-page .mk-shelf__track {
+        grid-auto-columns: 150px;
+    }
+
+    .mk-page .mk-greeting {
+        font-size: 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-tabpanel {
+        animation: none;
+    }
+}

@@ -1,0 +1,565 @@
+// Audiobook Now Playing page
+@use '../ui/tokens' as *;
+
+.khylo-abp {
+    position: relative;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 56px 48px 96px;
+    color: $text;
+
+    &__back {
+        position: absolute;
+        top: 12px;
+        left: 40px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 0;
+        background: transparent;
+        color: $dim;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: color 150ms ease, background-color 150ms ease;
+
+        &:hover {
+            color: $text;
+            background: rgba(255, 255, 255, 0.06);
+        }
+    }
+
+    // Player: cover on the left, details and controls on the right
+    &__player {
+        display: grid;
+        grid-template-columns: minmax(220px, 320px) 1fr;
+        gap: 56px;
+        align-items: center;
+        margin-top: 24px;
+    }
+
+    &__cover {
+        aspect-ratio: 2 / 3;
+        width: 100%;
+        border-radius: 10px;
+        overflow: hidden;
+        background: $surface;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+    }
+
+    &__cover-fallback {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $dim;
+
+        svg {
+            font-size: 4rem;
+        }
+    }
+
+    &__main {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        min-width: 0;
+    }
+
+    &__meta {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    &__kicker {
+        font-size: 14px;
+        color: $dim;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
+        color: $text-name;
+    }
+
+    &__author {
+        margin: 0;
+        font-size: 1.05rem;
+        color: $dim;
+    }
+
+    &__narrator {
+        margin: 0;
+        font-size: 0.88rem;
+        color: $dim;
+    }
+
+    // Position within the current part
+    &__slider.MuiSlider-root {
+        color: $orange;
+        height: 4px;
+        padding: 12px 0;
+
+        .MuiSlider-rail {
+            background-color: rgba(255, 255, 255, 0.14);
+            opacity: 1;
+        }
+
+        .MuiSlider-track {
+            border: none;
+        }
+
+        .MuiSlider-thumb {
+            width: 14px;
+            height: 14px;
+            background-color: $text;
+            transition: width 120ms ease, height 120ms ease;
+
+            &::before {
+                box-shadow: none;
+            }
+
+            &:hover,
+            &.Mui-focusVisible,
+            &.Mui-active {
+                box-shadow: 0 0 0 6px rgba(232, 233, 235, 0.12);
+            }
+        }
+    }
+
+    &__times {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    // Speed | transport | spacer, so the transport stays centered
+    &__controls {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+    }
+
+    &__transport {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    &__icon-btn {
+        width: 44px;
+        height: 44px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: $dim;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: color 150ms ease, background-color 150ms ease;
+
+        svg {
+            font-size: 1.75rem;
+        }
+
+        &:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $orange;
+            outline-offset: 2px;
+        }
+
+        &:hover:not(:disabled) {
+            color: $text;
+            background: rgba(255, 255, 255, 0.06);
+        }
+    }
+
+    &__play-btn {
+        width: 64px;
+        height: 64px;
+        border: none;
+        border-radius: 50%;
+        background: $action;
+        color: $ink;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color $fast ease;
+
+        svg {
+            font-size: 2.2rem;
+        }
+
+        &:hover {
+            background: $action-hover;
+        }
+
+        &:active {
+            background: $action-down;
+        }
+    }
+
+    &__speed {
+        position: relative;
+        justify-self: start;
+    }
+
+    &__speed-btn {
+        min-width: 56px;
+        padding: 6px 12px;
+        border-radius: 18px;
+        border: 0;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
+        font-family: inherit;
+        font-size: 0.88rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+    }
+
+    &__speed-menu {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        min-width: 88px;
+        padding: 6px;
+        border-radius: $radius-menu;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: $flyout;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    &__speed-option {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: $dim;
+        font-family: inherit;
+        font-size: 0.88rem;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: $text;
+        }
+
+        &--active {
+            color: $orange;
+            font-weight: 600;
+        }
+    }
+
+    // Whole-book progress
+    &__book-progress {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    &__book-track {
+        flex: 1;
+        height: 2px;
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+    }
+
+    &__book-fill {
+        height: 100%;
+        background: $dim;
+    }
+
+    &__book-label {
+        flex-shrink: 0;
+        font-size: 0.8rem;
+        color: $dim;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Parts list
+    &__parts {
+        margin-top: 64px;
+    }
+
+    &__parts-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid $line;
+    }
+
+    &__parts-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    &__parts-count {
+        font-size: 0.85rem;
+        color: $dim;
+    }
+
+    &__part-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    &__part-index {
+        display: flex;
+        align-items: center;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    &__part-name {
+        overflow-wrap: anywhere;
+    }
+
+    &__part {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 40px 1fr auto 28px;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 12px;
+        border: none;
+        border-bottom: 1px solid $line;
+        background: transparent;
+        color: $dim;
+        font-family: inherit;
+        font-size: 0.95rem;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: $text;
+        }
+
+        &--done {
+            color: $dim;
+        }
+
+        &--current {
+            color: $text;
+            background: rgba(255, 255, 255, 0.04);
+
+            .khylo-abp__part-index,
+            .khylo-abp__part-name {
+                color: $orange;
+            }
+
+            .khylo-abp__part-name {
+                font-weight: 600;
+            }
+        }
+    }
+
+    &__part-length {
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+    }
+
+    &__part-state {
+        display: flex;
+        justify-content: flex-end;
+        color: $dim;
+
+        svg {
+            font-size: 1.1rem;
+        }
+    }
+
+    // Small animated bars for the part that is playing
+    &__eq {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 12px;
+
+        i {
+            width: 3px;
+            height: 100%;
+            background: $orange;
+            animation: khylo-abp-eq 900ms ease-in-out infinite;
+
+            &:nth-child(2) {
+                animation-delay: -300ms;
+            }
+
+            &:nth-child(3) {
+                animation-delay: -600ms;
+            }
+        }
+    }
+
+    // Nothing playing
+    &--empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 60vh;
+        text-align: center;
+    }
+
+    &__empty-icon {
+        font-size: 3rem !important;
+        color: $dim;
+    }
+
+    &__empty-title {
+        margin: 6px 0 0;
+        font-size: 1.4rem;
+    }
+
+    &__empty-text {
+        margin: 0;
+        color: $dim;
+    }
+
+    &__empty-btn {
+        margin-top: 12px;
+        padding: 10px 20px;
+        border-radius: $radius;
+        border: 0;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text;
+        font-family: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+    }
+
+    &__play-btn,
+    &__speed-btn,
+    &__speed-option,
+    &__part,
+    &__back {
+        &:focus-visible {
+            outline: 2px solid $orange;
+            outline-offset: 2px;
+        }
+    }
+}
+
+@keyframes khylo-abp-eq {
+    0%,
+    100% {
+        transform: scaleY(0.35);
+    }
+
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-abp__eq i {
+        animation: none;
+    }
+}
+
+// Tablets and phones: stack the cover above the controls
+@media (max-width: 900px) {
+    .khylo-abp {
+        padding: 56px 16px 80px;
+
+        &__back {
+            left: 16px;
+        }
+
+        &__player {
+            grid-template-columns: 1fr;
+            gap: 28px;
+            justify-items: center;
+        }
+
+        &__cover {
+            width: min(60vw, 260px);
+        }
+
+        &__main {
+            width: 100%;
+        }
+
+        &__meta {
+            text-align: center;
+            align-items: center;
+        }
+
+        &__title {
+            font-size: 26px;
+        }
+
+        // Speed moves below the transport so the row fits a phone
+        &__controls {
+            grid-template-columns: 1fr;
+            justify-items: center;
+            gap: 16px;
+        }
+
+        &__speed {
+            order: 2;
+            justify-self: center;
+        }
+
+        &__controls-spacer {
+            display: none;
+        }
+
+        &__transport {
+            gap: 8px;
+        }
+
+        &__parts {
+            margin-top: 40px;
+        }
+
+        &__part {
+            grid-template-columns: 32px 1fr auto 20px;
+            gap: 12px;
+            padding: 14px 4px;
+        }
+    }
+}

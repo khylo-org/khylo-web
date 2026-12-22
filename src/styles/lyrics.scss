@@ -1,0 +1,47 @@
+.lyricPage {
+    padding: 12px 24px 40vh !important;
+    display: flex;
+    justify-content: center;
+}
+
+.lyricsContainer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 760px;
+}
+
+.lyricsLine {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 8px 0;
+    font-size: clamp(22px, 2.6vw, 32px);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: #fff;
+    min-height: 1.25em;
+    overflow-wrap: anywhere;
+    transition: opacity 200ms ease;
+}
+
+.futureLyric,
+.pastLyric {
+    opacity: 0.35;
+}
+
+.dynamicLyric {
+    cursor: pointer;
+
+    &:hover {
+        opacity: 0.8;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lyricsLine {
+        transition: none;
+    }
+}

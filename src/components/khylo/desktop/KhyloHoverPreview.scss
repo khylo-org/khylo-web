@@ -1,0 +1,170 @@
+@use '../ui/tokens' as *;
+
+// A card you rest the mouse on grows into this preview
+.khylo-hover-preview {
+    position: fixed;
+    z-index: 1250;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #1b1b1f;
+    color: $text;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 16px 48px rgba(0, 0, 0, 0.7);
+    animation: khylo-hover-preview-in 240ms $arrive;
+
+    &__art {
+        @include reset-button;
+        position: relative;
+        display: block;
+        width: 100%;
+        background: $surface;
+        overflow: hidden;
+    }
+
+    &__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: opacity 300ms ease;
+
+        // What the card already showed, until the wide picture arrives
+        &--waiting {
+            opacity: 0.6;
+        }
+    }
+
+    &__fade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, #1b1b1f 0%, rgba(27, 27, 31, 0) 55%);
+    }
+
+    &__logo {
+        position: absolute;
+        left: 18px;
+        bottom: 10px;
+        max-width: 60%;
+        max-height: 64px;
+        object-fit: contain;
+        object-position: left bottom;
+    }
+
+    &__title {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 10px;
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: left;
+        color: #fff;
+    }
+
+    &__progress {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 0;
+        height: 3px;
+        border-radius: 1.5px;
+        background: rgba(255, 255, 255, 0.25);
+
+        span {
+            display: block;
+            height: 100%;
+            border-radius: 1.5px;
+            background: $orange;
+        }
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px 18px 18px;
+    }
+
+    &__buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__spacer {
+        flex: 1;
+    }
+
+    &__btn {
+        @include round-button(36px);
+        border-width: 1.5px;
+
+        svg {
+            font-size: 19px;
+        }
+
+        &--play {
+            width: 42px;
+            height: 42px;
+            border: 0;
+            background: $action;
+            color: $ink;
+
+            svg {
+                font-size: 26px;
+            }
+
+            &:hover {
+                background: $action-hover;
+            }
+        }
+
+        &--on {
+            color: $orange-soft;
+        }
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        font-size: 13px;
+        color: #d0d2d7;
+    }
+
+    &__rating {
+        padding: 1px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    &__genres {
+        font-size: 12px;
+        color: #b9bdc4;
+    }
+
+    &__overview {
+        @include clamp-lines(3);
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: $dim;
+    }
+}
+
+@keyframes khylo-hover-preview-in {
+    from {
+        opacity: 0;
+        transform: scale(var(--khylo-from, 0.6));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-hover-preview {
+        animation: none;
+    }
+}

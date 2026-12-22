@@ -1,0 +1,438 @@
+@use '../ui/tokens' as *;
+
+// Live TV. The page itself, its title and empty states are Khylo TV's (live/KhyloLiveGuide.scss)
+.khylo-livetv {
+    &__places {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        align-self: center;
+        margin-left: auto;
+    }
+
+    &__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        margin: 12px 0;
+
+        h2 {
+            @include row-heading;
+        }
+
+        > span {
+            font-size: 13px;
+            color: $faint;
+        }
+
+        .khylo-guide-pager {
+            margin-left: auto;
+        }
+    }
+
+    &__search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 210px;
+        height: 36px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.08);
+        color: $faint;
+
+        &:focus-within {
+            outline: 2px solid $orange;
+            outline-offset: 1px;
+        }
+
+        svg {
+            font-size: 18px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font: inherit;
+            font-size: 13px;
+            color: $text;
+
+            &::placeholder {
+                color: $faint;
+            }
+        }
+    }
+
+    &__none {
+        padding: 60px 0;
+        font-size: 14px;
+        text-align: center;
+        color: $dim;
+    }
+
+    &__more {
+        display: flex;
+        justify-content: center;
+        margin-top: 18px;
+    }
+}
+
+// ---- The programme you point at: words on the left, its whole picture on the right ----
+.khylo-guide-hero {
+    --height: clamp(224px, 13vw, 264px);
+
+    display: flex;
+    align-items: center;
+    gap: 44px;
+    // Always the same height, so the guide below never jumps while you move over it
+    height: var(--height);
+
+    &__words {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        min-width: 0;
+        height: 100%;
+
+        h2 {
+            @include clamp-lines(2);
+            margin: 0;
+            font-size: clamp(24px, 2.2vw, 32px);
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            line-height: 1.08;
+            color: #fff;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__channel {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: pre-wrap;
+        color: #d2d5db;
+
+        img {
+            max-width: 56px;
+            height: 24px;
+            object-fit: contain;
+        }
+    }
+
+    &__chip {
+        flex: none;
+        padding: 4px 9px;
+        border-radius: 11px;
+        background: $orange;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        line-height: 14px;
+        text-transform: uppercase;
+        color: $ink;
+
+        &--later {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+        }
+    }
+
+    &__facts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        font-size: 14px;
+        white-space: pre-wrap;
+        color: #d4d6da;
+    }
+
+    &__badge {
+        padding: 2px 7px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 14px;
+    }
+
+    &__recording::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #e5484d;
+    }
+
+    &__story {
+        @include clamp-lines(2);
+        max-width: 760px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: $dim;
+    }
+
+    &__progress {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: $dim;
+
+        > span {
+            width: 220px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.22);
+
+            span {
+                display: block;
+                height: 100%;
+                border-radius: 2px;
+                background: $orange;
+            }
+        }
+    }
+
+    &__buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 2px;
+    }
+
+    // The card takes the picture's own shape
+    &__art {
+        flex: none;
+        display: flex;
+        max-width: 42%;
+
+        > img {
+            width: auto;
+            max-width: 100%;
+            height: calc(var(--height) - 40px);
+            object-fit: contain;
+            border-radius: $radius;
+        }
+
+        > span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: calc(var(--height) - 40px);
+            aspect-ratio: 16 / 9;
+            border-radius: $radius;
+            background: linear-gradient(#232327, #17171a);
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            color: $dim;
+
+            img {
+                max-width: 50%;
+                max-height: 50%;
+                object-fit: contain;
+            }
+        }
+    }
+}
+
+// ---- A programme's options ----
+.khylo-program {
+    &__art {
+        display: block;
+        flex: none;
+        width: 100%;
+        max-height: 281px;
+        object-fit: contain;
+        background: #000;
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 24px 26px 20px;
+
+        h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        p {
+            margin: 0 0 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    }
+
+    &__facts {
+        white-space: pre-wrap;
+        color: $dim;
+    }
+
+    &__story {
+        color: $dim;
+    }
+
+    &__dot {
+        color: #e5484d;
+    }
+
+    &__body &__error {
+        margin: 4px 0;
+        color: $danger;
+    }
+}
+
+// ---- Recordings ----
+.khylo-livetv-recordings {
+    padding-top: 8px;
+
+    &__empty {
+        padding: 14vh 24px;
+        text-align: center;
+
+        h2 {
+            @include row-heading;
+        }
+
+        p {
+            max-width: 440px;
+            margin: 10px auto 0;
+            font-size: 14px;
+            line-height: 1.5;
+            color: $dim;
+        }
+    }
+
+    &__section {
+        margin-bottom: 40px;
+    }
+
+    &__title {
+        @include row-heading;
+        margin-bottom: 14px;
+    }
+
+    &__list {
+        max-width: 980px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-radius: 10px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 20px;
+
+        & + & {
+            border-top: 1px solid $line;
+        }
+    }
+
+    &__when {
+        flex: 0 0 190px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: $dim;
+
+        svg {
+            font-size: 17px;
+        }
+    }
+
+    &__what {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__name {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    &__sub {
+        font-size: 13px;
+        color: $faint;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 26px $gap + 4px;
+    }
+}
+
+@media (max-width: 768px) {
+    .khylo-livetv {
+        &__places {
+            flex-wrap: wrap;
+            margin-left: 0;
+        }
+
+        &__search {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        &__tools .khylo-guide-pager {
+            margin-left: 0;
+        }
+    }
+
+    // No room beside the words: the picture goes, and the box grows with them
+    .khylo-guide-hero {
+        height: auto;
+        min-height: 190px;
+
+        &__art {
+            display: none;
+        }
+    }
+
+    .khylo-livetv-recordings {
+        &__row {
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            padding: 12px 16px;
+        }
+
+        &__when {
+            flex-basis: 100%;
+        }
+
+        &__grid {
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+    }
+}

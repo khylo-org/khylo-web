@@ -1,0 +1,166 @@
+// Sign in with a code: the code this screen shows, approved from a device that's already signed in
+@use '../ui/tokens' as *;
+
+.khylo-codesignin {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    padding: 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.62);
+
+    &__card {
+        position: relative;
+        width: min(440px, 100%);
+        margin: auto;
+        padding: 36px 40px 30px;
+        box-sizing: border-box;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: $radius-sheet;
+        background: #1b1b1f;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+        color: $text;
+    }
+
+    &__close {
+        @include reset-button;
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 15px;
+        color: $dim;
+
+        &:hover {
+            background: $hover;
+            color: $text;
+        }
+
+        @include focus-ring;
+    }
+
+    &__title {
+        margin: 0 0 8px;
+        padding-right: 36px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+    }
+
+    &__lead {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: $dim;
+
+        strong {
+            font-weight: 600;
+            color: $text;
+        }
+    }
+
+    // One round chip a letter
+    &__code {
+        display: flex;
+        gap: 9px;
+    }
+
+    &__char {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 1 48px;
+        min-width: 0;
+        aspect-ratio: 1;
+        box-sizing: border-box;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.09);
+        font-size: 20px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+
+        &:empty {
+            border-color: rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.04);
+        }
+    }
+
+    &__divider {
+        margin: 22px 0 12px;
+        font-size: 13px;
+        color: $faint;
+    }
+
+    &__qr {
+        width: 152px;
+        height: 152px;
+        padding: 6px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        background: #fff;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        &--empty {
+            background: rgba(255, 255, 255, 0.04);
+        }
+    }
+
+    &__hint {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 22px 0 0;
+        font-size: 13px;
+        color: $faint;
+    }
+
+    &__error {
+        margin: 0;
+        font-size: 14px;
+        color: $danger;
+    }
+
+    // Beside the password form, on the sheet itself
+    &--inline {
+        position: static;
+        padding: 0;
+        background: none;
+
+        .khylo-codesignin__card {
+            padding: 44px 34px;
+            border: 0;
+            background: none;
+            box-shadow: none;
+        }
+
+        .khylo-codesignin__title {
+            padding-right: 0;
+            font-size: 20px;
+        }
+
+        .khylo-codesignin__qr {
+            width: 112px;
+            height: 112px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .khylo-codesignin__card {
+            padding: 30px 22px 24px;
+        }
+
+        &__code {
+            gap: 6px;
+        }
+    }
+}

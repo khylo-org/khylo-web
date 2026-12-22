@@ -1,0 +1,92 @@
+@use '../ui/tokens' as *;
+
+.khylo-handoff {
+    position: relative;
+    flex: none;
+
+    &__panel {
+        @include flyout;
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 1;
+        width: 340px;
+        max-height: min(460px, calc(100vh - #{$topbar + 24px}));
+        overflow-y: auto;
+        padding: 6px;
+        box-sizing: border-box;
+    }
+
+    &__title {
+        padding: 10px 12px 6px;
+        font-size: 15px;
+        font-weight: 600;
+        color: $text-name;
+    }
+
+    &__section {
+        padding: 10px 12px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: $faint;
+    }
+
+    &__empty,
+    &__message {
+        padding: 6px 12px 14px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: $dim;
+    }
+
+    &__row {
+        @include reset-button;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        width: 100%;
+        padding: 10px 12px;
+        box-sizing: border-box;
+        border-radius: $radius;
+        text-align: left;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        @include focus-ring(-2px);
+    }
+
+    &__name {
+        font-size: 14px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &__detail {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        color: $dim;
+    }
+}
+
+// Phones: across the screen, under the strip
+@media (max-width: 768px) {
+    .khylo-handoff {
+        position: static;
+
+        &__panel {
+            right: 8px;
+            left: 8px;
+            width: auto;
+        }
+    }
+}

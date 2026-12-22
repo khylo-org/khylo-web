@@ -1,0 +1,67 @@
+@use '../khylo/ui/tokens' as *;
+
+.skip-button-container {
+    position: fixed;
+    right: 32px;
+    bottom: 132px;
+    z-index: 10000;
+    pointer-events: none;
+
+    @media (max-width: 640px) {
+        right: 16px;
+    }
+}
+
+// A glass pill over the picture; Next episode is white
+.skip-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    margin: 0;
+    padding: 0 18px 0 24px;
+    border: 0;
+    border-radius: 23px;
+    background: $glass;
+    backdrop-filter: blur(18px);
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity $normal ease, transform $normal $arrive, background-color $fast ease;
+
+    &.hide {
+        display: none;
+    }
+
+    &:hover {
+        background: $glass-hover;
+    }
+
+    &--next {
+        background: $action;
+        backdrop-filter: none;
+        color: $ink;
+
+        &:hover {
+            background: $action-hover;
+        }
+    }
+
+    @include focus-ring(3px);
+
+    .material-icons {
+        font-size: 20px;
+    }
+}
+
+.no-transition {
+    transition: none;
+}
+
+.skip-button-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+}

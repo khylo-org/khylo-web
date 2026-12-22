@@ -1,0 +1,430 @@
+@use '../ui/tokens' as *;
+
+// Khylo TV, and the page around Live TV's guide
+.khylo-tv {
+    padding-top: 18px;
+    padding-bottom: 40px;
+    box-sizing: border-box;
+    @include side-padding;
+
+    &__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px 14px;
+        margin-bottom: 16px;
+
+        h1 {
+            @include page-title;
+        }
+
+        > span {
+            font-size: 14px;
+            color: $faint;
+        }
+
+        .khylo-segment {
+            align-self: center;
+            margin-left: auto;
+        }
+    }
+
+    &__error {
+        margin: 0 0 14px;
+        font-size: 14px;
+        color: $danger;
+    }
+
+    &__loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50vh;
+    }
+
+    &--empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 70vh;
+        text-align: center;
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        p {
+            max-width: 460px;
+            margin: 0 0 8px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: $dim;
+        }
+    }
+
+    // ---- The channel you point at, and every channel beside it ----
+    &__top {
+        display: grid;
+        grid-template-columns: 64fr 36fr;
+        gap: 18px;
+    }
+
+    &__stage {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        aspect-ratio: 16 / 9;
+        border-radius: 10px;
+        overflow: hidden;
+        background: $surface;
+        cursor: pointer;
+
+        > img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 22% 0 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.88));
+            pointer-events: none;
+        }
+    }
+
+    &__chip {
+        position: absolute;
+        top: 18px;
+        left: 20px;
+        z-index: 1;
+        padding: 5px 10px;
+        border-radius: 5px;
+        background: rgba(0, 0, 0, 0.6);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        line-height: 14px;
+        text-transform: uppercase;
+        color: #fff;
+
+        &--live {
+            background: $orange;
+            color: $ink;
+
+            &::before {
+                content: '';
+                display: inline-block;
+                width: 7px;
+                height: 7px;
+                margin-right: 6px;
+                border-radius: 50%;
+                background: $ink;
+            }
+        }
+    }
+
+    &__emblem {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        z-index: 1;
+    }
+
+    &__words {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        padding: 64px 24px 22px;
+        box-sizing: border-box;
+
+        h2 {
+            @include clamp-lines(2);
+            margin: 0;
+            font-size: clamp(22px, 2.3vw, 32px);
+            font-weight: 600;
+            letter-spacing: -0.6px;
+            line-height: 1.15;
+            color: #fff;
+        }
+
+        p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+    }
+
+    &__channel {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: pre-wrap;
+        color: #d2d5db;
+    }
+
+    &__facts {
+        white-space: pre-wrap;
+        color: #eceef1;
+    }
+
+    &__story {
+        @include clamp-lines(2);
+        color: #d8dade;
+    }
+
+    &__progress {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 16px;
+        margin-top: 6px;
+
+        > span {
+            flex: 1 0 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.28);
+
+            span {
+                display: block;
+                height: 100%;
+                border-radius: 2px;
+                background: $orange;
+            }
+        }
+
+        small {
+            font-size: 12px;
+            white-space: pre-wrap;
+            color: #d2d5db;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    // Takes the stage's height, whatever is in it, and scrolls inside
+    &__now {
+        position: relative;
+        min-width: 0;
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 28px;
+            padding: 0 10px 8px 4px;
+            box-sizing: border-box;
+
+            h2 {
+                margin: 0;
+                font-size: 12px;
+                font-weight: 600;
+                letter-spacing: 1.6px;
+                text-transform: uppercase;
+                color: $faint;
+            }
+
+            span {
+                font-size: 12px;
+                color: $faint;
+            }
+        }
+    }
+
+    &__list {
+        position: absolute;
+        inset: 28px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    &__row {
+        @include reset-button;
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 74px;
+        padding: 6px 12px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        text-align: left;
+        transition: background-color $fast ease;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        &--on,
+        &--on:hover {
+            background: rgba(255, 255, 255, 0.09);
+
+            &::before {
+                content: '';
+                position: absolute;
+                top: 12px;
+                bottom: 12px;
+                left: 0;
+                width: 3px;
+                border-radius: 1.5px;
+                background: $orange;
+            }
+        }
+
+        @include focus-ring(-2px);
+    }
+
+    &__thumb {
+        position: relative;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 108px;
+        aspect-ratio: 16 / 9;
+        border-radius: 5px;
+        overflow: hidden;
+        background: $surface;
+
+        > img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        > span:last-child:not(.khylo-channel-emblem) {
+            position: absolute;
+            right: 6px;
+            bottom: 5px;
+            left: 6px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: rgba(255, 255, 255, 0.3);
+
+            span {
+                display: block;
+                height: 100%;
+                border-radius: 1.5px;
+                background: $orange;
+            }
+        }
+    }
+
+    &__row-words {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        font-size: 12px;
+        color: $dim;
+
+        small {
+            font-size: 12px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: $faint;
+        }
+
+        strong {
+            @include clamp-lines(2);
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+            color: $text;
+        }
+    }
+
+    // ---- The guide ----
+    &__guide-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        margin: 30px 0 12px;
+
+        h2 {
+            @include row-heading;
+        }
+
+        > span {
+            font-size: 13px;
+            color: $faint;
+        }
+
+        .khylo-guide-pager {
+            margin-left: auto;
+        }
+    }
+}
+
+@media (pointer: coarse) {
+    .khylo-tv__guide-head > span {
+        display: none;
+    }
+}
+
+// Too narrow for both side by side: the list goes under the picture
+@media (max-width: 1000px) {
+    .khylo-tv {
+        &__top {
+            grid-template-columns: 1fr;
+        }
+
+        &__list {
+            position: static;
+            max-height: 372px;
+        }
+    }
+}
+
+@media (max-width: 768px) {
+    .khylo-tv {
+        padding-top: 8px;
+
+        &__header .khylo-segment {
+            margin-left: 0;
+        }
+
+        // Tall enough for the words, however long they are
+        &__stage {
+            aspect-ratio: auto;
+            min-height: 56vw;
+            margin: 0 (-$side-phone);
+            border-radius: 0;
+        }
+
+        &__words {
+            padding: 72px $side-phone 16px;
+        }
+
+        &__story {
+            display: none;
+        }
+
+        &__guide-head .khylo-guide-pager {
+            margin-left: 0;
+        }
+    }
+}

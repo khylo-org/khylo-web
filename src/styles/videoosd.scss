@@ -1,0 +1,513 @@
+@use "mixins" as *;
+@use "../components/khylo/ui/tokens" as *;
+
+.videoOsd-appBar {
+    margin-left: env(safe-area-inset-left);
+    margin-right: env(safe-area-inset-right);
+    padding-left: 1em;
+    padding-right: 1em;
+}
+
+.chapterThumbTextContainer,
+.videoOsdBottom {
+    user-select: none;
+}
+
+.videoOsdBottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    position: fixed;
+    z-index: 100 !important;
+    // Dark enough behind the controls to read on a white picture
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.5) 35%, rgba(0, 0, 0, 0.88));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-top: 72px;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    will-change: opacity, transform;
+    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    color: #E8E9EB;
+    user-select: none;
+    -webkit-touch-callout: none;
+    pointer-events: none;
+
+    @include conditional-max(padding-bottom, 10px, env(safe-area-inset-bottom));
+}
+
+#videoOsdPage {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+.skinHeader-withBackground.osdHeader {
+    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    z-index: 101 !important;
+    background: none;
+    backdrop-filter: none;
+    color: #E8E9EB;
+    height: 6.5em;
+    pointer-events: none;
+    contain: layout style;
+
+    // The shade reaches below the bar, where a click still belongs to the picture
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: 130px;
+        background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45) 50%, transparent);
+        pointer-events: none;
+    }
+}
+
+.osdHeader-hidden {
+    opacity: 0;
+}
+
+.osdHeader .headerTop {
+    pointer-events: all;
+    max-height: 3.5em;
+}
+
+.osdHeader .headerButton:not(.headerBackButton):not(.headerCastButton):not(.headerSyncButton) {
+    display: none;
+}
+
+.chapterThumbContainer {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-grow: 1;
+    background: #101114;
+}
+
+.chapterBubblePosition {
+    position: relative !important;
+}
+
+.chapterThumb {
+    background-position: center center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    border: 0;
+    height: 20vh;
+    min-width: 20vh;
+}
+
+@media all and (orientation: portrait) {
+    .chapterThumb {
+        height: 30vw;
+        min-width: 30vw;
+    }
+}
+
+@media all and (max-height: 50em) and (orientation: landscape) {
+    .chapterThumb {
+        height: 30vh;
+        min-width: 30vh;
+    }
+}
+
+.chapterThumbTextContainer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(180deg, rgba(11, 12, 14, 0) 0%, rgba(11, 12, 14, 0.9) 100%);
+    padding: 0.5em 0.8em;
+    user-select: none;
+    min-width: fit-content;
+}
+
+.chapterThumbText {
+    padding: 0.25em 0;
+    margin: 0;
+    opacity: 1;
+    color: #E8E9EB;
+    font-weight: 600;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    min-width: fit-content;
+}
+
+.chapterThumbText-dim {
+    opacity: 0.9;
+}
+
+.videoOsdBottom-hidden {
+    opacity: 0;
+}
+
+// Slim controls along the bottom: the seek bar, then one row of quiet round buttons. No box, no discs.
+.osdControls {
+    flex-grow: 1;
+    min-width: 0;
+    padding: 0 24px;
+    box-sizing: border-box;
+    pointer-events: all;
+
+    .osdTitle {
+        font-size: 19px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .osdSecondaryMediaInfo {
+        font-size: 13px;
+        color: #c6c9ce;
+    }
+
+    .osdPositionText,
+    .osdDurationText {
+        min-width: 56px;
+        margin: 0 !important;
+        padding: 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: $text;
+    }
+
+    .osdDurationText {
+        justify-content: flex-end;
+    }
+
+    .endsAtText {
+        font-size: 13px;
+        color: #c6c9ce;
+    }
+}
+
+// Play and the skips on the left with the time beside them; everything else on the right
+.videoOsdBottom .buttons {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 4px -10px 0;
+
+    [dir="rtl"] & {
+        flex-direction: row-reverse;
+    }
+
+    > div[dir="ltr"] {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .btnVideoOsdSettings {
+        order: 1;
+    }
+
+    .btnAirPlay,
+    .btnPip,
+    .btnFullscreen {
+        order: 2;
+    }
+
+    .paper-icon-button-light {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 42px;
+        height: 42px;
+        margin: 0;
+        padding: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        color: $text;
+        transition: background-color $fast ease, color $fast ease;
+
+        &.hide {
+            display: none;
+        }
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $orange;
+            outline-offset: -2px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .material-icons {
+            font-size: 24px;
+        }
+    }
+
+    .btnPause {
+        width: 52px;
+        height: 52px;
+
+        .material-icons {
+            font-size: 34px;
+        }
+    }
+}
+
+// The seek bar: a hairline that grows under the mouse, orange up to where you are, with a white handle
+.osdControls .mdl-slider-background-flex {
+    height: 3px;
+    margin-top: -1.5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: height $fast ease, margin-top $fast ease;
+}
+
+.osdControls .sliderContainer:hover .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+}
+
+.osdControls .mdl-slider::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+}
+
+.osdControls .mdl-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+}
+
+// Volume is a setting, not a place in the film: white
+.osdVolumeSliderContainer .mdl-slider-background-lower {
+    background-color: #fff;
+}
+
+.osdControls .sliderBubble {
+    border-radius: $radius;
+    background: $flyout;
+    font-size: 13px;
+}
+
+.osdVolumeSliderContainer {
+    width: 96px;
+    flex-grow: 1;
+}
+
+.osdMediaInfo,
+.volumeButtons {
+    display: flex;
+    align-items: center;
+}
+
+.volumeButtons {
+    margin: 0 12px 0 0;
+    display: flex;
+    align-items: center;
+}
+
+.osdTimeText {
+    margin-left: 10px;
+    margin-right: auto;
+    user-select: none;
+}
+
+.osdTitle,
+.osdTitleSmall {
+    margin: 0 1em 0 0;
+}
+
+.osdMediaInfo {
+    display: flex;
+    align-items: center;
+}
+
+.osdTextContainer {
+    display: flex;
+    align-items: center;
+    user-select: none;
+    margin-bottom: 6px;
+}
+
+.osdMainTextContainer {
+    align-items: baseline;
+}
+
+.osdMediaStatus {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.osdMediaStatus span:first-child {
+    margin-right: 0.125rem;
+}
+
+.osdMediaStatus .animate {
+    animation: spin-clockwise 4s linear infinite;
+}
+
+@media all and (max-width: 30em) {
+    .btnUserRating,
+    .osdMediaInfo,
+    .osdPoster {
+        display: none !important;
+    }
+}
+
+@media all and (max-width: 33.75em) {
+    .osdControls {
+        padding: 0 16px;
+    }
+
+    // Fingers: a little larger, and the bar is always easy to grab
+    .videoOsdBottom .buttons .paper-icon-button-light {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media all and (max-width: 43em) {
+    .videoOsdBottom .volumeButtons,
+    .osdMediaStatus span {
+        display: none !important;
+    }
+}
+
+@media all and (max-width: 50em) {
+    .videoOsdBottom .btnFastForward,
+    .videoOsdBottom .btnRewind {
+        display: none !important;
+    }
+}
+
+@media all and (max-width: 75em) {
+    .videoOsdBottom .endsAtText {
+        display: none !important;
+    }
+}
+
+.syncPlayContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: 0;
+}
+
+.primary-icon {
+    position: absolute;
+    font-size: 64px;
+    align-self: center;
+}
+
+.primary-icon.spin {
+    font-size: 76px !important;
+    animation: spin-counterclockwise 2s linear infinite;
+}
+
+.secondary-icon {
+    position: absolute;
+    font-size: 24px;
+}
+
+.secondary-icon.centered {
+    font-size: 28px !important;
+    align-self: center;
+}
+
+.secondary-icon.shifted {
+    right: 0;
+    bottom: 0;
+    font-size: 52px;
+}
+
+.syncPlayIconCircle {
+    position: relative;
+    visibility: hidden;
+    display: flex;
+    justify-content: center;
+
+    border-radius: 50%;
+    margin: 60px;
+    height: 96px;
+    width: 96px;
+
+    color: rgba(217, 119, 50, 0);
+    background: rgba(217, 119, 50, 0);
+    box-shadow: 0 0 0 0 rgba(217, 119, 50, 0);
+    transform: scale(1);
+}
+
+.syncPlayIconCircle.oneShotPulse {
+    animation: pulse 1.5s 1;
+}
+
+.syncPlayIconCircle.infinitePulse {
+    animation: infinite-pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(0.95);
+        color: rgba(217, 119, 50, 0.7);
+        background: rgba(217, 119, 50, 0.3);
+        box-shadow: 0 0 0 0 rgba(217, 119, 50, 0.3);
+    }
+
+    70% {
+        transform: scale(1);
+        color: rgba(217, 119, 50, 0);
+        background: rgba(217, 119, 50, 0);
+        box-shadow: 0 0 0 60px rgba(217, 119, 50, 0);
+    }
+
+    100% {
+        transform: scale(0.95);
+        color: rgba(217, 119, 50, 0);
+        background: rgba(217, 119, 50, 0);
+        box-shadow: 0 0 0 0 rgba(217, 119, 50, 0);
+    }
+}
+
+@keyframes infinite-pulse {
+    0% {
+        transform: scale(0.95);
+        color: rgba(217, 119, 50, 0.7);
+        background: rgba(217, 119, 50, 0.3);
+        box-shadow: 0 0 0 0 rgba(217, 119, 50, 0.3);
+    }
+
+    70% {
+        transform: scale(1);
+        color: rgba(217, 119, 50, 0.6);
+        background: rgba(217, 119, 50, 0);
+        box-shadow: 0 0 0 60px rgba(217, 119, 50, 0);
+    }
+
+    100% {
+        transform: scale(0.95);
+        color: rgba(217, 119, 50, 0.7);
+        background: rgba(217, 119, 50, 0.3);
+        box-shadow: 0 0 0 0 rgba(217, 119, 50, 0);
+    }
+}
+
+@keyframes spin-counterclockwise {
+    100% {
+        transform: rotate(-360deg);
+    }
+}
+
+@keyframes spin-clockwise {
+    100% {
+        transform: rotate(360deg);
+    }
+}

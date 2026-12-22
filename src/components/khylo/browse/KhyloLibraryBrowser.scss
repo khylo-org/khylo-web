@@ -1,0 +1,278 @@
+@use '../ui/tokens' as *;
+
+.khylo-library {
+    padding-top: 18px;
+    padding-bottom: 64px;
+    box-sizing: border-box;
+    @include side-padding;
+
+    &__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px 12px;
+        margin-bottom: 14px;
+
+        h1 {
+            @include page-title;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    &__from {
+        @include reset-button;
+        font-size: 14px;
+        color: $dim;
+
+        &:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        @include focus-ring;
+    }
+
+    &__count {
+        font-size: 13px;
+        color: $faint;
+    }
+
+    // Library, Categories, Collections
+    &__tabs {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+        max-width: 100%;
+
+        button {
+            @include reset-button;
+            min-height: 36px;
+            padding: 0 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            font-weight: 500;
+            color: $dim;
+            transition: background-color $fast ease, color $fast ease;
+
+            &:hover {
+                background: $hover;
+                color: $text;
+            }
+
+            @include focus-ring;
+        }
+
+        .khylo-library__tab--on,
+        .khylo-library__tab--on:hover {
+            background: rgba(255, 255, 255, 0.13);
+            font-weight: 600;
+            color: #fff;
+        }
+    }
+
+    &__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+        margin-bottom: 20px;
+    }
+
+    &__space {
+        flex: 1;
+    }
+
+    &__sort {
+        @include pill;
+        padding-right: 10px;
+    }
+
+    &__size {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: $faint;
+
+        svg {
+            font-size: 17px;
+        }
+
+        input {
+            appearance: none;
+            width: 110px;
+            height: 20px;
+            margin: 0;
+            background: transparent;
+            cursor: pointer;
+
+            &::-webkit-slider-runnable-track {
+                height: 3px;
+                border-radius: 1.5px;
+                background: linear-gradient(90deg, $orange var(--filled), rgba(255, 255, 255, 0.2) var(--filled));
+            }
+
+            &::-webkit-slider-thumb {
+                appearance: none;
+                width: 14px;
+                height: 14px;
+                margin-top: -5.5px;
+                border-radius: 50%;
+                background: #fff;
+            }
+
+            &::-moz-range-track {
+                height: 3px;
+                border-radius: 1.5px;
+                background: linear-gradient(90deg, $orange var(--filled), rgba(255, 255, 255, 0.2) var(--filled));
+            }
+
+            &::-moz-range-thumb {
+                width: 14px;
+                height: 14px;
+                border: 0;
+                border-radius: 50%;
+                background: #fff;
+            }
+
+            @include focus-ring;
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(var(--khylo-library-card), 100%), 1fr));
+        gap: 24px $gap + 2px;
+    }
+
+    &__categories {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        padding-top: 6px;
+    }
+
+    // Rows bring their own side margins
+    &__authors {
+        margin: 6px (-$side) 0;
+    }
+
+    &__empty {
+        padding: 14vh 24px;
+        text-align: center;
+
+        h2 {
+            @include row-heading;
+        }
+
+        p {
+            max-width: 440px;
+            margin: 10px auto 0;
+            font-size: 14px;
+            line-height: 1.5;
+            color: $dim;
+        }
+    }
+
+    // What to do with the selected titles: floats over the page, clear of the player
+    &__selection {
+        position: fixed;
+        right: 0;
+        bottom: 20px;
+        left: var(--khylo-rail-w, 0);
+        z-index: 30;
+        display: flex;
+        justify-content: center;
+        padding: 0 16px;
+        pointer-events: none;
+
+        > div {
+            @include flyout;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px 8px 20px;
+            border-radius: 26px;
+            pointer-events: auto;
+            animation: khylo-selection-in $normal $arrive;
+        }
+
+        strong {
+            margin-right: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    }
+}
+
+.khylo-shell--player .khylo-library__selection {
+    bottom: $player-space + 8px;
+}
+
+@keyframes khylo-selection-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@media (max-width: 1100px) {
+    .khylo-library__authors {
+        margin-right: -$side-narrow;
+        margin-left: -$side-narrow;
+    }
+}
+
+@media (max-width: 768px) {
+    .khylo-library {
+        padding-top: 8px;
+
+        // On a phone the tabs take a line of their own and slide sideways when they don't fit
+        &__tabs {
+            flex-basis: 100%;
+            margin: 0 (-$side-phone);
+            padding: 0 $side-phone;
+            overflow-x: auto;
+            scrollbar-width: none;
+
+            button {
+                flex: none;
+                min-height: 40px;
+            }
+        }
+
+        &__tools {
+            margin-bottom: 16px;
+        }
+
+        &__size {
+            display: none;
+        }
+
+        &__grid {
+            grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+            gap: 18px $gap;
+
+            &:has(.khylo-card--wide, .khylo-card--collection, .khylo-card--photo) {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+
+        &__categories {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: $gap;
+        }
+
+        &__authors {
+            margin-right: -$side-phone;
+            margin-left: -$side-phone;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .khylo-library__selection > div {
+        animation: none;
+    }
+}

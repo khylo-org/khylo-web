@@ -45,19 +45,6 @@ export function getPlaybackPercentage(item: BaseItemDto): number {
     if (data?.PlaybackPositionTicks && item.RunTimeTicks) {
         return Math.min(100, Math.max(0, (data.PlaybackPositionTicks / item.RunTimeTicks) * 100));
     }
-    if (typeof window !== 'undefined' && item?.Id) {
-        const savedPct = localStorage.getItem(`khylo_book_pct_${item.Id}`);
-        if (savedPct) {
-            const parsed = parseFloat(savedPct);
-            if (!isNaN(parsed) && parsed > 0) {
-                return Math.min(100, Math.max(0, parsed));
-            }
-        }
-        const savedCfi = localStorage.getItem(`khylo_book_cfi_${item.Id}`);
-        if (savedCfi) {
-            return 5;
-        }
-    }
     return 0;
 }
 
@@ -169,10 +156,9 @@ export function getItemSubtitle(item: BaseItemDto): string {
         return 'Artist';
     }
 
-    if (item.Type === BaseItemKind.Book || item.Type === BaseItemKind.AudioBook) {
+    if (item.Type === BaseItemKind.AudioBook) {
         const author = item.Artists?.[0] || item.SeriesName;
-        const tag = item.Type === BaseItemKind.AudioBook ? 'Audiobook' : 'Book';
-        return [author, item.ProductionYear].filter(Boolean).join(' · ') || tag;
+        return [author, item.ProductionYear].filter(Boolean).join(' · ') || 'Audiobook';
     }
 
     if (item.Type === BaseItemKind.BoxSet) {
@@ -197,7 +183,7 @@ export function getHeroImageUrl(api: Api | null | undefined, item: BaseItemDto, 
 }
 
 /**
- * The one quiet line under a card's name: "S1 · E4: Pilot" for an episode, who made it for music and books, else the year
+ * The one quiet line under a card's name: "S1 · E4: Pilot" for an episode, who made it for music and audiobooks, else the year
  */
 export function getCardLine(item: BaseItemDto): string {
     if (item.Type === BaseItemKind.Episode) {
@@ -330,7 +316,8 @@ export async function removeFromContinueWatching(
 }
 
 /**
- * Identifies if an item is an E-Book (epub, pdf, mobi, etc.)
+ * Something you read: a book (epub, pdf, mobi, etc.) or a comic. Those are for the phone and tablet apps, so the web app
+ * never shows or opens one.
  */
 export function isEbookMediaItem(item?: BaseItemDto | null): boolean {
     if (!item) return false;
@@ -344,7 +331,7 @@ export function isEbookMediaItem(item?: BaseItemDto | null): boolean {
     if (path.endsWith('.mp3') || path.endsWith('.m4b') || path.endsWith('.m4a') || container === 'mp3' || container === 'm4b') return false;
 
     // Direct book items
-    if (type === BaseItemKind.Book || type === 'Book' || mediaType === 'Book') return true;
+    if (type === 'Book' || type === 'Comic' || type === 'ComicSeries' || mediaType === 'Book') return true;
     if (path.endsWith('.epub') || path.endsWith('.pdf') || path.endsWith('.mobi') || path.endsWith('.azw3') || path.endsWith('.cbr') || path.endsWith('.cbz')) return true;
     if (container === 'epub' || container === 'pdf' || container === 'mobi' || container === 'azw3' || container === 'cbr' || container === 'cbz') return true;
 
@@ -385,81 +372,6 @@ export function isAudiobookMediaItem(item?: BaseItemDto | null): boolean {
 }
 
 /**
- * Ebook formats the web readers can open, in order of preference:
- * epub (bookPlayer), pdf (pdfPlayer), comic archives (comicsPlayer).
- * MOBI/AZW3 have no browser reader.
- */
-const READABLE_BOOK_EXTENSIONS = ['.epub', '.pdf', '.cbz', '.cbr', '.cb7', '.cbt'];
-
-function getReadableRank(book: BaseItemDto): number {
-    const path = (book.Path || '').toLowerCase();
-    return READABLE_BOOK_EXTENSIONS.findIndex(ext => path.endsWith(ext));
-}
-
-/**
- * Picks the copy of a book the browser can actually read. List/card queries usually omit Path,
- * so the candidates are re-fetched with Path before choosing (otherwise a MOBI copy can be chosen
- * and handed to the EPUB reader, which then spins forever).
- */
-async function resolveReadableBook(candidates: BaseItemDto[], serverId?: string): Promise<{ book?: BaseItemDto; formats: string[] }> {
-    const ids = Array.from(new Set(candidates.map(c => c.Id).filter(Boolean))) as string[];
-    let withPaths = candidates;
-
-    if (ids.length && candidates.some(c => !c.Path)) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const apiClient = (ServerConnections as any).getApiClient(serverId) || (ServerConnections as any).currentApiClient();
-        try {
-            const result = await apiClient.getItems(apiClient.getCurrentUserId(), { Ids: ids.join(','), Fields: 'Path,MediaSources' });
-            if (result?.Items?.length) {
-                withPaths = result.Items;
-            }
-        } catch (err) {
-            console.error('[playMediaItem] failed to resolve book files', err);
-        }
-    }
-
-    const formats = withPaths
-        .map(b => (b.Path || '').split('.').pop()?.toUpperCase())
-        .filter((f): f is string => Boolean(f));
-
-    const book = withPaths
-        .filter(b => getReadableRank(b) >= 0)
-        .sort((a, b) => getReadableRank(a) - getReadableRank(b))[0];
-
-    return { book, formats: Array.from(new Set(formats)) };
-}
-
-async function playBook(item: BaseItemDto, candidates: BaseItemDto[], serverId: string | undefined, startPositionTicks?: number) {
-    const { book, formats } = await resolveReadableBook(candidates, serverId);
-
-    if (!book) {
-        const { default: alert } = await import('components/alert');
-        await alert({
-            title: item.Name || 'Unable to open book',
-            text: formats.length
-                ? `This book is only available as ${formats.join(', ')}, which can't be read in the browser. Add an EPUB or PDF copy to read it here.`
-                : 'No readable file was found for this book.'
-        });
-        return;
-    }
-
-    const bookToPlay: BaseItemDto = {
-        ...book,
-        ServerId: book.ServerId || serverId,
-        MediaType: 'Book',
-        Type: 'Book'
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (playbackManager as any).play({
-        items: [bookToPlay],
-        ids: [bookToPlay.Id],
-        serverId,
-        startPositionTicks: startPositionTicks ?? book.UserData?.PlaybackPositionTicks ?? item.UserData?.PlaybackPositionTicks
-    });
-}
-
-/**
  * Robust playback trigger ensuring serverId, queue items, and shuffle options are provided to playbackManager
  */
 export function playMediaItem(
@@ -491,10 +403,7 @@ export function playMediaItem(
             ? (item as any).PartItems
             : [item];
 
-    if (isEbookMediaItem(item) && !item.IsFolder) {
-        void playBook(item, [item, ...targetItems, ...((item as any).PartItems || [])], serverId, options?.startPositionTicks);
-        return;
-    }
+    if (isEbookMediaItem(item)) return;
 
     // Audiobooks always play as the whole book (every part), never a single part file
     if (isAudiobookMediaItem(item) && !(options?.items && options.items.length > 1)) {
@@ -518,14 +427,10 @@ export function playMediaItem(
         }
 
         const isAudio = isAudiobookMediaItem(it);
-        const isBk = isEbookMediaItem(it);
 
         if (isAudio && !it.IsFolder && it.Type !== BaseItemKind.Folder) {
             itemCopy.MediaType = 'Audio';
             itemCopy.Type = 'AudioBook';
-        } else if (isBk && !it.IsFolder && it.Type !== BaseItemKind.Folder) {
-            itemCopy.MediaType = 'Book';
-            itemCopy.Type = 'Book';
         }
         return itemCopy;
     });
@@ -708,10 +613,9 @@ export function collapseBookParts(items: BaseItemDto[]): BaseItemDto[] {
         }
 
         const isAudio = item.Type === BaseItemKind.AudioBook || (item as any).MediaType === 'AudioBook' || (item as any).MediaType === 'Audio' || isAudiobookMediaItem(item);
-        const isBook = item.Type === BaseItemKind.Book || (item as any).MediaType === 'Book' || isEbookMediaItem(item);
 
-        if (!isAudio && !isBook) {
-            // Non-literature item, keep unique
+        if (!isAudio) {
+            // Not an audiobook, keep unique
             groups.set(`item-${item.Id}`, [item]);
             continue;
         }

@@ -7,14 +7,12 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import MovieCreationOutlined from '@mui/icons-material/MovieCreationOutlined';
 import TvOutlined from '@mui/icons-material/TvOutlined';
 import HeadphonesOutlined from '@mui/icons-material/HeadphonesOutlined';
-import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import PlayCircleOutline from '@mui/icons-material/PlayCircleOutline';
 import BookmarkBorderOutlined from '@mui/icons-material/BookmarkBorderOutlined';
 import QueueMusicOutlined from '@mui/icons-material/QueueMusicOutlined';
 import FolderSpecialOutlined from '@mui/icons-material/FolderSpecialOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import AutoStoriesOutlined from '@mui/icons-material/AutoStoriesOutlined';
 import AlbumOutlined from '@mui/icons-material/AlbumOutlined';
 import PodcastsOutlined from '@mui/icons-material/PodcastsOutlined';
 import LibraryMusicOutlined from '@mui/icons-material/LibraryMusicOutlined';
@@ -45,7 +43,6 @@ export const MY_STUFF: Place[] = [
 const ICONS_BY_NAME: [ string[], ReactElement ][] = [
     [ [ 'audiobook' ], <HeadphonesOutlined key='audiobook' /> ],
     [ [ 'podcast' ], <PodcastsOutlined key='podcast' /> ],
-    [ [ 'comic', 'manga' ], <AutoStoriesOutlined key='comic' /> ],
     [ [ 'dvd' ], <AlbumOutlined key='dvd' /> ],
     [ [ 'music video' ], <LibraryMusicOutlined key='musicvideo' /> ],
     [ [ 'photo', 'raw' ], <ImageOutlined key='photo' /> ],
@@ -56,7 +53,9 @@ const ICONS_BY_TYPE: Record<string, ReactElement> = {
     movies: <MovieCreationOutlined />,
     tvshows: <TvOutlined />,
     music: <HeadphonesOutlined />,
-    books: <MenuBookOutlined />,
+    // A Books library is only here for its audiobooks (see utils/khylo-apiclient/withoutBooks)
+    books: <HeadphonesOutlined />,
+    audiobooks: <HeadphonesOutlined />,
     homevideos: <VideoLibraryOutlined />,
     photos: <ImageOutlined />,
     musicvideos: <LibraryMusicOutlined />
@@ -73,7 +72,6 @@ const ROUTES_BY_TYPE: Record<string, string> = {
     tvshows: '/tv',
     music: '/music',
     books: '/books',
-    comics: '/books',
     audiobooks: '/books',
     boxsets: '/boxsets',
     homevideos: '/homevideos',

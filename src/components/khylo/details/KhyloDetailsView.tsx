@@ -16,7 +16,6 @@ import { openMetadataEditor } from '../metadata/metadataApi';
 import MovieCreationOutlinedIcon from '@mui/icons-material/MovieCreationOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
 import HeadsetIcon from '@mui/icons-material/Headset';
 import LibraryAddOutlinedIcon from '@mui/icons-material/LibraryAddOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -77,7 +76,6 @@ const overviewHtml = (text: string) => DOMPurify.sanitize(text.includes('<') ? t
     ALLOWED_ATTR: []
 });
 
-const isComicPath = (path?: string | null) => /\.(cbz|cbr|cbt|cb7)$/i.test(path ?? '');
 
 export const KhyloDetailsView: FC = () => {
     const [ searchParams ] = useSearchParams();
@@ -139,13 +137,11 @@ export const KhyloDetailsView: FC = () => {
     const isMusicSection = isMusicItem(item);
     const isAudio = item?.Type === BaseItemKind.Audio;
     const isArtist = item?.Type === BaseItemKind.MusicArtist;
-    const isBook = isEbookMediaItem(item);
-    const isAudioBook = !isBook && (
+    const isAudioBook = !isEbookMediaItem(item) && (
         isAudiobookMediaItem(item) ||
         (item?.Type === BaseItemKind.Audio && (item.Genres?.some(g => g.toLowerCase().includes('audiobook')) || item.AlbumArtist?.toLowerCase().includes('narrat')))
     );
     const isMusic = isAlbum || (isAudio && !isAudioBook) || isArtist;
-    const isLiterature = isBook || isAudioBook;
     // A DVD: an ISO image or a VIDEO_TS folder. It has its own menu (scenes, audio, subtitles, extras)
     const isDisc = Boolean(item && (String(item.VideoType) === 'Dvd' || (String(item.VideoType) === 'Iso' && String(item.IsoType) === 'Dvd')));
     // The film, or something started from the disc's own menu, has just ended: back to that menu
@@ -163,9 +159,7 @@ export const KhyloDetailsView: FC = () => {
     const isCollectable = Boolean(item?.Type && COLLECTABLE_TYPES.includes(item.Type));
     const trackHeading = isPodcast ? 'Episodes' : isAudioBook ? 'Chapters' : 'Songs';
     let peopleHeading = 'Cast & crew';
-    if (String(item?.Type) === 'Comic' || isComicPath(item?.Path)) peopleHeading = 'Creators';
-    else if (isAudioBook) peopleHeading = 'Authors & narrators';
-    else if (isLiterature) peopleHeading = 'Authors';
+    if (isAudioBook) peopleHeading = 'Authors & narrators';
     // For collections the server sets CanDelete for whoever may change it: the owner of a personal
     // collection, or a collection manager for a shared one
     const canEditCollection = isBoxSet && Boolean(item?.CanDelete);
@@ -363,7 +357,7 @@ export const KhyloDetailsView: FC = () => {
                     ? ['PodcastEpisode' as BaseItemKind]
                     : isAlbum
                         ? [BaseItemKind.Audio]
-                        : [BaseItemKind.AudioBook, BaseItemKind.Audio, BaseItemKind.Book],
+                        : [BaseItemKind.AudioBook, BaseItemKind.Audio],
                 sortBy: isPodcast
                     ? [ItemSortBy.PremiereDate, ItemSortBy.DateCreated, ItemSortBy.SortName]
                     : [ItemSortBy.ParentIndexNumber, ItemSortBy.IndexNumber, ItemSortBy.SortName],
@@ -405,32 +399,6 @@ export const KhyloDetailsView: FC = () => {
         enabled: Boolean(api && userId && itemId && isArtist)
     });
 
-    // 4e. Fetch Book Children for Book Folders or Authors
-    const { data: bookItems } = useQuery({
-        queryKey: ['KhyloBookChildren', itemId, userId, item?.ParentId],
-        queryFn: async () => {
-            if (!api || !userId || !itemId || !isBook) return [];
-            const queryParentId = item?.IsFolder ? itemId : (item?.ParentId || itemId);
-            const res = await getLibraryApi(api).getItems({
-                userId,
-                parentId: queryParentId,
-                recursive: true,
-                includeItemTypes: [BaseItemKind.Book],
-                sortBy: [ItemSortBy.SortName],
-                sortOrder: [SortOrder.Ascending],
-                fields: [
-                    ItemFields.PrimaryImageAspectRatio,
-                    ItemFields.Overview,
-                    ItemFields.Genres,
-                    ItemFields.People,
-                    ItemFields.Path
-                ]
-            });
-            return res.data.Items || [];
-        },
-        enabled: Boolean(api && userId && itemId && isBook)
-    });
-
     // 5. Fetch Similar Titles
     const { data: similarItems } = useQuery({
         queryKey: ['KhyloSimilarItems', itemId, userId],
@@ -458,11 +426,11 @@ export const KhyloDetailsView: FC = () => {
             ]);
             return found.flat();
         },
-        enabled: Boolean(userId && itemId && item && !isMusicSection && !isLiterature && !isBoxSet && !isPlaylist && !isPodcast)
+        enabled: Boolean(userId && itemId && item && !isMusicSection && !isAudioBook && !isBoxSet && !isPlaylist && !isPodcast)
     });
 
     // The page takes its colour from this title's artwork
-    const pageArtUrl = item ? (getHeroImageUrl(api, item, 320) || getItemImageUrl(api, item, 'primary', 320)) : null;
+    const pageArtUrl = item && !isEbookMediaItem(item) ? (getHeroImageUrl(api, item, 320) || getItemImageUrl(api, item, 'primary', 320)) : null;
     useEffect(() => {
         setPageArt(pageArtUrl);
         return () => setPageArt(null);
@@ -472,7 +440,8 @@ export const KhyloDetailsView: FC = () => {
         return <div className='khylo-details-message'><span className='khylo-spinner khylo-spinner--lg' role='status' aria-label='Loading' /></div>;
     }
 
-    if (isItemError || !item) {
+    // Books and comics are for the phone and tablet apps: an old link to one lands here
+    if (isItemError || !item || isEbookMediaItem(item)) {
         return (
             <div className='khylo-details-message'>
                 <h1>This title isn’t here any more</h1>
@@ -487,8 +456,8 @@ export const KhyloDetailsView: FC = () => {
     const logoUrl = !logoFailed && !isMusicSection && (item.ImageTags?.Logo || isEpisode) ? getItemImageUrl(api, item, 'logo', 900) : null;
     const heroUrl = getHeroImageUrl(api, item, 1920);
     const posterUrl = getItemImageUrl(api, item, 'primary', 600);
-    // Music, books, podcasts and anything without a wide picture start with their cover beside the words instead
-    const isCompact = !heroUrl || isMusicSection || isLiterature || isPodcast || String(item.Type) === 'PodcastEpisode' || String(item.Type) === 'Comic';
+    // Music, audiobooks, podcasts and anything without a wide picture start with their cover beside the words instead
+    const isCompact = !heroUrl || isMusicSection || isAudioBook || isPodcast || String(item.Type) === 'PodcastEpisode';
     const isSquare = isAlbum || isAudio || isPlaylist || isPodcast || String(item.Type) === 'PodcastEpisode';
 
     const progress = getPlaybackPercentage(item);
@@ -505,7 +474,7 @@ export const KhyloDetailsView: FC = () => {
     const audioStream = badgeStreams.find(s => s.Type === 'Audio');
     const resolution = describeResolution(videoStream?.Width ?? item.Width, videoStream?.Height ?? item.Height);
     const range = String(videoStream?.VideoRangeType ?? videoStream?.VideoRange ?? '');
-    const badges = isMusicSection || isLiterature ? [] : [
+    const badges = isMusicSection || isAudioBook ? [] : [
         resolution === '1080p' || resolution === '720p' ? 'HD' : resolution,
         /dovi|vision/i.test(range) ? 'Dolby Vision' : /hdr|hlg/i.test(range) ? 'HDR' : '',
         audioStream?.Channels === 8 ? '7.1' : audioStream?.Channels === 6 ? '5.1' : ''
@@ -542,23 +511,6 @@ export const KhyloDetailsView: FC = () => {
         }
         if ((isAlbum || isPodcast) && albumTracks && albumTracks.length > 0) {
             playMediaItem(albumTracks[0], { items: albumTracks, startIndex: 0 });
-            return;
-        }
-        if (isBook) {
-            let targetBook = item;
-            if (bookItems && bookItems.length > 0) {
-                const epubChild = bookItems.find(b => (b.Path?.toLowerCase().endsWith('.epub') || (b.Container?.toLowerCase() === 'epub')));
-                targetBook = epubChild || bookItems[0];
-            } else if ((item as any).PartItems && (item as any).PartItems.length > 0) {
-                const epubPart = (item as any).PartItems.find((b: any) => (b.Path?.toLowerCase().endsWith('.epub') || (b.Container?.toLowerCase() === 'epub')));
-                if (epubPart) {
-                    targetBook = epubPart;
-                }
-            }
-            const resumeTicks = isResume ? (targetBook.UserData?.PlaybackPositionTicks || item.UserData?.PlaybackPositionTicks || 0) : 0;
-            playMediaItem(targetBook, {
-                startPositionTicks: resumeTicks
-            });
             return;
         }
         if (isArtist && artistAlbums && artistAlbums.length > 0) {
@@ -695,17 +647,16 @@ export const KhyloDetailsView: FC = () => {
 
     let playLabel = isResume ? 'Resume' : 'Play';
     if (isAudioBook) playLabel = isResume ? 'Resume listening' : 'Listen';
-    else if (isBook) playLabel = isResume ? 'Resume reading' : 'Read';
     else if (playEpisode?.IndexNumber != null) {
         playLabel = `${isEpisodeStarted ? 'Resume' : 'Play'} S${playEpisode.ParentIndexNumber ?? 1} · E${playEpisode.IndexNumber}`;
     }
-    const PlayIcon = isAudioBook ? HeadsetIcon : isBook ? MenuBookIcon : PlayArrowIcon;
+    const PlayIcon = isAudioBook ? HeadsetIcon : PlayArrowIcon;
 
     const usesHeart = isMusic || isAudioBook;
-    const listName = usesHeart ? 'favorites' : isLiterature ? 'reading list' : 'watchlist';
+    const listName = usesHeart ? 'favorites' : isAudioBook ? 'listening list' : 'watchlist';
     const listLabel = currentFavorite ? `In your ${listName}. Click to remove` : `Add to your ${listName}`;
     const ListIcon = usesHeart ? (currentFavorite ? FavoriteIcon : FavoriteBorderIcon) : (currentFavorite ? BookmarkIcon : BookmarkBorderIcon);
-    const doneWord = isAudioBook ? 'finished' : isBook ? 'read' : 'watched';
+    const doneWord = isAudioBook ? 'finished' : 'watched';
     const playedLabel = currentPlayed ? `Marked as ${doneWord}. Click to undo` : `Mark as ${doneWord}`;
     const canRemoveFromContinue = isSeries ? isEpisodeStarted || isRemovedFromContinue : !isMusic && (isResume || isRemovedFromContinue);
     const removeLabel = isRemovedFromContinue ? 'Removed from Continue watching' : 'Remove from Continue watching';
@@ -757,7 +708,7 @@ export const KhyloDetailsView: FC = () => {
                     {isEpisode && item.IndexNumber != null && (
                         <p className='khylo-details__next'>{`Season ${item.ParentIndexNumber ?? 1}, episode ${item.IndexNumber}`}</p>
                     )}
-                    {isLiterature && author && <p className='khylo-details__next'>{`By ${author}`}</p>}
+                    {isAudioBook && author && <p className='khylo-details__next'>{`By ${author}`}</p>}
 
                     {(facts.length > 0 || item.OfficialRating) && (
                         <div className='khylo-details__line'>
@@ -795,7 +746,7 @@ export const KhyloDetailsView: FC = () => {
                         {!(isBoxSet && collectionChildren?.length === 0) && (
                             <KhyloButton variant='primary' size='lg' icon={<PlayIcon />} onClick={handlePlay}>{playLabel}</KhyloButton>
                         )}
-                        {isResume && !isSeries && !isMusic && !isLiterature && (
+                        {isResume && !isSeries && !isMusic && !isAudioBook && (
                             <KhyloButton variant='secondary' size='lg' onClick={() => playMediaItem(item, { startPositionTicks: 0 })}>Start over</KhyloButton>
                         )}
                         {isAlbum && (

@@ -163,9 +163,6 @@ function loadSection(page, apiClient, user, userSettings, userViews, section, in
         case HomeSectionType.ResumeAudio:
             loadResume(elem, apiClient, 'HeaderContinueListening', 'Audio', userSettings, options);
             break;
-        case HomeSectionType.ResumeBook:
-            loadResume(elem, apiClient, 'HeaderContinueReading', 'Book', userSettings, options);
-            break;
         case HomeSectionType.SmallLibraryTiles:
             loadLibraryTiles(elem, userViews, options);
             break;

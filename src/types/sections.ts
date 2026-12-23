@@ -50,7 +50,6 @@ export enum SectionType {
     LatestRecordings = 'LatestRecordings',
     RecordingFolders = 'RecordingFolders',
     ActiveRecordings = 'ActiveRecordings',
-    ContinueReading = 'ContinueReading',
     LatestBooks = 'LatestBooks',
     UpcomingRecordings = 'UpcomingRecordings',
     LatestMusicVideos = 'latestmusicvideos',

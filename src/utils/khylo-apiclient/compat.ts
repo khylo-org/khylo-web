@@ -1,9 +1,12 @@
 // The one place that names the API library's own client class (its name is the library's, not ours)
 import { type Api, Jellyfin as SdkClient, type JellyfinParameters as SdkParameters } from '@khylo/sdk';
+import axios from 'axios';
 import type { ApiClient } from 'khylo-apiclient';
 
 import { getLanguages } from 'lib/globalize';
 import { safeDecodeURIComponent } from 'utils/url';
+
+import { keepBooksOutOfApiClient, keepBooksOutOfAxios } from './withoutBooks';
 
 const getParameters = (apiClient: ApiClient): SdkParameters => ({
     // The SDK encodes these values when creating the authorization header,
@@ -25,10 +28,12 @@ const getParameters = (apiClient: ApiClient): SdkParameters => ({
  * @returns {Api} An equivalent SDK Api instance.
  */
 export const toApi = (apiClient: ApiClient): Api => {
+    keepBooksOutOfApiClient(apiClient);
     return (new SdkClient(getParameters(apiClient)))
         .createApi(
             apiClient.serverAddress(),
-            apiClient.accessToken()
+            apiClient.accessToken(),
+            keepBooksOutOfAxios(axios.create())
         );
 };
 

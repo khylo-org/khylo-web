@@ -19,7 +19,6 @@ import {
     getCardLine,
     getPlaybackPercentage,
     isAudiobookMediaItem,
-    isEbookMediaItem,
     playMediaItem
 } from '../media/mediaUtils';
 import './KhyloHoverPreview.scss';
@@ -68,7 +67,6 @@ const BODY_HEIGHT = 210;
 
 function getPlayLabel(item: BaseItemDto, progress: number): string {
     const resuming = progress > 0;
-    if (isEbookMediaItem(item)) return resuming ? 'Resume reading' : 'Read';
     if (isAudiobookMediaItem(item)) return resuming ? 'Resume listening' : 'Listen';
     return resuming ? 'Resume' : 'Play';
 }

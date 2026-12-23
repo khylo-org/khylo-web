@@ -150,15 +150,6 @@ function getSections() {
         action: 'instantmix',
         coverImage: true
     }, {
-        name: 'Books',
-        types: 'Book',
-        shape: getPortraitShape(enableScrollX()),
-        showTitle: true,
-        showYear: true,
-        overlayPlayButton: true,
-        overlayText: false,
-        centerText: true
-    }, {
         name: 'Channels',
         types: 'LiveTVChannel',
         shape: getBackdropShape(enableScrollX()),

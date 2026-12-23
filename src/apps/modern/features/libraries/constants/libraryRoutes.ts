@@ -54,7 +54,7 @@ export const LibraryRoutes: LibraryRoute[] = [
             },
             {
                 index: 1,
-                label: 'Books',
+                label: 'HeaderAudioBooks',
                 view: LibraryTab.Books
             },
             {

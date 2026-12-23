@@ -6,7 +6,7 @@ import { BaseItemKind } from '@khylo/sdk/lib/generated-client/models/base-item-k
 
 import { useApi } from 'hooks/useApi';
 import { useToggleFavoriteMutation, useTogglePlayedMutation } from 'hooks/useFetchItems';
-import { getPlaybackPercentage, isAudiobookMediaItem, isEbookMediaItem, playMediaItem } from '../media/mediaUtils';
+import { getPlaybackPercentage, isAudiobookMediaItem, playMediaItem } from '../media/mediaUtils';
 import { openMetadataEditor } from '../metadata/metadataApi';
 import { closePreview } from './KhyloHoverPreview';
 import './KhyloCardMenu.scss';
@@ -36,8 +36,7 @@ export function closeCardMenu(): void {
     publish(null);
 }
 
-function menuLabels(isBook: boolean, isAudioBook: boolean) {
-    if (isBook) return { resume: 'Resume reading', play: 'Read', remove: 'Remove from Continue reading', done: 'as read', undone: 'as not read' };
+function menuLabels(isAudioBook: boolean) {
     if (isAudioBook) return { resume: 'Resume listening', play: 'Listen', remove: 'Remove from Continue listening', done: 'as finished', undone: 'as not finished' };
     return { resume: 'Resume', play: 'Play', remove: 'Remove from Continue watching', done: 'watched', undone: 'unwatched' };
 }
@@ -63,12 +62,11 @@ const CardMenu: FC<MenuState> = ({ item, x, y, onRemoveFromContinue }) => {
 
     const progress = getPlaybackPercentage(item);
     const isEpisode = item.Type === BaseItemKind.Episode;
-    const isBook = isEbookMediaItem(item);
     const isAudioBook = isAudiobookMediaItem(item);
     const isMusic = item.Type === BaseItemKind.MusicAlbum || item.Type === BaseItemKind.Audio || item.Type === BaseItemKind.MusicArtist;
     const isFavorite = Boolean(item.UserData?.IsFavorite);
     const isPlayed = Boolean(item.UserData?.Played);
-    const labels = menuLabels(isBook, isAudioBook);
+    const labels = menuLabels(isAudioBook);
     const run = (action: () => void) => () => {
         closeCardMenu();
         action();

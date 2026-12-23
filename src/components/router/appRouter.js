@@ -451,12 +451,9 @@ class AppRouter {
                 return '#/homevideos?topParentId=' + item.Id;
             }
 
-            // Khylo's own library types: photos get the photo library, comics the reading library
+            // Khylo's own library types: photos get the photo library
             if (isModernLayout && item.CollectionType == CollectionType.Photos) {
                 return '#/photos?topParentId=' + item.Id;
-            }
-            if (isModernLayout && item.CollectionType === 'comics') {
-                return `#/books?topParentId=${item.Id}&collectionType=comics`;
             }
             if (isModernLayout && item.CollectionType === 'podcasts') {
                 return `#/mixed?topParentId=${item.Id}&collectionType=podcasts`;

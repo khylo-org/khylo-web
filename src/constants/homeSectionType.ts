@@ -19,7 +19,8 @@ export const DEFAULT_SECTIONS: HomeSectionType[] = [
     HomeSectionType.SmallLibraryTiles,
     HomeSectionType.Resume,
     HomeSectionType.ResumeAudio,
-    HomeSectionType.ResumeBook,
+    // The server's own default here is books, which the web app doesn't show
+    HomeSectionType.None,
     HomeSectionType.LiveTv,
     HomeSectionType.NextUp,
     HomeSectionType.LatestMedia,

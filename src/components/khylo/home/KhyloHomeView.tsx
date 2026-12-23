@@ -51,18 +51,16 @@ const HERO_ITEM_FIELDS = [
 const MAX_LIBRARY_ROWS = 4;
 
 type WatchlistFilter = 'all' | 'movies' | 'shows';
-type ContinueTab = 'watching' | 'listening' | 'reading';
+type ContinueTab = 'watching' | 'listening';
 
 const CONTINUE_TABS: { id: ContinueTab; label: string }[] = [
     { id: 'watching', label: 'Watching' },
-    { id: 'listening', label: 'Listening' },
-    { id: 'reading', label: 'Reading' }
+    { id: 'listening', label: 'Listening' }
 ];
 
 const CONTINUE_EMPTY: Record<ContinueTab, string> = {
     watching: 'Movies and episodes you start show up here, so you can pick up where you left off.',
-    listening: 'Audiobooks you start listening to show up here.',
-    reading: 'Books you start reading show up here.'
+    listening: 'Audiobooks you start listening to show up here.'
 };
 
 const WATCHLIST_FILTERS: { id: WatchlistFilter; label: string }[] = [
@@ -70,16 +68,6 @@ const WATCHLIST_FILTERS: { id: WatchlistFilter; label: string }[] = [
     { id: 'movies', label: 'Movies' },
     { id: 'shows', label: 'TV shows' }
 ];
-
-/** Most recent activity for a book or audiobook: server play date, or the local reader's last-read date. */
-const getBookActivityTime = (item: BaseItemDto) => {
-    if (item.UserData?.LastPlayedDate) return new Date(item.UserData.LastPlayedDate).getTime();
-    try {
-        return Number(localStorage.getItem(`khylo_book_read_date_${item.Id}`) || 0);
-    } catch {
-        return 0;
-    }
-};
 
 export const KhyloHomeView: FC = () => {
     const { api, user } = useApi();
@@ -96,17 +84,11 @@ export const KhyloHomeView: FC = () => {
         const handleHiddenUpdate = () => {
             setHiddenContinueIds(getHiddenContinueItemIds());
         };
-        const handleBookUpdate = () => {
-            queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'Books'] });
-            queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'Resume'] });
-        };
         window.addEventListener('khylo-continue-watching-updated', handleHiddenUpdate);
-        window.addEventListener('khylo-book-progress-updated', handleBookUpdate);
         return () => {
             window.removeEventListener('khylo-continue-watching-updated', handleHiddenUpdate);
-            window.removeEventListener('khylo-book-progress-updated', handleBookUpdate);
         };
-    }, [queryClient]);
+    }, []);
 
     const [ watchlistFilter, setWatchlistFilter ] = useState<WatchlistFilter>('all');
 
@@ -139,22 +121,6 @@ export const KhyloHomeView: FC = () => {
         },
         // Always re-check on visit: progress may have changed here or on another device
         staleTime: 0,
-        enabled: Boolean(api && userId && !isWatchlist && !isHistory)
-    });
-
-    // 1b. User Books (for detecting local reading progress & CFIs)
-    const { data: userBooksData } = useQuery({
-        queryKey: ['KhyloHome', 'Books', userId],
-        queryFn: async () => {
-            if (!api || !userId) return [];
-            const res = await getLibraryApi(api).getItems({
-                userId,
-                includeItemTypes: [BaseItemKind.Book],
-                recursive: true,
-                fields: HERO_ITEM_FIELDS
-            });
-            return res.data.Items || [];
-        },
         enabled: Boolean(api && userId && !isWatchlist && !isHistory)
     });
 
@@ -435,60 +401,6 @@ export const KhyloHomeView: FC = () => {
         return collapseBookParts(audioCandidates);
     }, [resumeData, hiddenContinueIds]);
 
-    // 3. Dedicated Continue Reading Queue (Books & E-Books, picking up from server & local CFI)
-    const continueReadingItems = useMemo(() => {
-        const readingCandidates: BaseItemDto[] = [];
-        const seenIds = new Set<string>();
-
-        // 1. From server resume queue
-        if (resumeData) {
-            for (const item of resumeData) {
-                if (!item.Id || seenIds.has(item.Id)) continue;
-                if (!isEbookMediaItem(item)) continue;
-                if (hiddenContinueIds.has(item.Id)) continue;
-
-                readingCandidates.push(item);
-                seenIds.add(item.Id);
-            }
-        }
-
-        // 2. From local reading progress / CFIs in books library
-        if (userBooksData) {
-            for (const item of userBooksData) {
-                if (!item.Id || seenIds.has(item.Id)) continue;
-                if (hiddenContinueIds.has(item.Id)) continue;
-
-                const hasLocalCfi = typeof window !== 'undefined' && Boolean(localStorage.getItem(`khylo_book_cfi_${item.Id}`));
-                const hasLocalPct = typeof window !== 'undefined' && Boolean(localStorage.getItem(`khylo_book_pct_${item.Id}`));
-                const hasTicks = (item.UserData?.PlaybackPositionTicks || 0) > 0;
-                const hasPlayedPct = (item.UserData?.PlayedPercentage || 0) > 0 && (item.UserData?.PlayedPercentage || 0) < 100;
-
-                if (hasLocalCfi || hasLocalPct || hasTicks || hasPlayedPct) {
-                    readingCandidates.push(item);
-                    seenIds.add(item.Id);
-                }
-            }
-        }
-
-        readingCandidates.sort((a, b) => {
-            const dateA = a.UserData?.LastPlayedDate
-                ? new Date(a.UserData.LastPlayedDate).getTime()
-                : (typeof window !== 'undefined' ? Number(localStorage.getItem(`khylo_book_read_date_${a.Id}`) || 0) : 0);
-            const dateB = b.UserData?.LastPlayedDate
-                ? new Date(b.UserData.LastPlayedDate).getTime()
-                : (typeof window !== 'undefined' ? Number(localStorage.getItem(`khylo_book_read_date_${b.Id}`) || 0) : 0);
-            return dateB - dateA;
-        });
-
-        return collapseBookParts(readingCandidates);
-    }, [resumeData, userBooksData, hiddenContinueIds]);
-
-    // Combined Continue Reading & Listening row for the home dashboard, most recent first
-    const continueBooksItems = useMemo(() => (
-        [ ...continueListeningItems, ...continueReadingItems ]
-            .sort((a, b) => getBookActivityTime(b) - getBookActivityTime(a))
-    ), [continueListeningItems, continueReadingItems]);
-
     const handleRemoveContinueWatching = (removedItem: BaseItemDto, mode: 'episode' | 'series') => {
         setHiddenContinueIds(prev => {
             const next = new Set(prev);
@@ -504,13 +416,11 @@ export const KhyloHomeView: FC = () => {
         void queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'NextUp'] });
     };
 
-    // Local reading progress for e-books is cleared by the card itself
-    const handleRemoveContinueBook = (removedItem: BaseItemDto) => {
+    const handleRemoveContinueAudiobook = (removedItem: BaseItemDto) => {
         if (removedItem.Id) {
             setHiddenContinueIds(prev => new Set(prev).add(removedItem.Id!));
         }
         void queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'Resume'] });
-        void queryClient.invalidateQueries({ queryKey: ['KhyloHome', 'Books'] });
     };
 
     // The top: a few things to carry on with, then what's new. Each needs a wide picture to fill it.
@@ -574,7 +484,7 @@ export const KhyloHomeView: FC = () => {
     // --- Continue, Watchlist and History: a title, what's in it, then a grid ---
     if (isContinuePage) {
         const isVideoTab = continueTab === 'watching';
-        const tabItems = { watching: continueWatchingItems, listening: continueListeningItems, reading: continueReadingItems }[continueTab];
+        const tabItems = { watching: continueWatchingItems, listening: continueListeningItems }[continueTab];
         return (
             <MyStuffPage
                 title='Continue'
@@ -598,7 +508,7 @@ export const KhyloHomeView: FC = () => {
                         key={item.Id}
                         item={item}
                         variant={isVideoTab ? 'continue' : 'book'}
-                        onRemoveFromContinue={isVideoTab ? handleRemoveContinueWatching : handleRemoveContinueBook}
+                        onRemoveFromContinue={isVideoTab ? handleRemoveContinueWatching : handleRemoveContinueAudiobook}
                     />
                 ))}
             </MyStuffPage>
@@ -659,14 +569,13 @@ export const KhyloHomeView: FC = () => {
                 />
                 <KhyloContentRail id='next-up' title='Next up' items={nextUpItems} variant='continue' onRemoveFromContinue={handleRemoveContinueWatching} />
                 <KhyloContentRail
-                    id='continue-books'
-                    title='Continue reading and listening'
+                    id='continue-listening'
+                    title='Continue listening'
                     className='khylo-row--compact'
-                    items={continueBooksItems}
+                    items={continueListeningItems}
                     variant='book'
-                    showMediaTypeBadge
-                    onShowAll={() => navigate(`/home?tab=continue&type=${isAudiobookMediaItem(continueBooksItems[0]) ? 'listening' : 'reading'}`)}
-                    onRemoveFromContinue={handleRemoveContinueBook}
+                    onShowAll={() => navigate('/home?tab=continue&type=listening')}
+                    onRemoveFromContinue={handleRemoveContinueAudiobook}
                 />
                 <KhyloContentRail id='favorites' title='Your favorites' items={favoritesData} onShowAll={() => navigate('/home?tab=watchlist')} />
                 <KhyloTvNowRow />

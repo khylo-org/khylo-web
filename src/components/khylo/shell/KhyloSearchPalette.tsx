@@ -42,7 +42,7 @@ const GROUPS: { title: string; types: BaseItemKind[]; limit: number }[] = [
     { title: 'Playlists', types: [ BaseItemKind.Playlist ], limit: 8 },
     { title: 'Collections', types: [ BaseItemKind.BoxSet ], limit: 6 },
     { title: 'Videos', types: [ BaseItemKind.Video, BaseItemKind.MusicVideo ], limit: 8 },
-    { title: 'Books and audiobooks', types: [ BaseItemKind.Book, BaseItemKind.AudioBook ], limit: 10 },
+    { title: 'Audiobooks', types: [ BaseItemKind.AudioBook ], limit: 10 },
     { title: 'Episodes', types: [ BaseItemKind.Episode ], limit: 12 }
 ];
 
@@ -57,7 +57,6 @@ const KIND_NAMES: Partial<Record<BaseItemKind, string>> = {
     [BaseItemKind.MusicArtist]: 'Artist',
     [BaseItemKind.Audio]: 'Song',
     [BaseItemKind.Playlist]: 'Playlist',
-    [BaseItemKind.Book]: 'Book',
     [BaseItemKind.AudioBook]: 'Audiobook'
 };
 

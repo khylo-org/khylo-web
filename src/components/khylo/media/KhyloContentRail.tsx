@@ -91,7 +91,6 @@ export interface KhyloContentRailProps extends Omit<KhyloRowProps, 'children'> {
     emptyMessage?: string;
     onItemClick?: (item: BaseItemDto) => void;
     onRemoveFromContinue?: (item: BaseItemDto, mode: 'episode' | 'series') => void;
-    showMediaTypeBadge?: boolean;
 }
 
 /** A row of titles. With nothing in it, the row isn't there at all (unless it has something to say about that). */
@@ -101,7 +100,6 @@ export const KhyloContentRail: FC<KhyloContentRailProps> = ({
     emptyMessage,
     onItemClick,
     onRemoveFromContinue,
-    showMediaTypeBadge,
     variant = 'poster',
     ...row
 }) => {
@@ -125,7 +123,6 @@ export const KhyloContentRail: FC<KhyloContentRailProps> = ({
                         variant={variant}
                         onItemClick={onItemClick}
                         onRemoveFromContinue={onRemoveFromContinue}
-                        showMediaTypeBadge={showMediaTypeBadge}
                     />
                 </div>
             ))}

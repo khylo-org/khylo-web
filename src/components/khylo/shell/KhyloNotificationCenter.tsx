@@ -8,6 +8,7 @@ import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import axios from 'axios';
 
 import { useApi } from 'hooks/useApi';
+import { isReadingNews } from 'utils/khylo-apiclient/withoutBooks';
 import './KhyloNotificationCenter.scss';
 
 export interface KhyloNotificationCenterProps {
@@ -73,8 +74,12 @@ export const KhyloNotificationCenter: FC<KhyloNotificationCenterProps> = ({
         try {
             const list = await request('get');
             if (list) {
-                setNotifications(list.Items ?? []);
-                setUnreadCount(list.UnreadCount ?? 0);
+                // Books and comics are for the phone and tablet apps, and so is the news about them
+                const all = list.Items ?? [];
+                const shown = all.filter(n => !isReadingNews(n.Title));
+                const hiddenUnread = all.filter(n => !n.Read).length - shown.filter(n => !n.Read).length;
+                setNotifications(shown);
+                setUnreadCount(Math.max(0, (list.UnreadCount ?? 0) - hiddenUnread));
             }
         } catch (err) {
             console.warn('[KhyloNotificationCenter] failed to load notifications', err);

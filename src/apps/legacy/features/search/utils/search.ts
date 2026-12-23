@@ -98,8 +98,6 @@ export function getTitleFromType(type: BaseItemKind) {
             return 'Photos';
         case BaseItemKind.AudioBook:
             return 'HeaderAudioBooks';
-        case BaseItemKind.Book:
-            return 'Books';
         case BaseItemKind.BoxSet:
             return 'Collections';
         default:
@@ -134,7 +132,6 @@ export function getItemTypesFromCollectionType(collectionType: CollectionType | 
                 BaseItemKind.PhotoAlbum,
                 BaseItemKind.Photo,
                 BaseItemKind.AudioBook,
-                BaseItemKind.Book,
                 BaseItemKind.BoxSet
             ];
     }

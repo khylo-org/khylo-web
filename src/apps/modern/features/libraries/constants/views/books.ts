@@ -8,13 +8,13 @@ import { SectionType } from 'types/sections';
 const foldersTabContent: LibraryTabContent = {
     viewType: LibraryTab.Folders,
     collectionType: CollectionType.Books,
-    itemType: [BaseItemKind.AudioBook, BaseItemKind.Book, 'Comic' as any, 'ComicSeries' as any]
+    itemType: [BaseItemKind.AudioBook]
 };
 
 const booksTabContent: LibraryTabContent = {
     viewType: LibraryTab.Books,
     collectionType: CollectionType.Books,
-    itemType: [BaseItemKind.AudioBook, BaseItemKind.Book, 'Comic' as any, 'ComicSeries' as any]
+    itemType: [BaseItemKind.AudioBook]
 };
 
 const suggestionsTabContent: LibraryTabContent = {
@@ -22,8 +22,7 @@ const suggestionsTabContent: LibraryTabContent = {
     collectionType: CollectionType.Books,
     sectionsView: {
         suggestionSections: [
-            SectionType.LatestBooks,
-            SectionType.ContinueReading
+            SectionType.LatestBooks
         ]
     }
 };
@@ -37,7 +36,7 @@ const authorsTabContent: LibraryTabContent = {
 const genresTabContent: LibraryTabContent = {
     viewType: LibraryTab.Genres,
     collectionType: CollectionType.Books,
-    itemType: [BaseItemKind.AudioBook, BaseItemKind.Book]
+    itemType: [BaseItemKind.AudioBook]
 };
 
 const collectionsTabContent: LibraryTabContent = {
@@ -51,7 +50,7 @@ const collectionsTabContent: LibraryTabContent = {
 const favoritesTabContent: LibraryTabContent = {
     viewType: LibraryTab.Favorites,
     collectionType: CollectionType.Books,
-    itemType: [BaseItemKind.AudioBook, BaseItemKind.Book]
+    itemType: [BaseItemKind.AudioBook]
 };
 
 const booksViews: Record<number, LibraryTabContent> = {

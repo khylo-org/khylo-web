@@ -1355,7 +1355,7 @@
     "OptionEnableAccessToAllChannels": "Enable access to all channels",
     "OptionEnableAccessToAllLibraries": "Enable access to all libraries",
     "OptionEnableExternalContentInSuggestions": "Enable external content in suggestions",
-    "OptionEnableExternalContentInSuggestionsHelp": "Allow internet trailers and live TV programs to be included within suggested content.",
+    "OptionEnableExternalContentInSuggestionsHelp": "Allow internet trailers to be suggested alongside your movies. Live TV programs are only suggested on the page of another live TV program.",
     "OptionEnableForAllTuners": "Enable for all tuner devices",
     "OptionEveryday": "Every day",
     "OptionExtractChapterImage": "Enable chapter image extraction",

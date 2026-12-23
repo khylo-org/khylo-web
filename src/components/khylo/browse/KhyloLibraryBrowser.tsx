@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, type CSSProperties, type FC } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -149,22 +149,16 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
 
     // The library's own type decides how it's shown; the page it was opened from only fills in until it's known
     const domain = libCollectionType || typeStr;
-    const looksLiterary = domain === 'books' || domain === 'unknown' || domain === '';
-
-    const isAudiobooks = domain === 'audiobooks'
-        || (looksLiterary && (libNameLower.includes('audiobook') || libNameLower.includes('audio book')));
+    // Books and comics are for the phone and tablet apps: a Books library is only here for its audiobooks
+    const isAudiobooks = domain === 'audiobooks' || domain === 'books'
+        || ((domain === 'unknown' || domain === '') && (libNameLower.includes('audiobook') || libNameLower.includes('audio book')));
 
     const isMovies = domain === 'movies';
     const isShows = domain === 'tvshows';
     const isCollections = domain === 'boxsets';
     const isPlaylists = domain === 'playlists';
     const isMusic = domain === 'music';
-    const isComics = domain === 'comics' || (looksLiterary && (libNameLower.includes('comic') || libNameLower.includes('manga')));
     const isPodcasts = domain === 'podcasts';
-    const isBooks = domain === 'books' && !isAudiobooks && !isComics;
-
-    const isLiterature = isAudiobooks || isBooks || isComics;
-    const isEbooks = isBooks && !libNameLower.includes('comic');
     const isMusicVideos = domain === 'musicvideos';
     const isHomevideos = domain === 'homevideos';
     const isPhotos = domain === 'photos';
@@ -178,12 +172,8 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 ? 'Music'
                 : isAudiobooks
                     ? 'Audiobooks'
-                    : isComics
-                        ? 'Comics & Manga'
                         : isPodcasts
                             ? 'Podcasts'
-                            : isBooks
-                            ? 'Books & Ebooks'
                             : isMusicVideos
                                 ? 'Music Videos'
                                 : isHomevideos
@@ -200,7 +190,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
 
     // Categories belong to a catalog: collections and playlists are things people put together themselves
     const hasCategories = !isCollections && !isPlaylists;
-    const hasAuthors = isBooks || isAudiobooks;
+    const hasAuthors = isAudiobooks;
     let tab: Tab = 'library';
     if (askedTab === 'categories' && hasCategories) tab = 'categories';
     else if (askedTab === 'authors' && hasAuthors) tab = 'authors';
@@ -209,14 +199,14 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
 
     const cardVariant: KhyloCardVariant = showsCollections ? 'collection'
         : (isPlaylists || isMusic || isPodcasts) ? 'square'
-        : (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) ? 'book'
+        : isAudiobooks ? 'book'
         : (isMusicVideos || isHomevideos) ? 'wide'
         : isPhotosDomain ? 'photo'
         : 'poster';
 
     const skeletonRatio = showsCollections ? 'wide'
         : (isPlaylists || isMusic || isPodcasts) ? '1:1'
-        : (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) ? '2:3'
+        : isAudiobooks ? '2:3'
         : (isMusicVideos || isHomevideos || isPhotosDomain) ? '16:9'
         : '2:3';
 
@@ -232,14 +222,9 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                     : isMusic
                         ? [BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist]
                         : isAudiobooks
-                            ? [BaseItemKind.AudioBook, BaseItemKind.Book, BaseItemKind.Audio]
-                            : isComics
-                                // Comic archives are their own type on the server
-                                ? ['Comic' as BaseItemKind, BaseItemKind.Book]
+                            ? [BaseItemKind.AudioBook, BaseItemKind.Audio]
                                 : isPodcasts
                                     ? ['Podcast' as BaseItemKind]
-                                    : isBooks
-                                ? [BaseItemKind.Book, BaseItemKind.AudioBook]
                                 : isMusicVideos
                                     ? [BaseItemKind.MusicVideo]
                                     : isHomevideos
@@ -257,7 +242,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 parentId: parentId || undefined,
                 includeItemTypes,
                 recursive: true,
-                fields: (isBooks || isAudiobooks) ? BOOK_BROWSE_ITEM_FIELDS : BROWSE_ITEM_FIELDS,
+                fields: isAudiobooks ? BOOK_BROWSE_ITEM_FIELDS : BROWSE_ITEM_FIELDS,
                 // One of each image is all the cards and hero use
                 imageTypeLimit: 1
             });
@@ -265,7 +250,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 const typeStr = String(item.Type);
                 return typeStr !== 'Folder' && typeStr !== 'CollectionFolder' && typeStr !== 'UserView';
             });
-            if (isBooks || isAudiobooks || isEbooks || isComics || isLiterature) {
+            if (isAudiobooks) {
                 return collapseBookParts(rawItems);
             }
             return rawItems;
@@ -340,7 +325,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
     }, [libraryItems, hasAuthors]);
 
     // "In progress" only means something for what you start and finish in one go: a show is never part-watched to the server
-    const done = hasAuthors || isComics ? (isAudiobooks ? 'Not finished' : 'Not read') : 'Not watched';
+    const done = isAudiobooks ? 'Not finished' : 'Not watched';
     const filters: { id: Filter; label: string }[] = [
         { id: 'all', label: 'All' },
         ...(showsCollections || isPlaylists || isPhotos || isPodcasts ? [] : [{ id: 'unwatched' as const, label: done }]),
@@ -458,6 +443,9 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
     } else if (tab === 'authors') {
         emptyText = 'The books in this library don’t say who wrote them yet.';
     }
+
+    // An old link to a library of comics, or of books with no audiobooks among them
+    if (libCollectionType === 'comics' || (libCollectionType === 'books' && allItemsData?.length === 0)) return <Navigate to='/home' replace />;
 
     return (
         <div className='khylo-library' style={{ '--khylo-library-card': `${isWide ? Math.round(posterSize * 1.6) : posterSize}px` } as CSSProperties}>
@@ -594,7 +582,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 <div className='khylo-library__selection'>
                     <div role='toolbar' aria-label='Selected titles'>
                         <strong>{`${selected.size.toLocaleString()} selected`}</strong>
-                        {canMarkWatched && <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('watched')}>{isBooks || isComics ? 'Mark as read' : isAudiobooks ? 'Mark as finished' : 'Mark as watched'}</KhyloButton>}
+                        {canMarkWatched && <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('watched')}>{isAudiobooks ? 'Mark as finished' : 'Mark as watched'}</KhyloButton>}
                         {canMarkWatched && <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('unwatched')}>{`Mark as ${done.toLowerCase()}`}</KhyloButton>}
                         <KhyloButton size='sm' disabled={isApplying} onClick={() => void applyToSelection('favorite')}>Add to favorites</KhyloButton>
                         <KhyloButton size='sm' variant='ghost' disabled={isApplying} onClick={() => setSelected(new Set(gridItems.map(item => item.Id!)))}>Select all</KhyloButton>

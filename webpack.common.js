@@ -5,20 +5,17 @@ const CopyPlugin = require('copy-webpack-plugin');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const { DefinePlugin, IgnorePlugin } = require('webpack');
+const { DefinePlugin } = require('webpack');
 const packageJson = require('./package.json');
 const khyloNamesLoader = require('./scripts/khylo-names-loader');
 
 const Assets = [
     'native-promise-only/npo.js',
     'hls.js/dist/hls.worker.js',
-    'libarchive.js/dist/worker-bundle.js',
-    'libarchive.js/dist/libarchive.wasm',
     '@khylo/libass-wasm/dist/js/default.woff2',
     '@khylo/libass-wasm/dist/js/subtitles-octopus-worker.js',
     '@khylo/libass-wasm/dist/js/subtitles-octopus-worker.wasm',
-    '@khylo/libass-wasm/dist/js/subtitles-octopus-worker-legacy.js',
-    'pdfjs-dist/build/pdf.worker.js'
+    '@khylo/libass-wasm/dist/js/subtitles-octopus-worker-legacy.js'
 ];
 
 const DEV_MODE = process.env.NODE_ENV !== 'production';
@@ -98,12 +95,6 @@ const config = {
                     };
                 })
             ]
-        }),
-        // The libarchive.js worker-bundle is copied manually.
-        // If it is automatically bundled, escheck will fail since it uses import.meta.url.
-        new IgnorePlugin({
-            resourceRegExp: /worker-bundle\.js$/,
-            contextRegExp: /libarchive.js/
         }),
         new ForkTsCheckerWebpackPlugin({
             typescript: {
@@ -232,11 +223,9 @@ const config = {
                     path.resolve(__dirname, 'node_modules/date-fns'),
                     path.resolve(__dirname, 'node_modules/dom7'),
                     path.resolve(__dirname, 'node_modules/dompurify'),
-                    path.resolve(__dirname, 'node_modules/epubjs'),
                     path.resolve(__dirname, 'node_modules/flv.js'),
                     path.resolve(__dirname, 'node_modules/highlight-words'),
                     path.resolve(__dirname, 'node_modules/idb-keyval'),
-                    path.resolve(__dirname, 'node_modules/libarchive.js'),
                     path.resolve(__dirname, 'node_modules/libbitsub'),
                     path.resolve(__dirname, 'node_modules/linkify-it'),
                     path.resolve(__dirname, 'node_modules/markdown-it'),

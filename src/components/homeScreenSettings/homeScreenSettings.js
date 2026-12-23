@@ -254,7 +254,7 @@ function getLandingScreenOptions(type) {
                 isDefault: true
             },
             {
-                name: globalize.translate('Books'),
+                name: globalize.translate('HeaderAudioBooks'),
                 value: LibraryTab.Books
             },
             {

@@ -6,7 +6,6 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
 import AlbumIcon from '@mui/icons-material/Album';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
 import HeadsetIcon from '@mui/icons-material/Headset';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
@@ -19,7 +18,6 @@ import {
     getPlaybackPercentage,
     playMediaItem,
     removeFromContinueWatching,
-    isEbookMediaItem,
     isAudiobookMediaItem
 } from './mediaUtils';
 import { shouldShowWhole } from './pictureFit';
@@ -37,8 +35,6 @@ export interface KhyloMediaCardProps {
     className?: string;
     onItemClick?: (item: BaseItemDto) => void;
     onRemoveFromContinue?: (item: BaseItemDto, mode: 'episode' | 'series') => void;
-    /** Shows a small headphones / book badge, for rows that mix audiobooks and books. */
-    showMediaTypeBadge?: boolean;
     /** Offers Delete on hover (e.g. collections), when the server says this person may delete it. */
     onDelete?: (item: BaseItemDto) => void;
     /** Libraries: Ctrl+click picks several titles; once some are picked, a plain click does too. */
@@ -65,7 +61,6 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     className,
     onItemClick,
     onRemoveFromContinue,
-    showMediaTypeBadge = false,
     onDelete,
     onToggleSelect,
     isSelected = false,
@@ -91,9 +86,8 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     const line = getCardLine(item);
 
     const isAudioBook = isAudiobookMediaItem(item);
-    const isBook = isEbookMediaItem(item);
     const isMusic = variant === 'square' || MUSIC_TYPES.has(item.Type);
-    const row = isBook ? 'Continue reading' : isAudioBook ? 'Continue listening' : 'Continue watching';
+    const row = isAudioBook ? 'Continue listening' : 'Continue watching';
 
     const openDetails = () => {
         closePreview();
@@ -115,11 +109,6 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
     const remove = (mode: 'episode' | 'series') => {
         setIsConfirmingRemove(false);
         setIsRemoved(true);
-        if (isBook && item.Id) {
-            localStorage.removeItem(`khylo_book_cfi_${item.Id}`);
-            localStorage.removeItem(`khylo_book_pct_${item.Id}`);
-            localStorage.removeItem(`khylo_book_read_date_${item.Id}`);
-        }
         onRemoveFromContinue?.(item, mode);
         void removeFromContinueWatching(api, user?.Id, item, mode);
     };
@@ -157,7 +146,7 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
 
     if (isRemoved) return null;
 
-    const FallbackIcon = isMusic ? AlbumIcon : isAudioBook ? HeadsetIcon : isBook ? MenuBookIcon : null;
+    const FallbackIcon = isMusic ? AlbumIcon : isAudioBook ? HeadsetIcon : null;
 
     return (
         <div
@@ -203,11 +192,6 @@ export const KhyloMediaCard: FC<KhyloMediaCardProps> = ({
                 {playsOnClick && <span className='khylo-card__play' aria-hidden='true'><PlayArrowIcon /></span>}
                 {isWatched && !isMusic && !isSelected && <span className='khylo-card__watched' title='Watched'><CheckIcon /></span>}
                 {isSelected && <span className='khylo-card__picked'><CheckIcon /></span>}
-                {showMediaTypeBadge && (isAudioBook || isBook) && (
-                    <span className='khylo-card__kind' title={isAudioBook ? 'Audiobook' : 'Book'}>
-                        {isAudioBook ? <HeadsetIcon /> : <MenuBookIcon />}
-                    </span>
-                )}
 
                 {canRemove && !isConfirmingRemove && (
                     <button type='button' className='khylo-card__corner' onClick={own(askRemove)} title={`Remove from ${row}`} aria-label={`Remove ${title} from ${row}`}>

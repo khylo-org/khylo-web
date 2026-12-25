@@ -8,7 +8,7 @@ interface HomeProfilesAnswer {
 }
 
 export interface HouseholdRole {
-    /** Only the head of the household signs out and changes server. */
+    /** Signs out and changes server: the head of the household, and every administrator account. */
     isHead: boolean;
     /** Approving codes and signing in another device: everyone but a kids profile. */
     canAddDevices: boolean;
@@ -16,7 +16,8 @@ export interface HouseholdRole {
 
 /**
  * What the signed-in profile may do with devices (Docs/SIGN_IN.md). The server says. An older server doesn't, and then
- * only a kids profile (limited by rating) is left out.
+ * only a kids profile (limited by rating) is left out. An administrator can always sign out, whatever the server says, so a
+ * device signed in as the admin account is never left without a way out.
  */
 export const useHeadOfHousehold = (): HouseholdRole => {
     const { api, user } = useApi();
@@ -34,8 +35,9 @@ export const useHeadOfHousehold = (): HouseholdRole => {
     });
 
     const grownUp = user?.Policy?.MaxParentalRating == null;
+    const isAdmin = Boolean(user?.Policy?.IsAdministrator);
     return {
-        isHead: data?.IsHeadOfHousehold ?? grownUp,
+        isHead: isAdmin || (data?.IsHeadOfHousehold ?? grownUp),
         canAddDevices: data?.CanAddDevices ?? grownUp
     };
 };

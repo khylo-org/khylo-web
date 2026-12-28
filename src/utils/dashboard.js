@@ -110,11 +110,20 @@ export function onServerChanged(_userId, _accessToken, apiClient) {
 }
 
 export function logout() {
-    ServerConnections.logout().then(function () {
+    // The click always shows something, also while a slow server answers (at most a few seconds)
+    loading.show();
+
+    ServerConnections.logout().catch(function (err) {
+        // Still leave: Sign out never just does nothing
+        console.error('[Dashboard] signing out on the server failed', err);
+    }).then(function () {
         // Clear the query cache
         queryClient.clear();
         // Reset cached views
         viewContainer.reset();
+        loading.hide();
+        // Go to the sign-in page now, not behind an earlier move that is still waiting for its page
+        appRouter.forgetPendingMove();
 
         if (appHost.supports(AppFeature.MultiServer)) {
             selectServer();

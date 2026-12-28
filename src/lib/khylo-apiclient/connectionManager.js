@@ -22,6 +22,29 @@ const DEFAULT_CONNECTION_TIMEOUT = 20000;
 const MAX_CONNECTION_ATTEMPTS = 3;
 const RETRY_CONNECTION_TIMEOUT = 10000;
 const RETRY_DELAY = 1500;
+// How long Sign out waits for the server's answer before it goes ahead anyway
+const SIGN_OUT_TIME_LIMIT = 8000;
+
+/**
+ * apiClient.logout() with a time limit. Its request had none, so a server that didn't answer kept Sign out waiting
+ * for good. The limit is set on the request itself: once it runs out the sign-in here is cleared and the request is
+ * settled, so a late answer can't clear a sign-in made after it.
+ */
+function logoutWithTimeLimit(apiClient) {
+    const hadOwnAjax = Object.prototype.hasOwnProperty.call(apiClient, 'ajax');
+    const clientAjax = apiClient.ajax;
+    // logout() sends its one request before it returns, so only that request gets the limit
+    apiClient.ajax = (request, ...rest) => clientAjax.call(apiClient, { ...request, timeout: SIGN_OUT_TIME_LIMIT }, ...rest);
+    try {
+        return apiClient.logout();
+    } finally {
+        if (hadOwnAjax) {
+            apiClient.ajax = clientAjax;
+        } else {
+            delete apiClient.ajax;
+        }
+    }
+}
 
 function updateServerInfo(server, systemInfo) {
     server.Name = systemInfo.ServerName;
@@ -345,9 +368,10 @@ export default class ConnectionManager {
 
             const sessionApi = api ? getSessionApi(api) : undefined;
 
+            // Both have a time limit, so a server that doesn't answer can't keep Sign out waiting
             const logoutPromises = [
-                apiClient.logout(),
-                sessionApi?.reportSessionEnded()
+                logoutWithTimeLimit(apiClient),
+                sessionApi?.reportSessionEnded({ timeout: SIGN_OUT_TIME_LIMIT })
             ].filter(Boolean);
 
             return Promise

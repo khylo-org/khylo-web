@@ -12,6 +12,8 @@ import { ServerConnections } from 'lib/khylo-apiclient';
 import { queryClient } from 'utils/query/queryClient';
 import { history } from 'RootAppRouter';
 
+import { PAGE_SHOWN_EVENT } from './pageShown';
+
 /** Pages of "no return" (when "Go back" should behave differently, probably quitting the application). */
 const START_PAGE_PATHS = ['/home', '/login', '/selectserver'];
 
@@ -32,6 +34,12 @@ export const PUBLIC_PATHS = [
     '/wizarduser'
 ];
 
+/**
+ * How long a move waits for the one before it to finish. A move finishes when its page says it is on screen; a page
+ * that never says so (a broken page, a 404) must not hold up every later move, Sign out included, for good.
+ */
+const PREVIOUS_MOVE_WAIT_MS = 5000;
+
 class AppRouter {
     forcedLogoutMsg;
     msgTimeout;
@@ -40,6 +48,8 @@ class AppRouter {
 
     constructor() {
         document.addEventListener('viewshow', () => this.onViewShow());
+        // The React pages say it this way (components/router/AsyncRoute.tsx)
+        document.addEventListener(PAGE_SHOWN_EVENT, () => this.onViewShow());
 
         this.lastPath = history.location.pathname + history.location.search;
         this.listen();
@@ -54,11 +64,32 @@ class AppRouter {
     }
 
     ready() {
-        return this.promiseShow || Promise.resolve();
+        // Alerts and confirmations wait for this, so it has the same limit as a move
+        return this.#previousMove();
+    }
+
+    /** Waits for the move before this one to finish, but never longer than PREVIOUS_MOVE_WAIT_MS. */
+    #previousMove() {
+        if (!this.promiseShow) return Promise.resolve();
+
+        return Promise.race([
+            this.promiseShow,
+            new Promise(resolve => setTimeout(resolve, PREVIOUS_MOVE_WAIT_MS))
+        ]);
+    }
+
+    /**
+     * Stops waiting for a move that hasn't finished, so the next move starts at once. Signing out uses this: it
+     * must take you to the sign-in page straight away, whatever happened before.
+     */
+    forgetPendingMove() {
+        this.promiseShow = null;
+        this.resolveOnNextShow = null;
     }
 
     async back() {
-        if (this.promiseShow) await this.promiseShow;
+        // Only await when a move is under way: an await always yields, and two moves started together must still queue
+        if (this.promiseShow) await this.#previousMove();
 
         this.promiseShow = new Promise((resolve) => {
             const unlisten = history.listen(() => {
@@ -73,7 +104,8 @@ class AppRouter {
     }
 
     async show(path, options) {
-        if (this.promiseShow) await this.promiseShow;
+        // As in back(): no await unless a move is under way, so this one takes its place in the queue straight away
+        if (this.promiseShow) await this.#previousMove();
 
         // ensure the path does not start with '#' since the router adds this
         if (path.startsWith('#')) {

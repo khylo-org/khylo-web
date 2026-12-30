@@ -8,6 +8,9 @@ import { safeDecodeURIComponent } from 'utils/url';
 
 import { keepBooksOutOfApiClient, keepBooksOutOfAxios } from './withoutBooks';
 
+// The SDK's client, passed on under the one name the rest of the code uses
+export { SdkClient };
+
 const getParameters = (apiClient: ApiClient): SdkParameters => ({
     // The SDK encodes these values when creating the authorization header,
     // so we need to decode them here to avoid double encoding.

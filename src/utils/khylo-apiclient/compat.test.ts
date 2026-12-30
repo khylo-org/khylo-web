@@ -1,9 +1,9 @@
-import { type Api, Jellyfin as SdkClient } from '@khylo/sdk';
+import type { Api } from '@khylo/sdk';
 import { OutboundWebSocketMessageType } from '@khylo/sdk/lib/websocket';
 import type { ApiClient } from 'khylo-apiclient';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { updateApiClientSdk } from './compat';
+import { SdkClient, updateApiClientSdk } from './compat';
 
 vi.mock('../../lib/globalize', () => ({ getLanguages: () => [ 'en-US' ] }));
 

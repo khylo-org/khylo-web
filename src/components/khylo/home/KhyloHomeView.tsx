@@ -257,7 +257,8 @@ export const KhyloHomeView: FC = () => {
         enabled: Boolean(api && userId && isWatchlist)
     });
 
-    // 8. History Data (Played items)
+    // 8. History: what was watched, newest first. Only films, episodes and videos: without a type filter the
+    // folders, playlists and collections that count as "played" came too. Songs have their own page.
     const { data: historyData, isLoading: isHistoryLoading } = useQuery({
         queryKey: ['KhyloHistory', userId],
         queryFn: async () => {
@@ -265,6 +266,7 @@ export const KhyloHomeView: FC = () => {
             const res = await getLibraryApi(api).getItems({
                 userId,
                 isPlayed: true,
+                includeItemTypes: [BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.Video, BaseItemKind.MusicVideo],
                 sortBy: [ItemSortBy.DatePlayed],
                 sortOrder: [SortOrder.Descending],
                 recursive: true,

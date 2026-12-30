@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { Api } from '@khylo/sdk';
 import type { PluginApiGetPackageInfoRequest } from '@khylo/sdk/lib/generated-client/api/plugin-api';
 import { getPluginApi } from '@khylo/sdk/lib/utils/api/plugin-api';
-import type { AxiosRequestConfig } from 'axios';
+import { isAxiosError, type AxiosRequestConfig } from 'axios';
 
 import { useApi } from 'hooks/useApi';
 
@@ -24,9 +24,18 @@ const fetchPackageInfo = async (
         }
     }
 
-    const response = await getPluginApi(api)
-        .getPackageInfo(params, options);
-    return response.data;
+    try {
+        const response = await getPluginApi(api)
+            .getPackageInfo(params, options);
+        return response.data;
+    } catch (err) {
+        // "Not found" means no catalog lists this plugin, which is normal: Khylo's own plugins are built into the
+        // server and are in no catalog. Only a catalog that can't be reached is an error worth showing.
+        if (isAxiosError(err) && err.response?.status === 404) {
+            return null;
+        }
+        throw err;
+    }
 };
 
 const getPackageInfoQuery = (

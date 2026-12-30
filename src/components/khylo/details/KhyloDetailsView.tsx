@@ -40,7 +40,7 @@ import { getUserDataApi } from '@khylo/sdk/lib/utils/api/user-data-api';
 import { useApi } from 'hooks/useApi';
 import ConfirmDialog from 'components/ConfirmDialog';
 import { KhyloCollectionDialog, type KhyloCollectionDialogMode } from '../collections/KhyloCollectionDialog';
-import { COLLECTION_QUERY_KEYS, deleteCollection, removeFromCollection } from '../collections/collectionsApi';
+import { canManageCollections, COLLECTION_QUERY_KEYS, deleteCollection, removeFromCollection } from '../collections/collectionsApi';
 import { KhyloButton } from '../ui/KhyloButton';
 import { setPageArt } from '../desktop/pointer';
 import { KhyloContentRail } from '../media/KhyloContentRail';
@@ -157,6 +157,8 @@ export const KhyloDetailsView: FC = () => {
     }, []);
 
     const isCollectable = Boolean(item?.Type && COLLECTABLE_TYPES.includes(item.Type));
+    // Only offered to those the server lets make and fill collections
+    const mayManageCollections = canManageCollections(user);
     const trackHeading = isPodcast ? 'Episodes' : isAudioBook ? 'Chapters' : 'Songs';
     let peopleHeading = 'Cast & crew';
     if (isAudioBook) peopleHeading = 'Authors & narrators';
@@ -250,71 +252,14 @@ export const KhyloDetailsView: FC = () => {
                     ItemFields.MediaSources
                 ]
             });
-            const rawItems = res.data.Items || [];
-
-            // Identify active season number to resolve matching season folder
-            const activeSeason = seasons?.find(s => s.Id === activeSeasonId);
-            const activeSeasonNumber = activeSeason?.IndexNumber;
-
-            // 1. Filter out obvious extras, bonus clips, featurettes, samples, and 0-minute/under-90-second clips
-            const validEpisodes = rawItems.filter(item => {
-                const path = (item.Path || '').toLowerCase();
-
-                // Exclude any bonus, extras, deleted scenes, featurettes, samples folders
-                if (
-                    path.includes('\\extras') ||
-                    path.includes('/extras') ||
-                    path.includes('extras\\') ||
-                    path.includes('extras/') ||
-                    path.includes('dvd extras') ||
-                    path.includes('bonus') ||
-                    path.includes('featurette') ||
-                    path.includes('behind the scenes') ||
-                    path.includes('sample') ||
-                    path.includes('deleted scene')
-                ) {
-                    return false;
-                }
-
-                // Exclude ultra-short clips (< 90 seconds)
-                if (item.RunTimeTicks && item.RunTimeTicks < 90 * 10000000) {
-                    return false;
-                }
-
+            // The season as the server lists it, in its order. The server already keeps extras, samples and trailers out of a season;
+            // an episode under 90 seconds, or one with no number (a daily show named by its date), is still an episode
+            const seen = new Set<string>();
+            return (res.data.Items || []).filter(episode => {
+                if (!episode.Id || episode.ExtraType || seen.has(episode.Id)) return false;
+                seen.add(episode.Id);
                 return true;
             });
-
-            // 2. Deduplicate episodes by IndexNumber (Episode number)
-            const episodeMap = new Map<number, BaseItemDto>();
-
-            for (const ep of validEpisodes) {
-                const idx = ep.IndexNumber ?? 0;
-                if (!episodeMap.has(idx)) {
-                    episodeMap.set(idx, ep);
-                } else {
-                    const existing = episodeMap.get(idx)!;
-                    const existingPath = (existing.Path || '').toLowerCase();
-                    const epPath = (ep.Path || '').toLowerCase();
-
-                    // Prioritize episode whose path contains the current season number
-                    const sPattern = activeSeasonNumber !== undefined ? `season ${activeSeasonNumber}` : '';
-                    const sPatternPadded = activeSeasonNumber !== undefined ? `season 0${activeSeasonNumber}` : '';
-
-                    const epMatches = sPattern ? (epPath.includes(sPattern) || epPath.includes(sPatternPadded)) : false;
-                    const existingMatches = sPattern ? (existingPath.includes(sPattern) || existingPath.includes(sPatternPadded)) : false;
-
-                    if (epMatches && !existingMatches) {
-                        episodeMap.set(idx, ep);
-                    } else if (!existingMatches) {
-                        // Prefer episode with longest/full runtime
-                        if ((ep.RunTimeTicks || 0) > (existing.RunTimeTicks || 0)) {
-                            episodeMap.set(idx, ep);
-                        }
-                    }
-                }
-            }
-
-            return Array.from(episodeMap.values()).sort((a, b) => (a.IndexNumber ?? 0) - (b.IndexNumber ?? 0));
         },
         enabled: Boolean(api && userId && itemId && isSeries && activeSeasonId)
     });
@@ -647,8 +592,10 @@ export const KhyloDetailsView: FC = () => {
 
     let playLabel = isResume ? 'Resume' : 'Play';
     if (isAudioBook) playLabel = isResume ? 'Resume listening' : 'Listen';
-    else if (playEpisode?.IndexNumber != null) {
-        playLabel = `${isEpisodeStarted ? 'Resume' : 'Play'} S${playEpisode.ParentIndexNumber ?? 1} · E${playEpisode.IndexNumber}`;
+    else if (playEpisode) {
+        const verb = isEpisodeStarted ? 'Resume' : 'Play';
+        // A daily show's episodes have a date instead of a number
+        playLabel = playEpisode.IndexNumber != null ? `${verb} S${playEpisode.ParentIndexNumber ?? 1} · E${playEpisode.IndexNumber}` : verb;
     }
     const PlayIcon = isAudioBook ? HeadsetIcon : PlayArrowIcon;
 
@@ -774,7 +721,7 @@ export const KhyloDetailsView: FC = () => {
 
                         {!isMusic && !isBoxSet && !isPlaylist && tool(playedLabel, <CheckIcon />, () => void handleTogglePlayed(), currentPlayed)}
                         {tool(listLabel, <ListIcon />, () => void handleToggleFavorite(), currentFavorite)}
-                        {isCollectable && tool('Add to a collection', <LibraryAddOutlinedIcon />, () => setCollectionDialog('add'))}
+                        {isCollectable && mayManageCollections && tool('Add to a collection', <LibraryAddOutlinedIcon />, () => setCollectionDialog('add'))}
                         {canEditCollection && tool('Rename this collection', <EditOutlinedIcon />, () => setCollectionDialog('rename'))}
                         {canEditCollection && tool('Delete this collection', <DeleteOutlineIcon />, () => setIsDeleteCollectionOpen(true))}
                         {canRemoveFromContinue && tool(
@@ -822,7 +769,7 @@ export const KhyloDetailsView: FC = () => {
                         </h2>
                         {collectionChildren.length === 0 && (
                             <p className='khylo-details__empty'>
-                                {isBoxSet ? 'Nothing in it yet. Open any movie or show and choose Add to a collection.' : 'Nothing in it yet.'}
+                                {isBoxSet && mayManageCollections ? 'Nothing in it yet. Open any movie or show and choose Add to a collection.' : 'Nothing in it yet.'}
                             </p>
                         )}
                         <div className='khylo-details__grid'>

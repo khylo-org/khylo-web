@@ -1,4 +1,5 @@
 import type { Api } from '@khylo/sdk';
+import type { UserDto } from '@khylo/sdk/lib/generated-client/models/user-dto';
 
 /** A collection the current user can add to. */
 export interface EditableCollection {
@@ -19,6 +20,15 @@ export const COLLECTION_QUERY_KEYS = [
     'KhyloCollectionChildren',
     'KhyloItemDetails'
 ];
+
+/**
+ * Whether this person may make collections and add to them: administrators, and people allowed to manage
+ * collections (off for new accounts, and always off for kids profiles). The server turns everyone else away,
+ * so offering it to them only leads to "Couldn't create the collection".
+ */
+export function canManageCollections(user?: UserDto | null): boolean {
+    return Boolean(user?.Policy?.IsAdministrator || user?.Policy?.EnableCollectionManagement);
+}
 
 const headers = (api: Api) => ({ Authorization: api.authorizationHeader });
 

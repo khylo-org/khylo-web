@@ -35,6 +35,7 @@ import { ServerConnections } from 'lib/khylo-apiclient';
 import { OutboundWebSocketMessageType } from '@khylo/sdk/lib/websocket';
 import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
+import { isProbablyDamagedFile } from 'utils/damagedFile';
 import { bindSkipSegment } from './skipsegment.ts';
 import { getPlaybackNavigationPolicy, isPlaybackNavigationLocked } from './navigationPolicy';
 import * as bitrateTest from 'utils/bitrateTest';
@@ -3555,7 +3556,10 @@ export class PlaybackManager {
 
             Events.trigger(self, 'playbackerror', [errorType]);
 
-            onPlaybackStopped.call(player, e, `.${errorType}`);
+            // A file in which the server found no picture when it read it is most likely damaged: say so, instead of a
+            // player or server error nobody can do anything about (the event above still carries the real error)
+            const shownError = isProbablyDamagedFile(streamInfo) ? 'DAMAGED_FILE' : errorType;
+            onPlaybackStopped.call(player, e, `.${shownError}`);
         }
 
         function onPlaybackStopped(e, displayErrorCode) {

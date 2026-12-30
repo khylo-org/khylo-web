@@ -26,7 +26,7 @@ import { KhyloButton } from '../ui/KhyloButton';
 import { KhyloSegment } from '../ui/KhyloSegment';
 import { refreshLibraries } from '../shell/useLibraryAutoRefresh';
 import { KhyloCollectionDialog } from '../collections/KhyloCollectionDialog';
-import { COLLECTION_QUERY_KEYS, deleteCollection } from '../collections/collectionsApi';
+import { canManageCollections, COLLECTION_QUERY_KEYS, deleteCollection } from '../collections/collectionsApi';
 import ConfirmDialog from 'components/ConfirmDialog';
 import { collapseBookParts, getPlaybackPercentage } from '../media/mediaUtils';
 import { KhyloCategoryTile, hasWidePicture } from './KhyloCategoryTile';
@@ -99,6 +99,8 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
     // The collection waiting on "Delete?" confirmation
     const [ collectionToDelete, setCollectionToDelete ] = useState<BaseItemDto | null>(null);
     const userId = user?.Id;
+    // Making collections needs a permission most profiles don't have: they aren't offered what the server would refuse
+    const mayManageCollections = canManageCollections(user);
 
     const navigate = useNavigate();
     const [ isNewCollectionOpen, setIsNewCollectionOpen ] = useState(false);
@@ -434,7 +436,11 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
         emptyText = 'Choose All to see everything.';
     } else if (showsCollections) {
         emptyTitle = 'No collections yet';
-        emptyText = 'Group movies and shows your way: choose New collection, or open any movie or show and choose Add to a collection. Only you see the collections you make.';
+        if (mayManageCollections) {
+            emptyText = 'Group movies and shows your way: choose New collection, or open any movie or show and choose Add to a collection. Only you see the collections you make.';
+        } else {
+            emptyText = isCollections ? 'Collections in your libraries show up here.' : 'Collections in this library show up here.';
+        }
     } else if (isPlaylists) {
         emptyTitle = 'No playlists yet';
         emptyText = 'Playlists you make show up here.';
@@ -477,7 +483,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
             {isGrid && (
                 <div className='khylo-library__tools'>
                     <KhyloSegment options={filters} value={filter} onChange={id => go({ filter: id === 'all' ? null : id }, true)} label='Show' />
-                    {showsCollections && (
+                    {showsCollections && mayManageCollections && (
                         <KhyloButton variant='primary' icon={<AddIcon />} onClick={() => setIsNewCollectionOpen(true)}>New collection</KhyloButton>
                     )}
                     <span className='khylo-library__space' />
@@ -609,7 +615,7 @@ export const KhyloLibraryBrowser: FC<KhyloLibraryBrowserProps> = ({
                 confirmButtonText='Delete'
             />
 
-            {showsCollections && (
+            {showsCollections && mayManageCollections && (
                 <KhyloCollectionDialog
                     open={isNewCollectionOpen}
                     mode='create'

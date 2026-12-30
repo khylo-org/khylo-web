@@ -290,9 +290,16 @@ export const Component: FC = () => {
                 </Alert>
             )}
 
-            {(isPluginsError || isPackageInfoError) && (
+            {isPluginsError && (
                 <Alert severity='warning' sx={{ mb: 3 }}>
-                    Could not query remote plugin repository catalog. Displaying cached local manifest.
+                    Couldn&apos;t load this server&apos;s plugins. Try again in a moment.
+                </Alert>
+            )}
+
+            {/* Only when a catalog couldn't be reached: a plugin that no catalog lists (every built-in one) is normal */}
+            {!isPluginsError && isPackageInfoError && (
+                <Alert severity='warning' sx={{ mb: 3 }}>
+                    Couldn&apos;t reach the plugin catalog, so other versions of this plugin can&apos;t be shown right now.
                 </Alert>
             )}
 

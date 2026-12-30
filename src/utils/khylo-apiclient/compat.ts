@@ -42,11 +42,20 @@ export const toApi = (apiClient: ApiClient): Api => {
  * @param {ApiClient} apiClient The (legacy) ApiClient.
  */
 export const updateApiClientSdk = (apiClient: ApiClient) => {
+    const sdk = apiClient._sdk;
+    if (!sdk) return;
     const { clientInfo, deviceInfo } = getParameters(apiClient);
-    apiClient._sdk?.update({
-        basePath: apiClient.serverAddress(),
-        accessToken: apiClient.accessToken(),
-        clientInfo,
-        deviceInfo
-    });
+    const basePath = apiClient.serverAddress();
+    const accessToken = apiClient.accessToken() || '';
+
+    if (accessToken) {
+        sdk.update({ basePath, accessToken, clientInfo, deviceInfo });
+        return;
+    }
+
+    // Nobody is signed in. The SDK opens its live connection again whenever it is handed an address, token or not, and
+    // the server turns every try down while the SDK keeps trying, so the address goes on its own and only if it changed.
+    // The empty token after it closes the connection until the next sign-in: it must be '', because null leaves it open.
+    if (basePath && basePath !== sdk.basePath) sdk.update({ basePath });
+    sdk.update({ accessToken: '', clientInfo, deviceInfo });
 };

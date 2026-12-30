@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import Page from 'components/Page';
 import Loading from 'components/loading/LoadingComponent';
 import { usePluginDetails } from 'apps/dashboard/features/plugins/api/usePluginDetails';
+import { useRepositories } from 'apps/dashboard/features/plugins/api/useRepositories';
 import NoPluginResults from 'apps/dashboard/features/plugins/components/NoPluginResults';
 import PluginCard from 'apps/dashboard/features/plugins/components/PluginCard';
 import { CATEGORY_LABELS } from 'apps/dashboard/features/plugins/constants/categoryLabels';
@@ -49,6 +50,9 @@ const STATUS_PARAM = 'status';
 
 export const Component: FC = () => {
     const { data: pluginDetails, isError, isPending, isCatalogPending, isCatalogUnavailable } = usePluginDetails();
+    // With no catalog set up there is nothing to reach: say that, not that a catalog is down
+    const { data: repositories } = useRepositories();
+    const hasNoCatalog = repositories?.length === 0;
     const [category, setCategory] = useSearchParam(CATEGORY_PARAM);
     const [searchQuery, setSearchQuery] = useSearchParam(QUERY_PARAM);
     const [status, setStatus] = useSearchParam(STATUS_PARAM, PluginStatusOption.Installed);
@@ -163,7 +167,13 @@ export const Component: FC = () => {
                     </Alert>
                 )}
 
-                {status !== PluginStatusOption.Installed && !isCatalogPending && isCatalogUnavailable && (
+                {status !== PluginStatusOption.Installed && !isCatalogPending && hasNoCatalog && (
+                    <Alert severity='info' sx={{ mb: 3 }}>
+                        No plugin catalog is set up on this server, so there are no plugins to add. Khylo&apos;s own plugins are built in.
+                    </Alert>
+                )}
+
+                {status !== PluginStatusOption.Installed && !isCatalogPending && !hasNoCatalog && isCatalogUnavailable && (
                     <Alert severity='warning' sx={{ mb: 3 }}>
                         The plugin catalog can&apos;t be reached from this server right now, so only installed plugins are shown.
                         Check that the server can reach the internet, or the addresses under Repository Sources.

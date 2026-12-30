@@ -113,8 +113,8 @@ export const usePlaces = (): { main: Place[]; libraries: Place[] } => {
         const libraries: Place[] = [];
         for (const view of views ?? []) {
             const type = view.CollectionType?.toLowerCase();
-            // Playlists have their own line under My stuff
-            if (!view.Id || !view.Name || type === 'playlists') continue;
+            // Playlists and Collections have their own lines under My stuff (listed here too, Collections showed twice)
+            if (!view.Id || !view.Name || type === 'playlists' || type === 'boxsets') continue;
             if (type === 'livetv') {
                 main.push({ id: 'livetv', label: view.Name, path: '/livetv', icon: <SettingsInputAntennaOutlined /> });
             } else {
@@ -138,5 +138,7 @@ export const isPlaceActive = (place: Place, location: Location): boolean => {
 
     const [ pathname, search ] = place.path.split('?');
     if (location.pathname !== pathname) return false;
-    return new URLSearchParams(search).get('topParentId') === params.get('topParentId');
+    // A My stuff line belongs to no one library: it's lit on its page whichever library opened it (/boxsets?topParentId=…)
+    const wanted = new URLSearchParams(search).get('topParentId');
+    return wanted === null || wanted === params.get('topParentId');
 };

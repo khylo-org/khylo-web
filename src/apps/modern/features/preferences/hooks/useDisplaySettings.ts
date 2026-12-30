@@ -24,16 +24,18 @@ export function useDisplaySettings({ userId }: UseDisplaySettingsParams) {
     const [displaySettings, setDisplaySettings] = useState<DisplaySettingsValues>();
     const { __legacyApiClient__, user: currentUser } = useApi();
     const { defaultTheme } = useThemes();
+    // The menus link here without ?userId= (that is only for an administrator opening someone else's settings): then it's your own
+    const settingsUserId = userId || currentUser?.Id;
 
     useEffect(() => {
-        if (!userId || !currentUser || !__legacyApiClient__) {
+        if (!settingsUserId || !currentUser || !__legacyApiClient__) {
             return;
         }
 
         setLoading(true);
 
         void (async () => {
-            const loadedSettings = await loadDisplaySettings({ api: __legacyApiClient__, currentUser, userId, defaultTheme });
+            const loadedSettings = await loadDisplaySettings({ api: __legacyApiClient__, currentUser, userId: settingsUserId, defaultTheme });
 
             setDisplaySettings(loadedSettings.displaySettings);
             setUserSettings(loadedSettings.userSettings);
@@ -44,19 +46,19 @@ export function useDisplaySettings({ userId }: UseDisplaySettingsParams) {
         return () => {
             setLoading(false);
         };
-    }, [__legacyApiClient__, currentUser, userId]);
+    }, [__legacyApiClient__, currentUser, settingsUserId]);
 
     const saveSettings = useCallback(async (newSettings: DisplaySettingsValues) => {
-        if (!userId || !userSettings || !__legacyApiClient__) {
+        if (!settingsUserId || !userSettings || !__legacyApiClient__) {
             return;
         }
         return saveDisplaySettings({
             api: __legacyApiClient__,
             newDisplaySettings: newSettings,
             userSettings,
-            userId
+            userId: settingsUserId
         });
-    }, [__legacyApiClient__, userSettings, userId]);
+    }, [__legacyApiClient__, userSettings, settingsUserId]);
 
     return {
         displaySettings,

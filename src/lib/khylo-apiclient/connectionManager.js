@@ -360,6 +360,8 @@ export default class ConnectionManager {
             };
 
             const onLogout = () => {
+                // The token is gone now, so the live connection closes too instead of trying again without one
+                updateApiClientSdk(apiClient);
                 events.trigger(self, 'localusersignedout', [logoutInfo]);
             };
 
